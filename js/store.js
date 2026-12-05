@@ -392,7 +392,7 @@ function trapOverlayFocus(event) {
   ].join(', ');
 
   const focusables = Array.from(activeContainer.querySelectorAll(focusableSelectors)).filter(
-    (el) => el.offsetParent !== null || el === document.activeElement
+    (el) => isElementFocusableTarget(el) && el.tabIndex >= 0
   );
 
   if (focusables.length === 0) {
@@ -429,8 +429,26 @@ function syncFloatingCart() {
   btn.classList.toggle('hidden', state.cartPromptDismissed || totalUnits === 0 || Boolean(getActiveOverlayContainer()));
 }
 
+const BACKGROUND_SELECTORS = [
+  '#env-banner',
+  'header.site-header',
+  'section.hero-section',
+  'main.main-catalog',
+  'footer.site-footer',
+  'div.floating-actions'
+];
+
+function syncBackgroundInert(isBlocked) {
+  for (const selector of BACKGROUND_SELECTORS) {
+    const el = document.querySelector(selector);
+    if (el && 'inert' in el) el.inert = isBlocked;
+  }
+}
+
 function syncBodyScrollLock() {
-  document.body.classList.toggle('modal-open', Boolean(getActiveOverlayContainer()));
+  const hasOverlay = Boolean(getActiveOverlayContainer());
+  document.body.classList.toggle('modal-open', hasOverlay);
+  syncBackgroundInert(hasOverlay);
   syncScrollTopButton();
   syncFloatingCart();
 }
@@ -438,8 +456,8 @@ function syncBodyScrollLock() {
 function openOverlay(backdropEl, focusTargetEl) {
   state.lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   backdropEl.classList.remove('hidden');
+  if (focusTargetEl) focusTargetEl.focus({ preventScroll: true });
   syncBodyScrollLock();
-  if (focusTargetEl) focusTargetEl.focus();
 }
 
 function abortPendingGalleryDownload() {
@@ -451,7 +469,7 @@ function abortPendingGalleryDownload() {
 
 function isElementFocusableTarget(el) {
   return el instanceof HTMLElement && el.isConnected && !el.disabled &&
-    !el.closest('.hidden') && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+    !el.closest('.hidden, [inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
 }
 
 function closeAllOverlays() {
