@@ -196,7 +196,12 @@
     </div>
   </footer>
 
-  <button type="button" id="scroll-top-btn" class="scroll-top-btn hidden" aria-label="Volver arriba al catálogo">↑ Arriba</button>
+  <div class="floating-actions">
+    <button type="button" id="floating-cart-btn" class="floating-cart-btn hidden" aria-controls="cart-drawer">
+      Ver mi carrito · <span id="floating-cart-count">0</span>
+    </button>
+    <button type="button" id="scroll-top-btn" class="scroll-top-btn hidden" aria-label="Volver arriba al catálogo">↑ Arriba</button>
+  </div>
 
   <script type="module" src="js/store.js"></script>
 </body>
