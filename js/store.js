@@ -97,7 +97,6 @@ const state = {
   search: '',
   sort: 'featured',
   cart: [],
-  cartPromptShown: false,
   cartPromptDismissed: false,
   previousCartSnapshot: null,
   undoTimerId: null,
@@ -427,7 +426,7 @@ function syncFloatingCart() {
   const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
   document.getElementById('floating-cart-count').textContent = String(totalUnits);
   btn.setAttribute('aria-label', `Ver mi carrito, ${totalUnits} ${totalUnits === 1 ? 'artículo' : 'artículos'}`);
-  btn.classList.toggle('hidden', !state.cartPromptShown || state.cartPromptDismissed || totalUnits === 0 || Boolean(getActiveOverlayContainer()));
+  btn.classList.toggle('hidden', state.cartPromptDismissed || totalUnits === 0 || Boolean(getActiveOverlayContainer()));
 }
 
 function syncBodyScrollLock() {
@@ -589,7 +588,7 @@ function openLegalModal(docKey) {
 }
 
 function openCartDrawer() {
-  if (state.cartPromptShown || state.cart.length > 0) state.cartPromptDismissed = true;
+  if (state.cart.length > 0) state.cartPromptDismissed = true;
   const drawer = document.getElementById('cart-drawer');
   const panel = drawer.querySelector('.drawer-panel');
   document.getElementById('cart-toggle').setAttribute('aria-expanded', 'true');
@@ -675,7 +674,6 @@ function clearCartWithUndo() {
 function undoClearCart() {
   if (!state.previousCartSnapshot || state.previousCartSnapshot.length === 0) return;
   state.cart = state.previousCartSnapshot.map((item) => ({ ...item }));
-  state.cartPromptShown = true;
   state.cartPromptDismissed = true;
   hideUndoBanner();
   persistCart();
@@ -694,7 +692,6 @@ function addToCart(productId) {
   } else {
     state.cart.push({ id: productId, qty: 1 });
   }
-  state.cartPromptShown = true;
   persistCart();
   return true;
 }
@@ -763,10 +760,7 @@ function renderCart() {
 
   const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
   badge.textContent = String(totalUnits);
-  if (totalUnits === 0) {
-    state.cartPromptShown = false;
-    state.cartPromptDismissed = false;
-  }
+  if (totalUnits === 0) state.cartPromptDismissed = false;
   syncFloatingCart();
 
   clearBtn.classList.toggle('hidden', state.cart.length === 0);
