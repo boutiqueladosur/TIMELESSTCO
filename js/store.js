@@ -108,12 +108,12 @@ const state = {
   lastFocusedElement: null
 };
 
-const formatCLP = (amount) =>
-  new Intl.NumberFormat('es-CL', {
-    style: 'currency',
-    currency: 'CLP',
-    maximumFractionDigits: 0
-  }).format(amount);
+const clpFormatter = new Intl.NumberFormat('es-CL', {
+  style: 'currency',
+  currency: 'CLP',
+  maximumFractionDigits: 0
+});
+const formatCLP = (amount) => clpFormatter.format(amount);
 
 function showStatusBanner(message) {
   const banner = document.getElementById('status-banner');
@@ -189,16 +189,19 @@ function scheduleLazyImage(imgEl, url) {
   lazyImageObserver.observe(imgEl);
 }
 
+const feedbackTimers = new WeakMap();
+
 function flashAddedFeedback(buttonEl, defaultLabel) {
   if (!buttonEl) return;
   buttonEl.textContent = 'Agregado';
   buttonEl.classList.add('is-added');
-  window.setTimeout(() => {
-    if (!buttonEl.disabled) {
-      buttonEl.textContent = defaultLabel;
-    }
+  window.clearTimeout(feedbackTimers.get(buttonEl));
+  const timer = window.setTimeout(() => {
+    if (!buttonEl.disabled) buttonEl.textContent = defaultLabel;
     buttonEl.classList.remove('is-added');
+    feedbackTimers.delete(buttonEl);
   }, 900);
+  feedbackTimers.set(buttonEl, timer);
 }
 
 function buildProductCardNode(product) {
@@ -330,10 +333,17 @@ function applyCatalogView() {
     node.classList.toggle('hidden', !visibleIds.has(id));
   });
 
-  matchingProducts.forEach((product) => {
+  let nextVisible = grid.firstElementChild;
+  for (const product of matchingProducts) {
+    while (nextVisible?.classList.contains('hidden')) nextVisible = nextVisible.nextElementSibling;
     const node = state.cardNodes.get(product.id);
-    if (node) grid.appendChild(node);
-  });
+    if (!node) continue;
+    if (node === nextVisible) {
+      nextVisible = node.nextElementSibling;
+    } else {
+      grid.insertBefore(node, nextVisible);
+    }
+  }
 
   emptyState.classList.toggle('hidden', matchingProducts.length > 0);
 }
@@ -416,6 +426,7 @@ function syncFloatingCart() {
   const btn = document.getElementById('floating-cart-btn');
   const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
   document.getElementById('floating-cart-count').textContent = String(totalUnits);
+  btn.setAttribute('aria-label', `Ver mi carrito, ${totalUnits} ${totalUnits === 1 ? 'artículo' : 'artículos'}`);
   btn.classList.toggle('hidden', !state.cartPromptShown || state.cartPromptDismissed || totalUnits === 0 || Boolean(getActiveOverlayContainer()));
 }
 
@@ -439,7 +450,13 @@ function abortPendingGalleryDownload() {
   }
 }
 
+function isElementFocusableTarget(el) {
+  return el instanceof HTMLElement && el.isConnected && !el.disabled &&
+    el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+}
+
 function closeAllOverlays() {
+  if (!getActiveOverlayContainer()) return;
   abortPendingGalleryDownload();
   state.copySkuRequest += 1;
   document.getElementById('copy-sku-status').textContent = '';
@@ -459,15 +476,11 @@ function closeAllOverlays() {
 
   syncBodyScrollLock();
 
-  if (state.lastFocusedElement && typeof state.lastFocusedElement.focus === 'function') {
-    const target = state.lastFocusedElement;
-    if (target.id === 'floating-cart-btn' && target.classList.contains('hidden')) {
-      document.getElementById('cart-toggle').focus();
-    } else {
-      target.focus();
-    }
-    state.lastFocusedElement = null;
-  }
+  const previous = state.lastFocusedElement;
+  state.lastFocusedElement = null;
+  const target = [previous, document.getElementById('cart-toggle'), document.getElementById('search-input')]
+    .find(isElementFocusableTarget);
+  target?.focus();
 }
 
 function requestModalGalleryImage(imgEl, url) {
@@ -897,7 +910,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-footer-cat]').forEach((btn) => {
     btn.addEventListener('click', () => {
       selectCategory(btn.dataset.footerCat);
-      document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('catalogo').scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      });
     });
   });
 
