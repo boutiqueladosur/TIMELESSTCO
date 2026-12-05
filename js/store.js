@@ -273,7 +273,7 @@ function buildProductCardNode(product) {
     if (addToCart(product.id)) flashAddedFeedback(addBtn, 'Agregar al carrito');
   });
 
-  actions.append(detailBtn, addBtn);
+  actions.append(addBtn, detailBtn);
   info.append(sku, title, priceRow, actions);
   article.append(frame, info);
 
