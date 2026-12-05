@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <title>TIMELESS TCO | Carteras, Bolsos y Mochilas</title>
+  <meta name="description" content="Colección atemporal de carteras, bolsos y mochilas. Compra asistida y envíos a todo Chile.">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="css/store.css">
+</head>
+<body>
+
+  <div class="announcement-bar" id="env-banner">
+    Entorno de Desarrollo Aislado · Envíos a todo Chile
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-logo" aria-label="TIMELESS TCO Inicio">
+        TIMELESS <span>TCO</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Categorías principales">
+        <button type="button" class="nav-link active" data-category="all">Todo</button>
+        <button type="button" class="nav-link" data-category="cat-carteras">Carteras</button>
+        <button type="button" class="nav-link" data-category="cat-bolsos">Bolsos</button>
+        <button type="button" class="nav-link" data-category="cat-mochilas">Mochilas</button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="cart-toggle" class="cart-btn" aria-label="Abrir bolsa de consulta" aria-expanded="false" aria-controls="cart-drawer">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span id="cart-count" class="cart-badge">0</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav" aria-label="Categorías móviles">
+      <button type="button" class="nav-link active" data-category="all">Todo</button>
+      <button type="button" class="nav-link" data-category="cat-carteras">Carteras</button>
+      <button type="button" class="nav-link" data-category="cat-bolsos">Bolsos</button>
+      <button type="button" class="nav-link" data-category="cat-mochilas">Mochilas</button>
+    </nav>
+  </header>
+
+  <section class="hero-section" id="top">
+    <div class="container hero-content">
+      <p class="hero-eyebrow">Colección 2026</p>
+      <h1 class="hero-title">Diseño atemporal para acompañarte cada día</h1>
+      <p class="hero-subtitle">Piezas seleccionadas con terminaciones de alta durabilidad y estilo versátil.</p>
+    </div>
+  </section>
+
+  <main class="container main-catalog" id="catalogo">
+    <div class="toolbar">
+      <div class="search-box">
+        <input type="search" id="search-input" placeholder="Buscar modelo o SKU..." aria-label="Buscar productos">
+      </div>
+      <div class="sort-box">
+        <select id="sort-select" aria-label="Ordenar productos">
+          <option value="featured">Destacados</option>
+          <option value="price-asc">Precio: menor a mayor</option>
+          <option value="price-desc">Precio: mayor a menor</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="status-banner" class="status-banner hidden" role="alert"></div>
+
+    <section id="product-grid" class="product-grid" aria-live="polite"></section>
+    <p id="empty-state" class="empty-state hidden">No se encontraron productos con los filtros seleccionados.</p>
+  </main>
+
+  <!-- Modal de detalle de producto -->
+  <div id="product-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card" tabindex="-1">
+      <button type="button" id="modal-close" class="modal-close" aria-label="Cerrar detalle">&times;</button>
+      <div class="detail-layout">
+        <div>
+          <div class="image-frame">
+            <img id="modal-main-img" alt="">
+          </div>
+          <div id="modal-thumbs" class="thumb-strip"></div>
+        </div>
+        <div class="detail-info">
+          <span id="modal-sku" class="card-sku"></span>
+          <h2 id="modal-title" class="detail-title"></h2>
+          <div class="price-row">
+            <span id="modal-price" class="price-current detail-price"></span>
+            <span id="modal-old-price" class="price-old hidden"></span>
+          </div>
+          <p id="modal-desc" class="detail-desc"></p>
+          <p class="detail-stock-line">Disponibilidad: <strong id="modal-stock"></strong></p>
+          <button type="button" id="modal-add-btn" class="btn-primary detail-cta">Agregar a mi selección</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal informativo para textos legales -->
+  <div id="legal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
+    <div class="modal-card legal-card" tabindex="-1">
+      <button type="button" id="legal-modal-close" class="modal-close" aria-label="Cerrar información legal">&times;</button>
+      <h2 id="legal-modal-title" class="detail-title"></h2>
+      <p id="legal-modal-body" class="detail-desc"></p>
+    </div>
+  </div>
+
+  <!-- Drawer lateral del Carrito / Vista previa WhatsApp -->
+  <aside id="cart-drawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-panel" tabindex="-1">
+      <div class="drawer-header">
+        <h2 id="drawer-title">Tu Selección</h2>
+        <button type="button" id="cart-close" class="modal-close" aria-label="Cerrar bolsa">&times;</button>
+      </div>
+      
+      <div id="cart-items" class="drawer-body"></div>
+
+      <div class="drawer-footer">
+        <div class="subtotal-row">
+          <span>Subtotal referencial</span>
+          <strong id="cart-subtotal">$0</strong>
+        </div>
+        <p class="disclaimer-text">
+          La consulta por WhatsApp verifica disponibilidad y coordina pago y despacho. No realiza cobro automático.
+        </p>
+        <div id="dev-whatsapp-notice" class="dev-notice hidden">
+          Modo desarrollo: envío externo a WhatsApp bloqueado.
+        </div>
+        <button type="button" id="whatsapp-checkout" class="btn-whatsapp" disabled>
+          Consultar disponibilidad por WhatsApp
+        </button>
+        <pre id="whatsapp-preview-box" class="whatsapp-preview hidden"></pre>
+      </div>
+    </div>
+  </aside>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand-logo footer-logo">TIMELESS <span>TCO</span></div>
+        <p class="footer-desc">Carteras, bolsos y accesorios seleccionados en Chile.</p>
+      </div>
+      <div>
+        <h3>Colección</h3>
+        <ul class="footer-links">
+          <li><button type="button" class="footer-link-btn" data-footer-cat="cat-carteras">Carteras</button></li>
+          <li><button type="button" class="footer-link-btn" data-footer-cat="cat-bolsos">Bolsos</button></li>
+          <li><button type="button" class="footer-link-btn" data-footer-cat="cat-mochilas">Mochilas</button></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Información Legal</h3>
+        <ul class="footer-links">
+          <li><button type="button" class="footer-link-btn" data-legal-doc="terminos">Términos y Condiciones</button></li>
+          <li><button type="button" class="footer-link-btn" data-legal-doc="privacidad">Política de Privacidad</button></li>
+          <li><button type="button" class="footer-link-btn" data-legal-doc="envios">Políticas de Despacho y Cambios</button></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>&copy; 2026 TIMELESS TCO. Todos los derechos reservados.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/store.js"></script>
+</body>
+</html>
+
