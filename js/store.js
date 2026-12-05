@@ -352,9 +352,7 @@ function resetAllFilters() {
   state.search = '';
   state.sort = 'featured';
 
-  document.querySelectorAll('.nav-link').forEach((b) => {
-    b.classList.toggle('active', b.dataset.category === 'all');
-  });
+  syncCategoryButtons('all');
 
   const searchInput = document.getElementById('search-input');
   const sortSelect = document.getElementById('sort-select');
@@ -415,10 +413,36 @@ function trapOverlayFocus(event) {
   }
 }
 
+const SCROLL_TOP_THRESHOLD = 240;
+let isCatalogScrolledPast = false;
+
 function syncScrollTopButton() {
   const btn = document.getElementById('scroll-top-btn');
+  btn.classList.toggle('hidden', !isCatalogScrolledPast || Boolean(getActiveOverlayContainer()));
+}
+
+function initScrollTopVisibility() {
   const catalog = document.getElementById('catalogo');
-  btn.classList.toggle('hidden', catalog.getBoundingClientRect().top >= -240 || Boolean(getActiveOverlayContainer()));
+  const hero = document.getElementById('top');
+  const updateFromGeometry = () => {
+    isCatalogScrolledPast = catalog.getBoundingClientRect().top < -SCROLL_TOP_THRESHOLD;
+    syncScrollTopButton();
+  };
+
+  updateFromGeometry();
+
+  if ('IntersectionObserver' in window && hero) {
+    // The hero ends at the start of the catalog. Expand the root upwards
+    // to preserve the original 240 px threshold.
+    const observer = new IntersectionObserver(([entry]) => {
+      isCatalogScrolledPast = entry.boundingClientRect.bottom < -SCROLL_TOP_THRESHOLD;
+      syncScrollTopButton();
+    }, { rootMargin: `${SCROLL_TOP_THRESHOLD}px 0px 0px 0px` });
+    observer.observe(hero);
+  } else {
+    window.addEventListener('scroll', updateFromGeometry, { passive: true });
+    window.addEventListener('resize', updateFromGeometry, { passive: true });
+  }
 }
 
 function syncFloatingCart() {
@@ -892,11 +916,17 @@ function handleWhatsAppCheckout() {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
+function syncCategoryButtons(selectedCat) {
+  for (const btn of document.querySelectorAll('.nav-link')) {
+    const isSelected = btn.dataset.category === selectedCat;
+    btn.classList.toggle('active', isSelected);
+    btn.setAttribute('aria-pressed', String(isSelected));
+  }
+}
+
 function selectCategory(selectedCat) {
-  document.querySelectorAll('.nav-link').forEach((b) => {
-    b.classList.toggle('active', b.dataset.category === selectedCat);
-  });
   state.category = selectedCat;
+  syncCategoryButtons(selectedCat);
   applyCatalogView();
 }
 
@@ -910,9 +940,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   mountCatalogNodes();
   persistCart();
-  syncScrollTopButton();
-  window.addEventListener('scroll', syncScrollTopButton, { passive: true });
-  window.addEventListener('resize', syncScrollTopButton, { passive: true });
+  initScrollTopVisibility();
   document.getElementById('scroll-top-btn').addEventListener('click', () => {
     document.getElementById('search-input').focus({ preventScroll: true });
     document.getElementById('catalogo').scrollIntoView({
