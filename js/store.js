@@ -558,10 +558,18 @@ function updateCartQty(productId, delta) {
 
   const nextQty = state.cart[idx].qty + delta;
   if (nextQty <= 0 || !product || product.stock <= 0) {
-    state.cart.splice(idx, 1);
+    removeFromCart(productId);
+    return;
   } else {
     state.cart[idx].qty = Math.min(nextQty, product.stock);
   }
+  persistCart();
+}
+
+function removeFromCart(productId) {
+  const idx = state.cart.findIndex((item) => item.id === productId);
+  if (idx === -1) return;
+  state.cart.splice(idx, 1);
   persistCart();
 }
 
@@ -596,6 +604,12 @@ function renderCart() {
   const devNotice = document.getElementById('dev-whatsapp-notice');
   const previewBox = document.getElementById('whatsapp-preview-box');
 
+  const focusedButton = container.contains(document.activeElement) ? document.activeElement : null;
+  const focusedRow = focusedButton?.closest('.cart-item');
+  const focusedId = focusedRow?.dataset.productId;
+  const focusedAction = focusedButton?.dataset.cartAction;
+  const focusedIndex = focusedRow ? Array.from(container.children).indexOf(focusedRow) : -1;
+
   container.replaceChildren();
 
   const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
@@ -611,6 +625,7 @@ function renderCart() {
     checkoutBtn.disabled = true;
     devNotice.classList.add('hidden');
     previewBox.classList.add('hidden');
+    if (focusedRow) document.getElementById('cart-close').focus();
     return;
   }
 
@@ -624,6 +639,7 @@ function renderCart() {
 
     const row = document.createElement('div');
     row.className = 'cart-item';
+    row.dataset.productId = product.id;
 
     const meta = document.createElement('div');
     const nameEl = document.createElement('span');
@@ -641,6 +657,7 @@ function renderCart() {
     const minusBtn = document.createElement('button');
     minusBtn.type = 'button';
     minusBtn.className = 'qty-btn';
+    minusBtn.dataset.cartAction = 'minus';
     minusBtn.textContent = '-';
     minusBtn.setAttribute('aria-label', `Disminuir cantidad de ${product.name}`);
     minusBtn.addEventListener('click', () => updateCartQty(product.id, -1));
@@ -651,14 +668,36 @@ function renderCart() {
     const plusBtn = document.createElement('button');
     plusBtn.type = 'button';
     plusBtn.className = 'qty-btn';
+    plusBtn.dataset.cartAction = 'plus';
     plusBtn.textContent = '+';
     plusBtn.setAttribute('aria-label', `Aumentar cantidad de ${product.name}`);
     plusBtn.addEventListener('click', () => updateCartQty(product.id, 1));
 
     controls.append(minusBtn, qtyLabel, plusBtn);
-    row.append(meta, controls);
+    const actionsWrap = document.createElement('div');
+    actionsWrap.className = 'cart-item-actions';
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'remove-item-btn';
+    removeBtn.dataset.cartAction = 'remove';
+    removeBtn.textContent = 'Eliminar';
+    removeBtn.setAttribute('aria-label', `Eliminar ${product.name} de la selección`);
+    removeBtn.addEventListener('click', () => removeFromCart(product.id));
+
+    actionsWrap.append(controls, removeBtn);
+    row.append(meta, actionsWrap);
     container.appendChild(row);
   });
+
+  if (focusedRow) {
+    const rows = Array.from(container.children);
+    const targetRow = rows.find((row) => row.dataset.productId === focusedId)
+      ?? rows[Math.min(focusedIndex, rows.length - 1)];
+    const target = Array.from(targetRow?.querySelectorAll('button') ?? [])
+      .find((button) => button.dataset.cartAction === focusedAction && !button.disabled);
+    (target ?? document.getElementById('cart-close')).focus();
+  }
 
   subtotalEl.textContent = formatCLP(subtotal);
 
