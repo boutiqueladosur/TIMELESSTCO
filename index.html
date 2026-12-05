@@ -18,7 +18,7 @@
 <body>
 
   <div class="announcement-bar" id="env-banner">
-    Entorno de Desarrollo Aislado · TIMELESS TCO · Colección 2026
+    Entorno de Desarrollo Aislado · TIMELESS TCO · Estudio de diseño
   </div>
 
   <header class="site-header">
@@ -56,9 +56,31 @@
 
   <section class="hero-section" id="top">
     <div class="container hero-content">
-      <p class="hero-eyebrow">TIMELESS TCO · Colección 2026</p>
-      <h1 class="hero-title">Detalles que reflejan tu esencia</h1>
-      <p class="hero-subtitle">Carteras, bolsos y mochilas para acompañar cada momento con estilo y comodidad.</p>
+      <div class="hero-editorial">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">TIMELESS TCO · Colección 2026</p>
+          <h1 class="hero-title">Detalles que reflejan tu esencia</h1>
+          <p class="hero-subtitle">Carteras, bolsos y mochilas para acompañar cada momento con estilo y comodidad.</p>
+          <a class="btn-primary hero-cta" href="#catalogo">Explorar colección <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 400 270" width="400" height="270" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="218" cy="137" r="112" fill="#E7D9C7"/>
+            <path d="M40 247H360" stroke="#BAA58B"/>
+            <path d="M120 120H276L300 235H96Z" fill="#A77C54" stroke="#775333" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M160 123V91C160 40 236 40 236 91V123" stroke="#775333" stroke-width="12" stroke-linecap="round"/>
+            <path d="M160 123V91C160 40 236 40 236 91V123" stroke="#C6A17B" stroke-width="7" stroke-linecap="round"/>
+            <path d="M123 143L112 219H284L270 143" stroke="#C6A17B" stroke-width="1.5"/>
+            <rect x="188" y="147" width="20" height="10" rx="2" fill="#D6B77D"/>
+          </svg>
+          <span>ESTUDIO EDITORIAL · ILUSTRACIÓN</span>
+        </div>
+      </div>
+      <div class="collection-band" aria-label="Explorar por categoría">
+        <button type="button" class="nav-link collection-link" data-category="cat-carteras" aria-pressed="false"><span>Carteras</span><span aria-hidden="true">↗</span></button>
+        <button type="button" class="nav-link collection-link" data-category="cat-bolsos" aria-pressed="false"><span>Bolsos</span><span aria-hidden="true">↗</span></button>
+        <button type="button" class="nav-link collection-link" data-category="cat-mochilas" aria-pressed="false"><span>Mochilas</span><span aria-hidden="true">↗</span></button>
+      </div>
     </div>
   </section>
 
