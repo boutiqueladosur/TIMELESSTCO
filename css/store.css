@@ -347,6 +347,13 @@ body.modal-open {
   text-align: center;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .btn-outline,
+  .btn-primary {
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+}
+
 .btn-outline {
   background: transparent;
   border: 1px solid var(--border-subtle);
@@ -383,6 +390,13 @@ body.modal-open {
   text-align: center;
   color: var(--text-secondary);
   padding: 3rem 0;
+}
+
+.cart-empty-copy {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  padding: 2.25rem 0.5rem;
 }
 
 .empty-state-text {
