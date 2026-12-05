@@ -47,8 +47,9 @@ body.modal-open {
   color: var(--bg-page);
   text-align: center;
   font-size: 0.78rem;
+  line-height: 1.4;
   letter-spacing: 0.04em;
-  padding: 0.5rem 1rem;
+  padding: 0.65rem 1rem;
 }
 
 .status-banner {
