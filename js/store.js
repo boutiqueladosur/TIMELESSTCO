@@ -261,16 +261,16 @@ function buildProductCardNode(product) {
   const detailBtn = document.createElement('button');
   detailBtn.type = 'button';
   detailBtn.className = 'btn-outline';
-  detailBtn.textContent = 'Ver detalle';
+  detailBtn.textContent = 'Ver detalles';
   detailBtn.addEventListener('click', () => openProductModal(product.id));
 
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
   addBtn.className = 'btn-primary';
   addBtn.disabled = isSoldOut;
-  addBtn.textContent = isSoldOut ? 'Sin stock' : 'Agregar';
+  addBtn.textContent = isSoldOut ? 'Sin stock' : 'Agregar al carrito';
   addBtn.addEventListener('click', () => {
-    if (addToCart(product.id)) flashAddedFeedback(addBtn, 'Agregar');
+    if (addToCart(product.id)) flashAddedFeedback(addBtn, 'Agregar al carrito');
   });
 
   actions.append(detailBtn, addBtn);
@@ -318,6 +318,7 @@ function applyCatalogView() {
       if (state.sort === 'available-first') return Number(b.stock > 0) - Number(a.stock > 0);
       if (state.sort === 'price-asc') return priceA - priceB;
       if (state.sort === 'price-desc') return priceB - priceA;
+      if (state.sort === 'name-asc') return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
       return 0;
     });
 
@@ -512,7 +513,7 @@ function openProductModal(productId) {
   stockEl.textContent = isSoldOut ? 'Agotado' : `${product.stock} unidades disponibles`;
 
   addBtn.disabled = isSoldOut;
-  addBtn.textContent = isSoldOut ? 'Sin stock disponible' : 'Agregar a mi selección';
+  addBtn.textContent = isSoldOut ? 'Sin stock disponible' : 'Agregar al carrito';
   addBtn.classList.remove('is-added');
   addBtn.onclick = () => {
     closeAllOverlays();
@@ -736,8 +737,8 @@ function renderCart() {
   clearBtn.classList.toggle('hidden', state.cart.length === 0);
   if (state.cart.length === 0) {
     const emptyMsg = document.createElement('p');
-    emptyMsg.className = 'empty-state';
-    emptyMsg.textContent = 'Tu selección está vacía.';
+    emptyMsg.className = 'cart-empty-copy';
+    emptyMsg.textContent = 'Tu carrito está vacío. Explora nuestra colección y agrega tus favoritas.';
     container.appendChild(emptyMsg);
 
     subtotalEl.textContent = '$0';
@@ -829,7 +830,7 @@ function renderCart() {
     previewBox.classList.remove('hidden');
   } else {
     checkoutBtn.disabled = false;
-    checkoutBtn.textContent = 'Consultar disponibilidad por WhatsApp';
+    checkoutBtn.textContent = 'Enviar pedido por WhatsApp';
     devNotice.classList.add('hidden');
     previewBox.classList.add('hidden');
   }
