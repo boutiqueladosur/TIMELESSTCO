@@ -79,6 +79,11 @@ body.modal-open {
   min-height: 64px;
 }
 
+.brand-logo,
+.header-actions {
+  flex-shrink: 0;
+}
+
 .brand-logo {
   font-family: var(--font-serif);
   font-size: 1.35rem;
@@ -96,7 +101,9 @@ body.modal-open {
 .main-nav {
   display: none;
   align-items: center;
-  gap: 1.5rem;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  min-width: 0;
+  overflow-x: auto;
 }
 
 .mobile-nav {
@@ -140,6 +147,8 @@ body.modal-open {
 }
 
 .cart-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -797,9 +806,17 @@ body.modal-open {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
   margin-bottom: 2.5rem;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .footer-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .footer-logo {
