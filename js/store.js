@@ -190,15 +190,35 @@ function scheduleLazyImage(imgEl, url) {
 
 const feedbackTimers = new WeakMap();
 
-function flashAddedFeedback(buttonEl, defaultLabel) {
-  if (!buttonEl) return;
+function getCartQtyForProduct(productId) {
+  return state.cart.find((item) => item.id === productId)?.qty ?? 0;
+}
+
+function syncProductAddButton(buttonEl, product) {
+  if (!buttonEl || !product) return;
+  const soldOut = !product.active || product.stock <= 0;
+  const reachedMax = !soldOut && getCartQtyForProduct(product.id) >= product.stock;
+  buttonEl.disabled = soldOut || reachedMax;
+
+  if (buttonEl.disabled) {
+    window.clearTimeout(feedbackTimers.get(buttonEl));
+    feedbackTimers.delete(buttonEl);
+    buttonEl.classList.remove('is-added');
+    buttonEl.textContent = soldOut ? 'Sin stock' : 'Stock máximo';
+  } else if (!buttonEl.classList.contains('is-added')) {
+    buttonEl.textContent = 'Agregar al carrito';
+  }
+}
+
+function flashAddedFeedback(buttonEl, product) {
+  if (buttonEl.disabled) return;
+  window.clearTimeout(feedbackTimers.get(buttonEl));
   buttonEl.textContent = 'Agregado';
   buttonEl.classList.add('is-added');
-  window.clearTimeout(feedbackTimers.get(buttonEl));
   const timer = window.setTimeout(() => {
-    if (!buttonEl.disabled) buttonEl.textContent = defaultLabel;
-    buttonEl.classList.remove('is-added');
     feedbackTimers.delete(buttonEl);
+    buttonEl.classList.remove('is-added');
+    syncProductAddButton(buttonEl, product);
   }, 900);
   feedbackTimers.set(buttonEl, timer);
 }
@@ -271,10 +291,15 @@ function buildProductCardNode(product) {
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
   addBtn.className = 'btn-primary';
-  addBtn.disabled = isSoldOut;
-  addBtn.textContent = isSoldOut ? 'Sin stock' : 'Agregar al carrito';
+  addBtn.dataset.productId = product.id;
+  syncProductAddButton(addBtn, product);
   addBtn.addEventListener('click', () => {
-    if (addToCart(product.id)) flashAddedFeedback(addBtn, 'Agregar al carrito');
+    if (addToCart(product.id)) {
+      flashAddedFeedback(addBtn, product);
+      if (addBtn.disabled && (document.activeElement === addBtn || document.activeElement === document.body)) {
+        detailBtn.focus({ preventScroll: true });
+      }
+    }
   });
 
   actions.append(addBtn, detailBtn);
@@ -539,9 +564,8 @@ function openProductModal(productId) {
   descEl.textContent = product.description;
   stockEl.textContent = isSoldOut ? 'Agotado' : `${product.stock} unidades disponibles`;
 
-  addBtn.disabled = isSoldOut;
-  addBtn.textContent = isSoldOut ? 'Sin stock disponible' : 'Agregar al carrito';
-  addBtn.classList.remove('is-added');
+  addBtn.dataset.productId = product.id;
+  syncProductAddButton(addBtn, product);
   addBtn.onclick = () => {
     if (addToCart(product.id)) closeAllOverlays();
   };
@@ -683,12 +707,11 @@ function addToCart(productId) {
   const product = state.products.find((p) => p.id === productId && p.active);
   if (!product || product.stock <= 0) return false;
 
-  const existingQty = state.cart.find((item) => item.id === productId)?.qty ?? 0;
-  if (existingQty >= product.stock) return false;
-  hideUndoBanner();
   const existing = state.cart.find((item) => item.id === productId);
+  if ((existing?.qty ?? 0) >= product.stock) return false;
+  hideUndoBanner();
   if (existing) {
-    if (existing.qty < product.stock) existing.qty += 1;
+    existing.qty += 1;
   } else {
     state.cart.push({ id: productId, qty: 1 });
   }
@@ -762,6 +785,16 @@ function renderCart() {
   badge.textContent = String(totalUnits);
   if (totalUnits === 0) state.cartPromptDismissed = false;
   syncFloatingCart();
+
+  const modal = document.getElementById('product-modal');
+  const modalAddBtn = document.getElementById('modal-add-btn');
+  for (const product of state.products) {
+    const cardAddBtn = state.cardNodes.get(product.id)?.querySelector('.card-actions .btn-primary');
+    syncProductAddButton(cardAddBtn, product);
+    if (!modal.classList.contains('hidden') && modalAddBtn.dataset.productId === product.id) {
+      syncProductAddButton(modalAddBtn, product);
+    }
+  }
 
   clearBtn.classList.toggle('hidden', state.cart.length === 0);
   if (state.cart.length === 0) {
