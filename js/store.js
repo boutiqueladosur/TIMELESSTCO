@@ -5,6 +5,12 @@ const ENV_CONFIG = Object.freeze({
   CART_STORAGE_KEY: 'tco_cart_v2'
 });
 
+const CATEGORY_LABELS = Object.freeze({
+  'cat-carteras': 'Carteras',
+  'cat-bolsos': 'Bolsos',
+  'cat-mochilas': 'Mochilas'
+});
+
 function createLocalMockAsset(label, bgHex, accentHex) {
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="896" height="1200" viewBox="0 0 896 1200">
@@ -91,6 +97,8 @@ const state = {
   search: '',
   sort: 'featured',
   cart: [],
+  previousCartSnapshot: null,
+  undoTimerId: null,
   storageWarningShown: false,
   galleryAbortController: null,
   activeModalObjectUrl: null,
@@ -132,7 +140,7 @@ async function loadCancelableImage(imgEl, url, abortSignal = null) {
   }
   let objectUrl;
   try {
-    const response = await fetch(url, {signal: abortSignal});
+    const response = await fetch(url, { signal: abortSignal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const blob = await response.blob();
     if (abortSignal.aborted) return;
@@ -176,6 +184,18 @@ function scheduleLazyImage(imgEl, url) {
   }
   imgEl.dataset.pendingSrc = url;
   lazyImageObserver.observe(imgEl);
+}
+
+function flashAddedFeedback(buttonEl, defaultLabel) {
+  if (!buttonEl) return;
+  buttonEl.textContent = 'Agregado';
+  buttonEl.classList.add('is-added');
+  window.setTimeout(() => {
+    if (!buttonEl.disabled) {
+      buttonEl.textContent = defaultLabel;
+    }
+    buttonEl.classList.remove('is-added');
+  }, 900);
 }
 
 function buildProductCardNode(product) {
@@ -248,7 +268,9 @@ function buildProductCardNode(product) {
   addBtn.className = 'btn-primary';
   addBtn.disabled = isSoldOut;
   addBtn.textContent = isSoldOut ? 'Sin stock' : 'Agregar';
-  addBtn.addEventListener('click', () => addToCart(product.id));
+  addBtn.addEventListener('click', () => {
+    if (addToCart(product.id)) flashAddedFeedback(addBtn, 'Agregar');
+  });
 
   actions.append(detailBtn, addBtn);
   info.append(sku, title, priceRow, actions);
@@ -305,6 +327,24 @@ function applyCatalogView() {
   });
 
   emptyState.classList.toggle('hidden', matchingProducts.length > 0);
+}
+
+function resetAllFilters() {
+  state.category = 'all';
+  state.search = '';
+  state.sort = 'featured';
+
+  document.querySelectorAll('.nav-link').forEach((b) => {
+    b.classList.toggle('active', b.dataset.category === 'all');
+  });
+
+  const searchInput = document.getElementById('search-input');
+  const sortSelect = document.getElementById('sort-select');
+  if (searchInput) searchInput.value = '';
+  if (sortSelect) sortSelect.value = 'featured';
+
+  applyCatalogView();
+  searchInput?.focus();
 }
 
 // Gestión de overlays y trampa de foco real (Tab / Shift+Tab)
@@ -413,6 +453,7 @@ function openProductModal(productId) {
   const modalCard = modal.querySelector('.modal-card');
   const mainImg = document.getElementById('modal-main-img');
   const thumbsContainer = document.getElementById('modal-thumbs');
+  const catEl = document.getElementById('modal-category');
   const skuEl = document.getElementById('modal-sku');
   const titleEl = document.getElementById('modal-title');
   const priceEl = document.getElementById('modal-price');
@@ -425,6 +466,7 @@ function openProductModal(productId) {
   const hasOffer = typeof product.offer_price === 'number' && product.offer_price < product.price;
   const isSoldOut = product.stock <= 0;
 
+  catEl.textContent = CATEGORY_LABELS[product.category_id] || 'Colección';
   skuEl.textContent = `SKU: ${product.sku}`;
   titleEl.textContent = product.name;
   priceEl.textContent = formatCLP(activePrice);
@@ -441,6 +483,7 @@ function openProductModal(productId) {
 
   addBtn.disabled = isSoldOut;
   addBtn.textContent = isSoldOut ? 'Sin stock disponible' : 'Agregar a mi selección';
+  addBtn.classList.remove('is-added');
   addBtn.onclick = () => {
     closeAllOverlays();
     addToCart(product.id);
@@ -537,10 +580,53 @@ function persistCart() {
   renderCart();
 }
 
+function hideUndoBanner() {
+  if (state.undoTimerId) {
+    window.clearTimeout(state.undoTimerId);
+    state.undoTimerId = null;
+  }
+  state.previousCartSnapshot = null;
+  const banner = document.getElementById('undo-banner');
+  if (banner) {
+    if (banner.contains(document.activeElement)) document.getElementById('cart-close').focus();
+    banner.classList.add('hidden');
+  }
+}
+
+function clearCartWithUndo() {
+  if (state.cart.length === 0) return;
+  state.previousCartSnapshot = state.cart.map((item) => ({ ...item }));
+  state.cart = [];
+  persistCart();
+
+  const banner = document.getElementById('undo-banner');
+  const msgEl = document.getElementById('undo-message');
+  if (banner && msgEl) {
+    msgEl.textContent = 'Selección vaciada.';
+    banner.classList.remove('hidden');
+    document.getElementById('undo-cart-btn').focus();
+  }
+
+  if (state.undoTimerId) window.clearTimeout(state.undoTimerId);
+  state.undoTimerId = window.setTimeout(() => {
+    hideUndoBanner();
+  }, 5000);
+}
+
+function undoClearCart() {
+  if (!state.previousCartSnapshot || state.previousCartSnapshot.length === 0) return;
+  state.cart = state.previousCartSnapshot.map((item) => ({ ...item }));
+  hideUndoBanner();
+  persistCart();
+}
+
 function addToCart(productId) {
   const product = state.products.find((p) => p.id === productId && p.active);
-  if (!product || product.stock <= 0) return;
+  if (!product || product.stock <= 0) return false;
 
+  const existingQty = state.cart.find((item) => item.id === productId)?.qty ?? 0;
+  if (existingQty >= product.stock) return false;
+  hideUndoBanner();
   const existing = state.cart.find((item) => item.id === productId);
   if (existing) {
     if (existing.qty < product.stock) existing.qty += 1;
@@ -549,6 +635,7 @@ function addToCart(productId) {
   }
   persistCart();
   openCartDrawer();
+  return true;
 }
 
 function updateCartQty(productId, delta) {
@@ -567,7 +654,7 @@ function updateCartQty(productId, delta) {
 }
 
 function removeFromCart(productId) {
-  const idx = state.cart.findIndex((item) => item.id === productId);
+  const idx = state.cart.findIndex((i) => i.id === productId);
   if (idx === -1) return;
   state.cart.splice(idx, 1);
   persistCart();
@@ -601,6 +688,7 @@ function renderCart() {
   const badge = document.getElementById('cart-count');
   const subtotalEl = document.getElementById('cart-subtotal');
   const checkoutBtn = document.getElementById('whatsapp-checkout');
+  const clearBtn = document.getElementById('clear-cart-btn');
   const devNotice = document.getElementById('dev-whatsapp-notice');
   const previewBox = document.getElementById('whatsapp-preview-box');
 
@@ -615,6 +703,7 @@ function renderCart() {
   const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
   badge.textContent = String(totalUnits);
 
+  clearBtn.classList.toggle('hidden', state.cart.length === 0);
   if (state.cart.length === 0) {
     const emptyMsg = document.createElement('p');
     emptyMsg.className = 'empty-state';
@@ -669,6 +758,7 @@ function renderCart() {
     plusBtn.type = 'button';
     plusBtn.className = 'qty-btn';
     plusBtn.dataset.cartAction = 'plus';
+    plusBtn.disabled = item.qty >= product.stock;
     plusBtn.textContent = '+';
     plusBtn.setAttribute('aria-label', `Aumentar cantidad de ${product.name}`);
     plusBtn.addEventListener('click', () => updateCartQty(product.id, 1));
@@ -758,6 +848,10 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => openLegalModal(btn.dataset.legalDoc));
   });
 
+  document.getElementById('reset-filters-btn').addEventListener('click', resetAllFilters);
+  document.getElementById('clear-cart-btn').addEventListener('click', clearCartWithUndo);
+  document.getElementById('undo-cart-btn').addEventListener('click', undoClearCart);
+
   document.getElementById('search-input').addEventListener('input', (e) => {
     state.search = e.target.value;
     applyCatalogView();
@@ -790,4 +884,3 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('whatsapp-checkout').addEventListener('click', handleWhatsAppCheckout);
 });
-
