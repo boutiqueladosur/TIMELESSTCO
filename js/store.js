@@ -1,0 +1,754 @@
+const ENV_CONFIG = Object.freeze({
+  IS_PRODUCTION: false,
+  LEGAL_APPROVED_FOR_PROD: false,
+  WHATSAPP_NUMBER: null,
+  CART_STORAGE_KEY: 'tco_cart_v2'
+});
+
+function createLocalMockAsset(label, bgHex, accentHex) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="896" height="1200" viewBox="0 0 896 1200">
+      <rect width="896" height="1200" fill="${bgHex}"/>
+      <rect x="64" y="64" width="768" height="1072" fill="none" stroke="${accentHex}" stroke-width="3" opacity="0.45"/>
+      <text x="448" y="580" font-family="Georgia, serif" font-size="38" fill="${accentHex}" text-anchor="middle">${label}</text>
+      <text x="448" y="630" font-family="sans-serif" font-size="22" fill="${accentHex}" opacity="0.7" text-anchor="middle">896 × 1200 px · Muestra Local</text>
+    </svg>
+  `.trim();
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+const LEGAL_DOCUMENTS = Object.freeze({
+  terminos: {
+    approved: false,
+    title: 'Términos y Condiciones (Borrador No Aprobado)',
+    body: 'DOCUMENTO PROVISIONAL — NO APTO PARA PRODUCCIÓN.\n\nLas compras en TIMELESS TCO se gestionan mediante consulta asistida por WhatsApp. El envío del detalle desde el carrito no constituye reserva automática ni cobro en línea.\n\nPendiente de completar antes de publicar: razón social, RUT, domicilio comercial y correo oficial.'
+  },
+  privacidad: {
+    approved: false,
+    title: 'Política de Privacidad (Borrador No Aprobado)',
+    body: 'DOCUMENTO PROVISIONAL — NO APTO PARA PRODUCCIÓN.\n\nTIMELESS TCO utiliza almacenamiento local del navegador únicamente para conservar la selección temporal del carrito.\n\nPendiente de completar antes de publicar: identidad del responsable del tratamiento y canal de ejercicio de derechos.'
+  },
+  envios: {
+    approved: false,
+    title: 'Políticas de Despacho y Cambios (Borrador No Aprobado)',
+    body: 'DOCUMENTO PROVISIONAL — NO APTO PARA PRODUCCIÓN.\n\nEnvíos a todo Chile a través de operadores logísticos certificados. Plazos, tarifas y condiciones de cambio según Ley 19.496 se formalizarán en la versión comercial.'
+  }
+});
+
+const MOCK_PRODUCTS = [
+  {
+    id: 'prod-01',
+    category_id: 'cat-carteras',
+    sku: 'TCO-CAR-001',
+    slug: 'cartera-tote-aurelia-conac',
+    name: 'Cartera Tote Aurelia Coñac',
+    description: 'Estructura firme con compartimento interior acolchado, cierre metálico reforzado y correa desmontable.',
+    price: 48990,
+    offer_price: 39990,
+    stock: 4,
+    active: true,
+    images: [
+      createLocalMockAsset('Aurelia Coñac · Vista Principal', '#E8DFD5', '#6E4726'),
+      createLocalMockAsset('Aurelia Coñac · Detalle Interior', '#DFD3C3', '#6E4726')
+    ]
+  },
+  {
+    id: 'prod-02',
+    category_id: 'cat-bolsos',
+    sku: 'TCO-BOL-014',
+    slug: 'bolso-bandolera-milano-negro',
+    name: 'Bolso Bandolera Milano Negro',
+    description: 'Diseño compacto de uso diario con herrajes dorados cepillados y bolsillo trasero de acceso rápido.',
+    price: 36990,
+    offer_price: null,
+    stock: 6,
+    active: true,
+    images: [
+      createLocalMockAsset('Milano Negro · Vista Principal', '#D8D5D0', '#1A1918')
+    ]
+  },
+  {
+    id: 'prod-03',
+    category_id: 'cat-mochilas',
+    sku: 'TCO-MOC-008',
+    slug: 'mochila-urbana-nordic-arena',
+    name: 'Mochila Urbana Nordic Arena',
+    description: 'Acabado mate resistente al agua, capacidad para notebook de hasta 14 pulgadas y espalda ergonómica.',
+    price: 54990,
+    offer_price: 46990,
+    stock: 0,
+    active: true,
+    images: [
+      createLocalMockAsset('Nordic Arena · Vista Principal', '#EBE6DD', '#5C5346')
+    ]
+  }
+];
+
+const state = {
+  products: [],
+  cardNodes: new Map(),
+  category: 'all',
+  search: '',
+  sort: 'featured',
+  cart: [],
+  storageWarningShown: false,
+  galleryAbortController: null,
+  activeModalObjectUrl: null,
+  lastFocusedElement: null
+};
+
+const formatCLP = (amount) =>
+  new Intl.NumberFormat('es-CL', {
+    style: 'currency',
+    currency: 'CLP',
+    maximumFractionDigits: 0
+  }).format(amount);
+
+function showStatusBanner(message) {
+  const banner = document.getElementById('status-banner');
+  if (!banner) return;
+  banner.textContent = message;
+  banner.classList.remove('hidden');
+}
+
+function isProductionCheckoutAllowed() {
+  const allLegalApproved = Object.values(LEGAL_DOCUMENTS).every((doc) => doc.approved === true);
+  return Boolean(
+    ENV_CONFIG.IS_PRODUCTION &&
+    ENV_CONFIG.LEGAL_APPROVED_FOR_PROD &&
+    allLegalApproved &&
+    ENV_CONFIG.WHATSAPP_NUMBER
+  );
+}
+
+// Descarga cancelable real mediante AbortController + decodificación previa al pintado
+async function loadCancelableImage(imgEl, url, abortSignal = null) {
+  if (!url || imgEl.dataset.currentUrl === url) return;
+  if (!abortSignal) {
+    imgEl.src = url;
+    imgEl.dataset.currentUrl = url;
+    delete imgEl.dataset.pendingSrc;
+    return;
+  }
+  let objectUrl;
+  try {
+    const response = await fetch(url, {signal: abortSignal});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    if (abortSignal.aborted) return;
+    objectUrl = URL.createObjectURL(blob);
+    const decoder = new Image();
+    decoder.src = objectUrl;
+    await decoder.decode();
+    if (abortSignal.aborted) return;
+    const previous = state.activeModalObjectUrl;
+    imgEl.src = objectUrl;
+    imgEl.dataset.currentUrl = url;
+    state.activeModalObjectUrl = objectUrl;
+    objectUrl = null;
+    if (previous) URL.revokeObjectURL(previous);
+  } catch (err) {
+    if (!abortSignal.aborted) imgEl.alt = 'Imagen no disponible';
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+}
+
+const lazyImageObserver = typeof IntersectionObserver !== 'undefined'
+  ? new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const imgEl = entry.target;
+        const pendingUrl = imgEl.dataset.pendingSrc;
+        if (pendingUrl) {
+          loadCancelableImage(imgEl, pendingUrl);
+        }
+        observer.unobserve(imgEl);
+      });
+    }, { rootMargin: '250px 0px' })
+  : null;
+
+function scheduleLazyImage(imgEl, url) {
+  if (!url) return;
+  if (!lazyImageObserver) {
+    loadCancelableImage(imgEl, url);
+    return;
+  }
+  imgEl.dataset.pendingSrc = url;
+  lazyImageObserver.observe(imgEl);
+}
+
+function buildProductCardNode(product) {
+  const activePrice = product.offer_price ?? product.price;
+  const hasOffer = typeof product.offer_price === 'number' && product.offer_price < product.price;
+  const isSoldOut = product.stock <= 0;
+
+  const article = document.createElement('article');
+  article.className = 'product-card';
+  article.dataset.id = product.id;
+
+  const frame = document.createElement('div');
+  frame.className = 'image-frame';
+
+  const img = document.createElement('img');
+  img.alt = product.name;
+  img.width = 896;
+  img.height = 1200;
+  frame.appendChild(img);
+
+  if (isSoldOut) {
+    const badge = document.createElement('span');
+    badge.className = 'badge-soldout';
+    badge.textContent = 'Agotado';
+    frame.appendChild(badge);
+  } else if (hasOffer) {
+    const badge = document.createElement('span');
+    badge.className = 'badge-offer';
+    badge.textContent = 'Oferta';
+    frame.appendChild(badge);
+  }
+
+  const info = document.createElement('div');
+  info.className = 'card-info';
+
+  const sku = document.createElement('span');
+  sku.className = 'card-sku';
+  sku.textContent = `SKU: ${product.sku}`;
+
+  const title = document.createElement('h2');
+  title.className = 'card-title';
+  title.textContent = product.name;
+
+  const priceRow = document.createElement('div');
+  priceRow.className = 'price-row';
+
+  const priceCurrent = document.createElement('span');
+  priceCurrent.className = 'price-current';
+  priceCurrent.textContent = formatCLP(activePrice);
+  priceRow.appendChild(priceCurrent);
+
+  if (hasOffer) {
+    const priceOld = document.createElement('span');
+    priceOld.className = 'price-old';
+    priceOld.textContent = formatCLP(product.price);
+    priceRow.appendChild(priceOld);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'card-actions';
+
+  const detailBtn = document.createElement('button');
+  detailBtn.type = 'button';
+  detailBtn.className = 'btn-outline';
+  detailBtn.textContent = 'Ver detalle';
+  detailBtn.addEventListener('click', () => openProductModal(product.id));
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'btn-primary';
+  addBtn.disabled = isSoldOut;
+  addBtn.textContent = isSoldOut ? 'Sin stock' : 'Agregar';
+  addBtn.addEventListener('click', () => addToCart(product.id));
+
+  actions.append(detailBtn, addBtn);
+  info.append(sku, title, priceRow, actions);
+  article.append(frame, info);
+
+  if (product.images[0]) {
+    scheduleLazyImage(img, product.images[0]);
+  }
+
+  return article;
+}
+
+function mountCatalogNodes() {
+  const grid = document.getElementById('product-grid');
+  grid.replaceChildren();
+  state.cardNodes.clear();
+
+  state.products.forEach((product) => {
+    if (!product.active) return;
+    const node = buildProductCardNode(product);
+    state.cardNodes.set(product.id, node);
+    grid.appendChild(node);
+  });
+
+  applyCatalogView();
+}
+
+function applyCatalogView() {
+  const grid = document.getElementById('product-grid');
+  const emptyState = document.getElementById('empty-state');
+  const query = state.search.trim().toLowerCase();
+
+  const matchingProducts = state.products
+    .filter((p) => p.active)
+    .filter((p) => state.category === 'all' || p.category_id === state.category)
+    .filter((p) => !query || p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query))
+    .sort((a, b) => {
+      const priceA = a.offer_price ?? a.price;
+      const priceB = b.offer_price ?? b.price;
+      if (state.sort === 'price-asc') return priceA - priceB;
+      if (state.sort === 'price-desc') return priceB - priceA;
+      return 0;
+    });
+
+  const visibleIds = new Set(matchingProducts.map((p) => p.id));
+
+  state.cardNodes.forEach((node, id) => {
+    node.classList.toggle('hidden', !visibleIds.has(id));
+  });
+
+  matchingProducts.forEach((product) => {
+    const node = state.cardNodes.get(product.id);
+    if (node) grid.appendChild(node);
+  });
+
+  emptyState.classList.toggle('hidden', matchingProducts.length > 0);
+}
+
+// Gestión de overlays y trampa de foco real (Tab / Shift+Tab)
+function getActiveOverlayContainer() {
+  const overlayIds = ['product-modal', 'legal-modal', 'cart-drawer'];
+  for (const id of overlayIds) {
+    const backdrop = document.getElementById(id);
+    if (backdrop && !backdrop.classList.contains('hidden')) {
+      return backdrop.firstElementChild;
+    }
+  }
+  return null;
+}
+
+function trapOverlayFocus(event) {
+  if (event.key !== 'Tab') return;
+  const activeContainer = getActiveOverlayContainer();
+  if (!activeContainer) return;
+
+  const focusableSelectors = [
+    'button:not([disabled])',
+    '[href]',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])'
+  ].join(', ');
+
+  const focusables = Array.from(activeContainer.querySelectorAll(focusableSelectors)).filter(
+    (el) => el.offsetParent !== null || el === document.activeElement
+  );
+
+  if (focusables.length === 0) {
+    event.preventDefault();
+    activeContainer.focus();
+    return;
+  }
+
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+
+  if (event.shiftKey) {
+    if (document.activeElement === first || document.activeElement === activeContainer || !activeContainer.contains(document.activeElement)) {
+      event.preventDefault();
+      last.focus();
+    }
+  } else if (document.activeElement === last || !activeContainer.contains(document.activeElement)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function syncBodyScrollLock() {
+  document.body.classList.toggle('modal-open', Boolean(getActiveOverlayContainer()));
+}
+
+function openOverlay(backdropEl, focusTargetEl) {
+  state.lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  backdropEl.classList.remove('hidden');
+  syncBodyScrollLock();
+  if (focusTargetEl) focusTargetEl.focus();
+}
+
+function abortPendingGalleryDownload() {
+  if (state.galleryAbortController) {
+    state.galleryAbortController.abort();
+    state.galleryAbortController = null;
+  }
+}
+
+function closeAllOverlays() {
+  abortPendingGalleryDownload();
+
+  if (state.activeModalObjectUrl) {
+    URL.revokeObjectURL(state.activeModalObjectUrl);
+    state.activeModalObjectUrl = null;
+  }
+
+  const main = document.getElementById('modal-main-img');
+  main.removeAttribute('src');
+  delete main.dataset.currentUrl;
+  document.getElementById('product-modal').classList.add('hidden');
+  document.getElementById('legal-modal').classList.add('hidden');
+  document.getElementById('cart-drawer').classList.add('hidden');
+  document.getElementById('cart-toggle').setAttribute('aria-expanded', 'false');
+
+  syncBodyScrollLock();
+
+  if (state.lastFocusedElement && typeof state.lastFocusedElement.focus === 'function') {
+    state.lastFocusedElement.focus();
+    state.lastFocusedElement = null;
+  }
+}
+
+function requestModalGalleryImage(imgEl, url) {
+  abortPendingGalleryDownload();
+  state.galleryAbortController = new AbortController();
+  loadCancelableImage(imgEl, url, state.galleryAbortController.signal);
+}
+
+function openProductModal(productId) {
+  const product = state.products.find((p) => p.id === productId && p.active);
+  if (!product) return;
+
+  const modal = document.getElementById('product-modal');
+  const modalCard = modal.querySelector('.modal-card');
+  const mainImg = document.getElementById('modal-main-img');
+  const thumbsContainer = document.getElementById('modal-thumbs');
+  const skuEl = document.getElementById('modal-sku');
+  const titleEl = document.getElementById('modal-title');
+  const priceEl = document.getElementById('modal-price');
+  const oldPriceEl = document.getElementById('modal-old-price');
+  const descEl = document.getElementById('modal-desc');
+  const stockEl = document.getElementById('modal-stock');
+  const addBtn = document.getElementById('modal-add-btn');
+
+  const activePrice = product.offer_price ?? product.price;
+  const hasOffer = typeof product.offer_price === 'number' && product.offer_price < product.price;
+  const isSoldOut = product.stock <= 0;
+
+  skuEl.textContent = `SKU: ${product.sku}`;
+  titleEl.textContent = product.name;
+  priceEl.textContent = formatCLP(activePrice);
+
+  if (hasOffer) {
+    oldPriceEl.textContent = formatCLP(product.price);
+    oldPriceEl.classList.remove('hidden');
+  } else {
+    oldPriceEl.classList.add('hidden');
+  }
+
+  descEl.textContent = product.description;
+  stockEl.textContent = isSoldOut ? 'Agotado' : `${product.stock} unidades disponibles`;
+
+  addBtn.disabled = isSoldOut;
+  addBtn.textContent = isSoldOut ? 'Sin stock disponible' : 'Agregar a mi selección';
+  addBtn.onclick = () => {
+    closeAllOverlays();
+    addToCart(product.id);
+  };
+
+  mainImg.alt = product.name;
+  mainImg.removeAttribute('src');
+  delete mainImg.dataset.currentUrl;
+  requestModalGalleryImage(mainImg, product.images[0]);
+
+  thumbsContainer.replaceChildren();
+  product.images.forEach((imgUrl, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = idx === 0 ? 'thumb-btn active' : 'thumb-btn';
+    btn.setAttribute('aria-label', `Ver imagen ${idx + 1}`);
+
+    const thumbImg = document.createElement('img');
+    thumbImg.src = imgUrl;
+    thumbImg.alt = `${product.name} vista ${idx + 1}`;
+    btn.appendChild(thumbImg);
+
+    btn.addEventListener('click', () => {
+      thumbsContainer.querySelectorAll('.thumb-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      requestModalGalleryImage(mainImg, imgUrl);
+    });
+
+    thumbsContainer.appendChild(btn);
+  });
+
+  openOverlay(modal, modalCard);
+}
+
+function openLegalModal(docKey) {
+  const doc = LEGAL_DOCUMENTS[docKey];
+  if (!doc) return;
+
+  const modal = document.getElementById('legal-modal');
+  const modalCard = modal.querySelector('.modal-card');
+  document.getElementById('legal-modal-title').textContent = doc.title;
+  document.getElementById('legal-modal-body').textContent = doc.body;
+
+  openOverlay(modal, modalCard);
+}
+
+function openCartDrawer() {
+  const drawer = document.getElementById('cart-drawer');
+  const panel = drawer.querySelector('.drawer-panel');
+  document.getElementById('cart-toggle').setAttribute('aria-expanded', 'true');
+  openOverlay(drawer, panel);
+}
+
+function notifyStorageFailureOnce() {
+  if (state.storageWarningShown) return;
+  state.storageWarningShown = true;
+  showStatusBanner(
+    'No se pudo guardar la selección en el almacenamiento local del navegador. Tus productos se conservarán solo durante esta sesión.'
+  );
+}
+
+function loadSanitizedCart() {
+  try {
+    const raw = window.localStorage.getItem(ENV_CONFIG.CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    const validMap = new Map();
+    for (const entry of parsed) {
+      if (!entry || typeof entry.id !== 'string') continue;
+      const qty = Number(entry.qty);
+      if (!Number.isInteger(qty) || qty <= 0) continue;
+
+      const product = state.products.find((p) => p.id === entry.id && p.active && p.stock > 0);
+      if (!product) continue;
+
+      validMap.set(product.id, Math.min(qty, product.stock));
+    }
+
+    return Array.from(validMap.entries()).map(([id, qty]) => ({ id, qty }));
+  } catch {
+    notifyStorageFailureOnce();
+    return [];
+  }
+}
+
+function persistCart() {
+  try {
+    window.localStorage.setItem(ENV_CONFIG.CART_STORAGE_KEY, JSON.stringify(state.cart));
+  } catch {
+    notifyStorageFailureOnce();
+  }
+  renderCart();
+}
+
+function addToCart(productId) {
+  const product = state.products.find((p) => p.id === productId && p.active);
+  if (!product || product.stock <= 0) return;
+
+  const existing = state.cart.find((item) => item.id === productId);
+  if (existing) {
+    if (existing.qty < product.stock) existing.qty += 1;
+  } else {
+    state.cart.push({ id: productId, qty: 1 });
+  }
+  persistCart();
+  openCartDrawer();
+}
+
+function updateCartQty(productId, delta) {
+  const product = state.products.find((p) => p.id === productId && p.active);
+  const idx = state.cart.findIndex((i) => i.id === productId);
+  if (idx === -1) return;
+
+  const nextQty = state.cart[idx].qty + delta;
+  if (nextQty <= 0 || !product || product.stock <= 0) {
+    state.cart.splice(idx, 1);
+  } else {
+    state.cart[idx].qty = Math.min(nextQty, product.stock);
+  }
+  persistCart();
+}
+
+function buildWhatsAppMessage() {
+  let subtotal = 0;
+  const lines = [];
+
+  for (const item of state.cart) {
+    const p = state.products.find((prod) => prod.id === item.id && prod.active && prod.stock > 0);
+    if (!p) continue;
+    const validQty = Math.min(item.qty, p.stock);
+    const price = p.offer_price ?? p.price;
+    subtotal += price * validQty;
+    lines.push(`• ${validQty}x ${p.name} (SKU: ${p.sku}) - ${formatCLP(price * validQty)}`);
+  }
+
+  return [
+    'Hola TIMELESS TCO, quisiera consultar disponibilidad para los siguientes productos:',
+    '',
+    ...lines,
+    '',
+    `Subtotal referencial: ${formatCLP(subtotal)}`,
+    'Quedo atento/a para coordinar pago y despacho.'
+  ].join('\n');
+}
+
+function renderCart() {
+  const container = document.getElementById('cart-items');
+  const badge = document.getElementById('cart-count');
+  const subtotalEl = document.getElementById('cart-subtotal');
+  const checkoutBtn = document.getElementById('whatsapp-checkout');
+  const devNotice = document.getElementById('dev-whatsapp-notice');
+  const previewBox = document.getElementById('whatsapp-preview-box');
+
+  container.replaceChildren();
+
+  const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
+  badge.textContent = String(totalUnits);
+
+  if (state.cart.length === 0) {
+    const emptyMsg = document.createElement('p');
+    emptyMsg.className = 'empty-state';
+    emptyMsg.textContent = 'Tu selección está vacía.';
+    container.appendChild(emptyMsg);
+
+    subtotalEl.textContent = '$0';
+    checkoutBtn.disabled = true;
+    devNotice.classList.add('hidden');
+    previewBox.classList.add('hidden');
+    return;
+  }
+
+  let subtotal = 0;
+  state.cart.forEach((item) => {
+    const product = state.products.find((p) => p.id === item.id);
+    if (!product) return;
+
+    const unitPrice = product.offer_price ?? product.price;
+    subtotal += unitPrice * item.qty;
+
+    const row = document.createElement('div');
+    row.className = 'cart-item';
+
+    const meta = document.createElement('div');
+    const nameEl = document.createElement('span');
+    nameEl.className = 'cart-item-title';
+    nameEl.textContent = product.name;
+
+    const priceEl = document.createElement('span');
+    priceEl.className = 'cart-item-price';
+    priceEl.textContent = `${formatCLP(unitPrice)} c/u`;
+    meta.append(nameEl, priceEl);
+
+    const controls = document.createElement('div');
+    controls.className = 'qty-controls';
+
+    const minusBtn = document.createElement('button');
+    minusBtn.type = 'button';
+    minusBtn.className = 'qty-btn';
+    minusBtn.textContent = '-';
+    minusBtn.setAttribute('aria-label', `Disminuir cantidad de ${product.name}`);
+    minusBtn.addEventListener('click', () => updateCartQty(product.id, -1));
+
+    const qtyLabel = document.createElement('span');
+    qtyLabel.textContent = String(item.qty);
+
+    const plusBtn = document.createElement('button');
+    plusBtn.type = 'button';
+    plusBtn.className = 'qty-btn';
+    plusBtn.textContent = '+';
+    plusBtn.setAttribute('aria-label', `Aumentar cantidad de ${product.name}`);
+    plusBtn.addEventListener('click', () => updateCartQty(product.id, 1));
+
+    controls.append(minusBtn, qtyLabel, plusBtn);
+    row.append(meta, controls);
+    container.appendChild(row);
+  });
+
+  subtotalEl.textContent = formatCLP(subtotal);
+
+  if (!isProductionCheckoutAllowed()) {
+    checkoutBtn.disabled = true;
+    checkoutBtn.textContent = 'Envío WhatsApp bloqueado (Entorno Prueba / Legal Pendiente)';
+    devNotice.classList.remove('hidden');
+    previewBox.textContent = buildWhatsAppMessage();
+    previewBox.classList.remove('hidden');
+  } else {
+    checkoutBtn.disabled = false;
+    checkoutBtn.textContent = 'Consultar disponibilidad por WhatsApp';
+    devNotice.classList.add('hidden');
+    previewBox.classList.add('hidden');
+  }
+}
+
+function handleWhatsAppCheckout() {
+  if (!isProductionCheckoutAllowed()) return;
+  if (state.cart.length === 0) return;
+
+  const message = buildWhatsAppMessage();
+  const url = `https://wa.me/${ENV_CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function selectCategory(selectedCat) {
+  document.querySelectorAll('.nav-link').forEach((b) => {
+    b.classList.toggle('active', b.dataset.category === selectedCat);
+  });
+  state.category = selectedCat;
+  applyCatalogView();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (ENV_CONFIG.IS_PRODUCTION && !isProductionCheckoutAllowed()) {
+    showStatusBanner('Bloqueo de seguridad: los textos legales aún no están aprobados para producción.');
+  }
+
+  state.products = MOCK_PRODUCTS;
+  state.cart = loadSanitizedCart();
+
+  mountCatalogNodes();
+  persistCart();
+
+  document.querySelectorAll('.nav-link').forEach((btn) => {
+    btn.addEventListener('click', () => selectCategory(btn.dataset.category));
+  });
+
+  document.querySelectorAll('[data-footer-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectCategory(btn.dataset.footerCat);
+      document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  document.querySelectorAll('[data-legal-doc]').forEach((btn) => {
+    btn.addEventListener('click', () => openLegalModal(btn.dataset.legalDoc));
+  });
+
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    state.search = e.target.value;
+    applyCatalogView();
+  });
+
+  document.getElementById('sort-select').addEventListener('change', (e) => {
+    state.sort = e.target.value;
+    applyCatalogView();
+  });
+
+  document.getElementById('modal-close').addEventListener('click', closeAllOverlays);
+  document.getElementById('legal-modal-close').addEventListener('click', closeAllOverlays);
+  document.getElementById('cart-close').addEventListener('click', closeAllOverlays);
+  document.getElementById('cart-toggle').addEventListener('click', openCartDrawer);
+
+  ['product-modal', 'legal-modal', 'cart-drawer'].forEach((id) => {
+    const backdrop = document.getElementById(id);
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeAllOverlays();
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllOverlays();
+      return;
+    }
+    trapOverlayFocus(e);
+  });
+
+  document.getElementById('whatsapp-checkout').addEventListener('click', handleWhatsAppCheckout);
+});
+
