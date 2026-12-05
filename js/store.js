@@ -452,7 +452,7 @@ function abortPendingGalleryDownload() {
 
 function isElementFocusableTarget(el) {
   return el instanceof HTMLElement && el.isConnected && !el.disabled &&
-    el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
+    !el.closest('.hidden') && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible';
 }
 
 function closeAllOverlays() {
@@ -675,6 +675,8 @@ function clearCartWithUndo() {
 function undoClearCart() {
   if (!state.previousCartSnapshot || state.previousCartSnapshot.length === 0) return;
   state.cart = state.previousCartSnapshot.map((item) => ({ ...item }));
+  state.cartPromptShown = true;
+  state.cartPromptDismissed = true;
   hideUndoBanner();
   persistCart();
 }
@@ -761,7 +763,10 @@ function renderCart() {
 
   const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
   badge.textContent = String(totalUnits);
-  if (totalUnits === 0 && state.cartPromptShown) state.cartPromptDismissed = true;
+  if (totalUnits === 0) {
+    state.cartPromptShown = false;
+    state.cartPromptDismissed = false;
+  }
   syncFloatingCart();
 
   clearBtn.classList.toggle('hidden', state.cart.length === 0);
