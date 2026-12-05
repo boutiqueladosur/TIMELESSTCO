@@ -574,6 +574,8 @@ body.modal-open {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -587,6 +589,32 @@ body.modal-open {
 .cart-item-price {
   font-size: 0.82rem;
   color: var(--text-secondary);
+}
+
+.cart-item-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-left: auto;
+}
+
+.remove-item-btn {
+  background: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  min-height: 44px;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}
+
+.remove-item-btn:hover,
+.remove-item-btn:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--text-primary);
 }
 
 .qty-controls {
