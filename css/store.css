@@ -839,6 +839,7 @@ body.modal-open {
 .scroll-top-btn:hover,
 .scroll-top-btn:focus-visible {
   background-color: var(--bg-page);
+  color: var(--text-primary);
   border-color: var(--text-primary);
 }
 
@@ -915,3 +916,13 @@ body.modal-open {
   color: var(--text-secondary);
 }
 
+
+/* Foco visible: no depender únicamente del color del borde. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #8C6239;
+  outline-offset: 3px;
+}
+.search-box input:focus-visible,
+.sort-box select:focus-visible {
+  border-bottom-color: var(--text-primary);
+}

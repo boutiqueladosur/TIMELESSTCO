@@ -13,3 +13,6 @@ Diseño marfil aprobado en PREVIEW e497f95c, con logo original local. Datos e im
 
 ## Validación manual pendiente para cada revisión
 Navegador móvil/escritorio, agregar 12 unidades a producto con stock 4, incrementar, disminuir, recargar, verificar subtotal y mensaje, vaciar/deshacer, agotados, teclado/foco, filtros, galería, scroll, CSP y consola. Las pruebas de lógica no sustituyen navegador real. Validar Pages antes de aprobar despliegue. No publicar datos ficticios ni habilitar checkout sin validación legal y backend.
+
+## Accesibilidad y portada
+Foco visible de alto contraste y botón Arriba con texto oscuro. Portada marfil sin solicitud de imagen ausente; añadir foto local y velo claro cuando exista el archivo definitivo. Las pruebas VM ejecutan el script completo sin disparar DOMContentLoaded, verifican H09, aria-pressed, inert y bloqueo del checkout. No sustituyen pruebas de navegador.
