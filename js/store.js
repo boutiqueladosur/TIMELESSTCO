@@ -97,6 +97,8 @@ const state = {
   search: '',
   sort: 'featured',
   cart: [],
+  cartPromptShown: false,
+  cartPromptDismissed: false,
   previousCartSnapshot: null,
   undoTimerId: null,
   copySkuRequest: 0,
@@ -410,9 +412,17 @@ function syncScrollTopButton() {
   btn.classList.toggle('hidden', catalog.getBoundingClientRect().top >= -240 || Boolean(getActiveOverlayContainer()));
 }
 
+function syncFloatingCart() {
+  const btn = document.getElementById('floating-cart-btn');
+  const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
+  document.getElementById('floating-cart-count').textContent = String(totalUnits);
+  btn.classList.toggle('hidden', !state.cartPromptShown || state.cartPromptDismissed || totalUnits === 0 || Boolean(getActiveOverlayContainer()));
+}
+
 function syncBodyScrollLock() {
   document.body.classList.toggle('modal-open', Boolean(getActiveOverlayContainer()));
   syncScrollTopButton();
+  syncFloatingCart();
 }
 
 function openOverlay(backdropEl, focusTargetEl) {
@@ -450,7 +460,12 @@ function closeAllOverlays() {
   syncBodyScrollLock();
 
   if (state.lastFocusedElement && typeof state.lastFocusedElement.focus === 'function') {
-    state.lastFocusedElement.focus();
+    const target = state.lastFocusedElement;
+    if (target.id === 'floating-cart-btn' && target.classList.contains('hidden')) {
+      document.getElementById('cart-toggle').focus();
+    } else {
+      target.focus();
+    }
     state.lastFocusedElement = null;
   }
 }
@@ -516,8 +531,7 @@ function openProductModal(productId) {
   addBtn.textContent = isSoldOut ? 'Sin stock disponible' : 'Agregar al carrito';
   addBtn.classList.remove('is-added');
   addBtn.onclick = () => {
-    closeAllOverlays();
-    addToCart(product.id);
+    if (addToCart(product.id)) closeAllOverlays();
   };
 
   mainImg.alt = product.name;
@@ -562,6 +576,7 @@ function openLegalModal(docKey) {
 }
 
 function openCartDrawer() {
+  if (state.cartPromptShown || state.cart.length > 0) state.cartPromptDismissed = true;
   const drawer = document.getElementById('cart-drawer');
   const panel = drawer.querySelector('.drawer-panel');
   document.getElementById('cart-toggle').setAttribute('aria-expanded', 'true');
@@ -664,8 +679,8 @@ function addToCart(productId) {
   } else {
     state.cart.push({ id: productId, qty: 1 });
   }
+  state.cartPromptShown = true;
   persistCart();
-  openCartDrawer();
   return true;
 }
 
@@ -733,6 +748,8 @@ function renderCart() {
 
   const totalUnits = state.cart.reduce((acc, item) => acc + item.qty, 0);
   badge.textContent = String(totalUnits);
+  if (totalUnits === 0 && state.cartPromptShown) state.cartPromptDismissed = true;
+  syncFloatingCart();
 
   clearBtn.classList.toggle('hidden', state.cart.length === 0);
   if (state.cart.length === 0) {
@@ -906,6 +923,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('legal-modal-close').addEventListener('click', closeAllOverlays);
   document.getElementById('cart-close').addEventListener('click', closeAllOverlays);
   document.getElementById('cart-toggle').addEventListener('click', openCartDrawer);
+  document.getElementById('floating-cart-btn').addEventListener('click', openCartDrawer);
 
   ['product-modal', 'legal-modal', 'cart-drawer'].forEach((id) => {
     const backdrop = document.getElementById(id);
