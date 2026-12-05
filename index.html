@@ -78,7 +78,11 @@
     <div id="status-banner" class="status-banner hidden" role="alert"></div>
 
     <section id="product-grid" class="product-grid" aria-live="polite"></section>
-    <p id="empty-state" class="empty-state hidden">No se encontraron productos con los filtros seleccionados.</p>
+
+    <div id="empty-state" class="empty-state hidden">
+      <p class="empty-state-text">No se encontraron productos con los filtros seleccionados.</p>
+      <button type="button" id="reset-filters-btn" class="btn-outline">Limpiar filtros</button>
+    </div>
   </main>
 
   <!-- Modal de detalle de producto -->
@@ -93,7 +97,10 @@
           <div id="modal-thumbs" class="thumb-strip"></div>
         </div>
         <div class="detail-info">
-          <span id="modal-sku" class="card-sku"></span>
+          <div class="detail-meta-row">
+            <span id="modal-category" class="detail-category"></span>
+            <span id="modal-sku" class="card-sku"></span>
+          </div>
           <h2 id="modal-title" class="detail-title"></h2>
           <div class="price-row">
             <span id="modal-price" class="price-current detail-price"></span>
@@ -121,7 +128,15 @@
     <div class="drawer-panel" tabindex="-1">
       <div class="drawer-header">
         <h2 id="drawer-title">Tu Selección</h2>
-        <button type="button" id="cart-close" class="modal-close" aria-label="Cerrar bolsa">&times;</button>
+        <div class="drawer-header-actions">
+          <button type="button" id="clear-cart-btn" class="clear-cart-btn hidden">Vaciar</button>
+          <button type="button" id="cart-close" class="modal-close" aria-label="Cerrar bolsa">&times;</button>
+        </div>
+      </div>
+
+      <div id="undo-banner" class="undo-banner hidden" role="status">
+        <span id="undo-message">Selección vaciada.</span>
+        <button type="button" id="undo-cart-btn" class="undo-btn">Deshacer</button>
       </div>
       
       <div id="cart-items" class="drawer-body"></div>
