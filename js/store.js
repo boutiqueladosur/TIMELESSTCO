@@ -99,6 +99,7 @@ const state = {
   cart: [],
   previousCartSnapshot: null,
   undoTimerId: null,
+  copySkuRequest: 0,
   storageWarningShown: false,
   galleryAbortController: null,
   activeModalObjectUrl: null,
@@ -310,6 +311,11 @@ function applyCatalogView() {
     .sort((a, b) => {
       const priceA = a.offer_price ?? a.price;
       const priceB = b.offer_price ?? b.price;
+      if (state.sort === 'offers-first') {
+        const isOffer = (p) => p.stock > 0 && typeof p.offer_price === 'number' && p.offer_price < p.price;
+        return Number(isOffer(b)) - Number(isOffer(a)) || priceA - priceB;
+      }
+      if (state.sort === 'available-first') return Number(b.stock > 0) - Number(a.stock > 0);
       if (state.sort === 'price-asc') return priceA - priceB;
       if (state.sort === 'price-desc') return priceB - priceA;
       return 0;
@@ -397,8 +403,15 @@ function trapOverlayFocus(event) {
   }
 }
 
+function syncScrollTopButton() {
+  const btn = document.getElementById('scroll-top-btn');
+  const catalog = document.getElementById('catalogo');
+  btn.classList.toggle('hidden', catalog.getBoundingClientRect().top >= -240 || Boolean(getActiveOverlayContainer()));
+}
+
 function syncBodyScrollLock() {
   document.body.classList.toggle('modal-open', Boolean(getActiveOverlayContainer()));
+  syncScrollTopButton();
 }
 
 function openOverlay(backdropEl, focusTargetEl) {
@@ -417,6 +430,8 @@ function abortPendingGalleryDownload() {
 
 function closeAllOverlays() {
   abortPendingGalleryDownload();
+  state.copySkuRequest += 1;
+  document.getElementById('copy-sku-status').textContent = '';
 
   if (state.activeModalObjectUrl) {
     URL.revokeObjectURL(state.activeModalObjectUrl);
@@ -468,6 +483,21 @@ function openProductModal(productId) {
 
   catEl.textContent = CATEGORY_LABELS[product.category_id] || 'Colección';
   skuEl.textContent = `SKU: ${product.sku}`;
+  state.copySkuRequest += 1;
+  const copyStatus = document.getElementById('copy-sku-status');
+  copyStatus.textContent = '';
+  document.getElementById('copy-sku-btn').onclick = async () => {
+    const request = ++state.copySkuRequest;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(product.sku);
+      copied = true;
+    } catch {
+      // Keep the visible SKU available for manual selection.
+    }
+    if (request !== state.copySkuRequest) return;
+    copyStatus.textContent = copied ? 'SKU copiado' : 'Selecciona y copia el SKU manualmente.';
+  };
   titleEl.textContent = product.name;
   priceEl.textContent = formatCLP(activePrice);
 
@@ -832,6 +862,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   mountCatalogNodes();
   persistCart();
+  syncScrollTopButton();
+  window.addEventListener('scroll', syncScrollTopButton, { passive: true });
+  window.addEventListener('resize', syncScrollTopButton, { passive: true });
+  document.getElementById('scroll-top-btn').addEventListener('click', () => {
+    document.getElementById('search-input').focus({ preventScroll: true });
+    document.getElementById('catalogo').scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    });
+  });
 
   document.querySelectorAll('.nav-link').forEach((btn) => {
     btn.addEventListener('click', () => selectCategory(btn.dataset.category));
