@@ -63,18 +63,20 @@ body.modal-open {
 }
 
 .site-header {
-  background-color: var(--bg-page);
-  border-bottom: 1px solid var(--border-subtle);
   position: sticky;
   top: 0;
   z-index: 30;
+  width: 100%;
+  background-color: var(--bg-page);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  gap: 1.25rem;
+  min-height: 64px;
 }
 
 .brand-logo {
@@ -93,25 +95,25 @@ body.modal-open {
 
 .main-nav {
   display: none;
+  align-items: center;
   gap: 1.5rem;
+}
+
+.mobile-nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  overflow-x: auto;
+  padding: 0.5rem 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-page);
 }
 
 @media (min-width: 640px) {
   .main-nav {
     display: flex;
   }
-}
 
-.mobile-nav {
-  display: flex;
-  gap: 1rem;
-  overflow-x: auto;
-  padding: 0.5rem 1.25rem;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-page);
-}
-
-@media (min-width: 640px) {
   .mobile-nav {
     display: none;
   }
