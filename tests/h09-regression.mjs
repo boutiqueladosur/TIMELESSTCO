@@ -1,0 +1,24 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+const src=readFileSync(new URL('../js/store.js',import.meta.url),'utf8');
+const segment=(a,b)=>{const start=src.indexOf(a),end=src.indexOf(b,start+1);assert(start>=0&&end>start);return src.slice(start,end)};
+const ctx=vm.createContext({console});
+vm.runInContext(`
+const state={products:[{id:'a',active:true,stock:4,price:100,offer_price:null,name:'A',sku:'A'},{id:'b',active:true,stock:0},{id:'c',active:false,stock:5}],cart:[]};
+let stored='';const ENV_CONFIG={CART_STORAGE_KEY:'test'};
+const window={localStorage:{getItem:()=>stored}};
+const hideUndoBanner=()=>{};const persistCart=()=>{};const notifyStorageFailureOnce=()=>{};const formatCLP=n=>String(n);
+`+segment('function loadSanitizedCart()','function persistCart()')+segment('function addToCart(','function renderCart()'),ctx);
+const check=(name,code)=>{assert.equal(vm.runInContext(code,ctx),true,name);console.log('PASS '+name)};
+check('H09-01 agregar 12 unidades con stock 4',"Array.from({length:12},()=>addToCart('a')).every(Boolean)&&state.cart[0].qty===12");
+check('H09-02 incrementar por encima del stock',"updateCartQty('a',1);state.cart[0].qty===13");
+check('H09-03 disminuir unidades',"updateCartQty('a',-1);state.cart[0].qty===12");
+check('H09-04 bloquear agotados e inactivos',"addToCart('b')===false&&addToCart('c')===false");
+check('H09-05 mensaje y subtotal completos',"buildWhatsAppMessage().includes('12x A')&&buildWhatsAppMessage().includes('1200')");
+check('H09-06 persistencia superior al stock',"stored=JSON.stringify([{id:'a',qty:150},{id:'b',qty:10},{id:'c',qty:10},{id:'a',qty:1.2}]);loadSanitizedCart().length===1&&loadSanitizedCart()[0].qty===150");
+check('H09-07 eliminar al llegar a cero',"updateCartQty('a',-12);state.cart.length===0");
+check('H09-08 cantidades invalidas rechazadas',"stored=JSON.stringify([{id:'a',qty:-2},{id:'a',qty:0},{id:'a',qty:9007199254740992}]);loadSanitizedCart().length===0");
+assert(!/Math\.min\([^;\n]*stock|existingQty\s*>=\s*product\.stock|existing\.qty\s*<\s*product\.stock|item\.qty\s*>=\s*product\.stock/.test(src),'H09: residual stock cap');
+assert.match(src,/plusBtn\.disabled\s*=\s*!product\.active\s*\|\|\s*product\.stock\s*<=\s*0/);
+console.log('PASS H09-09 guardas estaticas de cantidad y boton +');
