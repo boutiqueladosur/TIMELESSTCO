@@ -579,7 +579,7 @@ function openProductModal(productId) {
   }
 
   descEl.textContent = product.description;
-  stockEl.textContent = isSoldOut ? 'Agotado' : `${product.stock} unidades disponibles`;
+  stockEl.textContent = isSoldOut ? 'Agotado' : 'Sujeta a confirmación';
 
   addBtn.disabled = isSoldOut;
   addBtn.textContent = isSoldOut ? 'Sin stock disponible' : 'Agregar al carrito';
@@ -656,12 +656,12 @@ function loadSanitizedCart() {
     for (const entry of parsed) {
       if (!entry || typeof entry.id !== 'string') continue;
       const qty = Number(entry.qty);
-      if (!Number.isInteger(qty) || qty <= 0) continue;
+      if (!Number.isSafeInteger(qty) || qty <= 0) continue;
 
       const product = state.products.find((p) => p.id === entry.id && p.active && p.stock > 0);
       if (!product) continue;
 
-      validMap.set(product.id, Math.min(qty, product.stock));
+      validMap.set(product.id, qty);
     }
 
     return Array.from(validMap.entries()).map(([id, qty]) => ({ id, qty }));
@@ -725,12 +725,11 @@ function addToCart(productId) {
   const product = state.products.find((p) => p.id === productId && p.active);
   if (!product || product.stock <= 0) return false;
 
-  const existingQty = state.cart.find((item) => item.id === productId)?.qty ?? 0;
-  if (existingQty >= product.stock) return false;
-  hideUndoBanner();
   const existing = state.cart.find((item) => item.id === productId);
+  if (existing && !Number.isSafeInteger(existing.qty + 1)) return false;
+  hideUndoBanner();
   if (existing) {
-    if (existing.qty < product.stock) existing.qty += 1;
+    existing.qty += 1;
   } else {
     state.cart.push({ id: productId, qty: 1 });
   }
@@ -747,9 +746,9 @@ function updateCartQty(productId, delta) {
   if (nextQty <= 0 || !product || product.stock <= 0) {
     removeFromCart(productId);
     return;
-  } else {
-    state.cart[idx].qty = Math.min(nextQty, product.stock);
   }
+  if (!Number.isSafeInteger(nextQty)) return;
+  state.cart[idx].qty = nextQty;
   persistCart();
 }
 
@@ -767,7 +766,7 @@ function buildWhatsAppMessage() {
   for (const item of state.cart) {
     const p = state.products.find((prod) => prod.id === item.id && prod.active && prod.stock > 0);
     if (!p) continue;
-    const validQty = Math.min(item.qty, p.stock);
+    const validQty = item.qty;
     const price = p.offer_price ?? p.price;
     subtotal += price * validQty;
     lines.push(`• ${validQty}x ${p.name} (SKU: ${p.sku}) - ${formatCLP(price * validQty)}`);
@@ -860,7 +859,7 @@ function renderCart() {
     plusBtn.type = 'button';
     plusBtn.className = 'qty-btn';
     plusBtn.dataset.cartAction = 'plus';
-    plusBtn.disabled = item.qty >= product.stock;
+    plusBtn.disabled = !product.active || product.stock <= 0 || !Number.isSafeInteger(item.qty + 1);
     plusBtn.textContent = '+';
     plusBtn.setAttribute('aria-label', `Aumentar cantidad de ${product.name}`);
     plusBtn.addEventListener('click', () => updateCartQty(product.id, 1));
