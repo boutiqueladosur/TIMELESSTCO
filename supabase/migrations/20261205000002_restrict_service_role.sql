@@ -1,0 +1,4 @@
+begin;
+revoke truncate, references, trigger, maintain on table public.categories, public.products, public.product_images, public.collections, public.collection_products, public.profiles, public.site_settings, public.audit_logs, public.legal_documents, public.orders, public.order_items, public.stock_movements from service_role;
+do $$ begin if (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and c.relname in ('categories','products','product_images','collections','collection_products','profiles','site_settings','audit_logs','legal_documents','orders','order_items','stock_movements') and c.relrowsecurity and not has_table_privilege('service_role',c.oid,'TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')) <> 12 then raise exception 'BD-10 postcondition failed'; end if; end $$;
+commit;
