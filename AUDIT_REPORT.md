@@ -77,3 +77,35 @@ Esperas programadas 4 y 8 segundos; PIDs distintos pero no se observó contenci�
 | Producción | No autorizada |
 
 10/12 aprobados en alcance indicado; 2 parciales. Próximo paso: prueba simultánea concluyente, RPC create_inquiry y validación H09. No se certifica producción.
+
+
+## Etapa comercial — create_inquiry (5 diciembre 2026 Chile)
+Migración canónica 20261205000003_create_inquiry.sql: reconstrucción exacta del SQL aplicado desde segundo borrador recibido (17293 caracteres originales), con correcciones de sintaxis COALESCE/GREATEST/UNNEST, READ COMMITTED obligatorio, validación separada JSON array vacío, límite previo de longitud quantity, revocación de schema service_role seguida de USAGE, RLS privada, revocación de auxiliares. SHA256 nativo; pgcrypto ya en extensions. Sin modificar las migraciones 01/02. Regresión original comercial recuperada del mismo borrador (10388 caracteres); se anexan los dos bloques adicionales ejecutados, cada uno con su propia transacción. Ejecutar en proyecto de pruebas vacío como postgres, con assertions habilitadas y stop-on-error; no producción.
+
+### Evidencia registrada
+Prueba previa migración+regresión reversible: [{"result":"CREATE_INQUIRY_REGRESSION_PASSED"}]; posterior a rollback: [{"private_schema":null,"orders_count":0}].
+apply_migration create_inquiry: {"success":true}.
+Regresión comercial instalada: [{"result":"CREATE_INQUIRY_REGRESSION_PASSED"}].
+Límites extendidos: [{"result":"H09_EXTENDED_LIMITS_PASSED"}].
+Denegaciones reales: [{"result":"H09_ROLE_DENIALS_PASSED"}].
+Regresión principal adaptada (ver sección anterior): [{"result":"MAIN_REGRESSION_PASSED"}].
+BD-10: [{"tables_count":12,"rls_enabled":12,"residual_admin_permissions":0,"direct_dml_permissions":0}].
+Limpieza: [{"orders":0,"order_items":0,"products":0,"categories":0,"audit_logs":0,"stock_movements":0,"rate_events":0,"settings":1}].
+Secuencias pueden avanzar aunque haya rollback.
+
+### Cobertura H09
+01–05: 12 unidades a 45000 = 540000; stock 6, reservado 2, disponible 4, sin movimientos.
+06–10: precio/campos no permitidos, borrador, cantidad cero, replay secuencial, carrito mixto inválido.
+11–13: ejecución real service_role, denegación SELECT/INSERT orders a anon/authenticated/service_role, auditoría.
+14: PENDIENTE idempotencia concurrente; no sesiones simultáneas verificadas.
+15–17: conflicto, categoría inactiva, límites 30/31,100/101,300/301, >16KiB, duplicados.
+18: 3/10 min y 15/24h (14 eventos históricos simulados, llamadas reales 15/16), mismo teléfono con/sin +, replay y fallos sin cuota. No prueba concurrente.
+19–24: oferta, agotado, snapshot de precio tras cambio catálogo, exceso monetario línea/total, campos desconocidos, denegación real RPC pública/privada anon/authenticated; lectura tabla privada denegada también service_role.
+23/24 aprobados en alcance ensayado, no certificación integral. Assertions de suite original no son pruebas exhaustivas de todos los casos. Los tres marcadores se obtuvieron en llamadas separadas.
+
+### Seguridad
+4 funciones nuevas: search_path pg_catalog, pg_temp. Solo public.create_inquiry (INVOKER) y private.create_inquiry_internal (DEFINER) ejecutables por service_role; anon/authenticated no. Auxiliares no ejecutables por estos tres roles. 13 tablas con RLS; service_role sin permisos directos evaluados. Security Advisor: 0 errores reportados, 2 WARN (0028/0029 public.rls_auto_enable(), retorna event_trigger, inspección estructural previa; no se declara falso positivo definitivo), 13 INFO 0008 (RLS sin políticas, intencional). No cambiar infraestructura ni añadir políticas abiertas para silenciar avisos.
+Referencias: https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy ; https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable ; https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable .
+
+### Dictamen vigente (sustituye estado anterior)
+BD-02..10 aprobados; BD-11 estructural; BD-01 parcial por contención/ciclos concurrentes. H09 parcial por H09-14. Pendientes Edge, exposición API efectiva, retención global de cuotas, semántica replay tras futuras transiciones de pedido, prueba simultánea real. No producción. No cambios al frontend ni tienda original. reserve_order no implementada.
