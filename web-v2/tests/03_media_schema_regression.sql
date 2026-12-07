@@ -1,0 +1,30 @@
+begin;
+do $$
+declare p uuid; c uuid; u uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); n integer; claims jsonb; path text;
+begin
+ if not exists(select 1 from storage.buckets where id='catalog-media' and not public and file_size_limit=2097152 and allowed_mime_types @> array['image/jpeg','image/png','image/webp']) then raise exception 'bucket config mismatch';end if;
+ if (select count(*) from pg_policies where schemaname='storage' and tablename='objects' and policyname like 'catalog_media_%')<>4 then raise exception 'policy mismatch';end if;
+ insert into public.categories(name,slug,is_active) values('Fixture','media-fixture',true) returning id into c;
+ insert into public.products(category_id,sku,name,slug,price_clp,status) values(c,'MEDIA-FIXTURE','Fixture','media-fixture',100,'published') returning id into p;
+ path:='products/'||p||'/'||gen_random_uuid()||'.jpg';
+ begin insert into public.product_images(product_id,storage_path) values(p,path);raise exception 'UNEXPECTED_SUCCESS missing object';exception when sqlstate 'PZ003' then null;end;
+ insert into auth.users(id,aud,role,email) values(u,'authenticated','authenticated','fixture-'||u||'@example.invalid');
+ insert into auth.sessions(id,user_id,aal) values(s,u,'aal2');
+ insert into public.profiles(id,display_name,role,is_active) values(u,'Fixture','editor',true);
+ perform set_config('request.jwt.claims','{}',true);
+ perform set_config('role','anon',true);
+ if exists(select 1 from storage.objects where bucket_id='catalog-media') then raise exception 'unexpected objects';end if;
+ perform set_config('role','postgres',true);
+ claims:=jsonb_build_object('sub',u,'session_id',s,'aal','aal1','role','authenticated');
+ perform set_config('request.jwt.claims',claims::text,true);
+ perform set_config('role','authenticated',true);
+ if private.web_admin_role() is not null then raise exception 'aal1 role';end if;
+ perform set_config('role','postgres',true);
+ perform set_config('request.jwt.claims',(claims||'{"aal":"aal2"}'::jsonb)::text,true);
+ perform set_config('role','authenticated',true);
+ if private.web_admin_role() is distinct from 'editor'::public.admin_role then raise exception 'editor role';end if;
+ begin insert into public.product_images(product_id,storage_path) values(p,path);raise exception 'UNEXPECTED_SUCCESS missing object editor';exception when sqlstate 'PZ003' then null;end;
+ perform set_config('role','postgres',true);
+end $$;
+select 'CATALOG_MEDIA_SCHEMA_REVERSIBLE_PASSED' as result;
+rollback;
