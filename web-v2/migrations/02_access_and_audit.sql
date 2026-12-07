@@ -1,0 +1,86 @@
+create function private.web_admin_role() returns public.admin_role language sql stable security definer set search_path=pg_catalog,pg_temp as $$
+ select p.role from public.profiles p join auth.sessions s on s.user_id=p.id
+ where p.id=auth.uid() and p.is_active and auth.jwt()->>'aal'='aal2'
+ and s.id::text=auth.jwt()->>'session_id' and (s.not_after is null or s.not_after>now())
+$$;
+revoke all on function private.web_admin_role() from public,anon,authenticated,service_role;
+grant usage on schema private to authenticated;
+grant execute on function private.web_admin_role() to authenticated;
+grant select on public.categories to anon,authenticated;
+create policy public_read on public.categories for select to anon,authenticated using (is_active);
+create policy staff_read on public.categories for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+grant insert,update,delete on public.categories to authenticated;
+create policy staff_insert on public.categories for insert to authenticated with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy staff_update on public.categories for update to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor')) with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy admin_delete on public.categories for delete to authenticated using ((select private.web_admin_role()) in ('super_admin','admin'));
+grant select on public.products to anon,authenticated;
+create policy public_read on public.products for select to anon,authenticated using (status='published' and exists(select 1 from public.categories c where c.id=category_id and c.is_active));
+create policy staff_read on public.products for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+grant insert,update,delete on public.products to authenticated;
+create policy staff_insert on public.products for insert to authenticated with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy staff_update on public.products for update to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor')) with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy admin_delete on public.products for delete to authenticated using ((select private.web_admin_role()) in ('super_admin','admin'));
+grant select on public.product_images to anon,authenticated;
+create policy public_read on public.product_images for select to anon,authenticated using (exists(select 1 from public.products p join public.categories c on c.id=p.category_id where p.id=product_id and p.status='published' and c.is_active));
+create policy staff_read on public.product_images for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+grant insert,update,delete on public.product_images to authenticated;
+create policy staff_insert on public.product_images for insert to authenticated with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy staff_update on public.product_images for update to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor')) with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy admin_delete on public.product_images for delete to authenticated using ((select private.web_admin_role()) in ('super_admin','admin'));
+grant select on public.collections to anon,authenticated;
+create policy public_read on public.collections for select to anon,authenticated using (is_active);
+create policy staff_read on public.collections for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+grant insert,update,delete on public.collections to authenticated;
+create policy staff_insert on public.collections for insert to authenticated with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy staff_update on public.collections for update to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor')) with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy admin_delete on public.collections for delete to authenticated using ((select private.web_admin_role()) in ('super_admin','admin'));
+grant select on public.collection_products to anon,authenticated;
+create policy public_read on public.collection_products for select to anon,authenticated using (exists(select 1 from public.collections c where c.id=collection_id and c.is_active) and exists(select 1 from public.products p join public.categories c on c.id=p.category_id where p.id=product_id and p.status='published' and c.is_active));
+create policy staff_read on public.collection_products for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+grant insert,update,delete on public.collection_products to authenticated;
+create policy staff_insert on public.collection_products for insert to authenticated with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy staff_update on public.collection_products for update to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor')) with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy admin_delete on public.collection_products for delete to authenticated using ((select private.web_admin_role()) in ('super_admin','admin'));
+grant select on public.site_settings to anon,authenticated;
+create policy public_read on public.site_settings for select to anon,authenticated using (true);
+create policy staff_read on public.site_settings for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+grant insert,update on public.site_settings to authenticated;
+create policy staff_insert on public.site_settings for insert to authenticated with check ((select private.web_admin_role()) in ('super_admin','admin'));
+create policy staff_update on public.site_settings for update to authenticated using ((select private.web_admin_role()) in ('super_admin','admin')) with check ((select private.web_admin_role()) in ('super_admin','admin'));
+
+grant select on public.site_content to anon,authenticated;
+create policy public_read on public.site_content for select to anon,authenticated using (status='published');
+create policy staff_read on public.site_content for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+grant insert,update,delete on public.site_content to authenticated;
+create policy staff_insert on public.site_content for insert to authenticated with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy staff_update on public.site_content for update to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor')) with check ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy admin_delete on public.site_content for delete to authenticated using ((select private.web_admin_role()) in ('super_admin','admin'));
+grant select on public.legal_documents to anon,authenticated;
+create policy public_read on public.legal_documents for select to anon,authenticated using (status='published' and published_at<=now());
+create policy staff_read on public.legal_documents for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+grant insert,update,delete on public.legal_documents to authenticated;
+create policy staff_insert on public.legal_documents for insert to authenticated with check ((select private.web_admin_role()) in ('super_admin','admin'));
+create policy staff_update on public.legal_documents for update to authenticated using ((select private.web_admin_role()) in ('super_admin','admin')) with check ((select private.web_admin_role()) in ('super_admin','admin'));
+create policy admin_delete on public.legal_documents for delete to authenticated using ((select private.web_admin_role()) in ('super_admin','admin'));
+grant select on public.profiles,public.audit_logs to authenticated;
+create policy own_profile on public.profiles for select to authenticated using (id=(select auth.uid()) and (select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy admin_audit_read on public.audit_logs for select to authenticated using ((select private.web_admin_role()) in ('super_admin','admin'));
+create function private.capture_web_audit() returns trigger language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
+declare b jsonb; a jsonb; k jsonb;
+begin
+ if tg_op<>'INSERT' then b:=to_jsonb(old);end if;
+ if tg_op<>'DELETE' then a:=to_jsonb(new);end if;
+ if tg_table_name='collection_products' then k:=jsonb_build_object('collection_id',coalesce(a,b)->'collection_id','product_id',coalesce(a,b)->'product_id');else k:=jsonb_build_object('id',coalesce(a,b)->'id');end if;
+ insert into public.audit_logs(actor_id,table_name,record_key,action,before_data,after_data) values(auth.uid(),tg_table_name,k,tg_op,b,a);
+ if tg_op='DELETE' then return old;end if;return new;
+end $$;
+revoke all on function private.capture_web_audit() from public,anon,authenticated,service_role;
+create trigger web_audit after insert or update or delete on public.categories for each row execute function private.capture_web_audit();
+create trigger web_audit after insert or update or delete on public.products for each row execute function private.capture_web_audit();
+create trigger web_audit after insert or update or delete on public.product_images for each row execute function private.capture_web_audit();
+create trigger web_audit after insert or update or delete on public.collections for each row execute function private.capture_web_audit();
+create trigger web_audit after insert or update or delete on public.collection_products for each row execute function private.capture_web_audit();
+create trigger web_audit after insert or update or delete on public.site_settings for each row execute function private.capture_web_audit();
+create trigger web_audit after insert or update or delete on public.site_content for each row execute function private.capture_web_audit();
+create trigger web_audit after insert or update or delete on public.legal_documents for each row execute function private.capture_web_audit();
+create trigger web_audit after insert or update or delete on public.profiles for each row execute function private.capture_web_audit();
