@@ -1,0 +1,105 @@
+name: WEB V2 H10.2 PostgreSQL fixtures
+on:
+  push:
+    branches: [web-v2]
+    paths:
+      - 'web-v2/**'
+      - '.github/workflows/web-v2-h102.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  h102:
+    if: github.ref == 'refs/heads/web-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: h102_ephemeral_ci_only
+          POSTGRES_DB: h102_disposable_base
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d h102_disposable_base"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: h102_ephemeral_ci_only
+      PGDATABASE: h102_disposable_base
+      PGCONNECT_TIMEOUT: '5'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Local dependencies
+        run: |
+          set -euo pipefail
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          pg_isready
+          python3 -m venv "$RUNNER_TEMP/h102-venv"
+          "$RUNNER_TEMP/h102-venv/bin/pip" install 'psycopg[binary]==3.2.9'
+          "$RUNNER_TEMP/h102-venv/bin/python" -c 'import psycopg; print(psycopg.__version__)'
+          node --version
+      - name: Phase regressions with simulated Auth and Storage metadata
+        run: |
+          set -euo pipefail
+          echo 'POSTGRESQL REAL; AUTH AND STORAGE METADATA FIXTURES ONLY'
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/tests/fixtures/supabase_sql_stub.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/migrations/01_catalog_and_cms_schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/tests/01_schema_regression.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/migrations/02_access_and_audit.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/tests/02_access_regression.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/migrations/03_catalog_media.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/tests/03_media_schema_regression.sql
+          createdb -T h102_disposable_base h102_disposable_baseline
+          createdb -T h102_disposable_base h102_disposable_current
+      - name: C02 original baseline
+        env:
+          PGDATABASE: h102_disposable_baseline
+          H102_DISPOSABLE_DATABASE_URL: postgresql://postgres:h102_ephemeral_ci_only@127.0.0.1:5432/h102_disposable_baseline
+          H102_CONFIRM_DISPOSABLE: h102_disposable_baseline
+          H102_MODE: baseline
+        run: |
+          set -euo pipefail
+          git show a989201bf4e926b9a8d6420d71fabee73de7e23c:web-v2/drafts/H10_2_media_operations.sql > "$RUNNER_TEMP/baseline.sql"
+          test "$(tail -n 1 "$RUNNER_TEMP/baseline.sql")" = 'rollback;'
+          { sed '$d' "$RUNNER_TEMP/baseline.sql"; echo 'commit;'; } | psql -X -v ON_ERROR_STOP=1
+          "$RUNNER_TEMP/h102-venv/bin/python" web-v2/tests/h10_2_concurrency.py
+      - name: Corrected C02 and all SQL concurrency scenarios
+        env:
+          PGDATABASE: h102_disposable_current
+          H102_DISPOSABLE_DATABASE_URL: postgresql://postgres:h102_ephemeral_ci_only@127.0.0.1:5432/h102_disposable_current
+          H102_CONFIRM_DISPOSABLE: h102_disposable_current
+        run: |
+          set -euo pipefail
+          draft=web-v2/drafts/H10_2_media_operations.sql
+          test "$(tail -n 1 "$draft")" = 'rollback;'
+          { sed '$d' "$draft"; cat web-v2/tests/h10_2_draft_regression.sql; printf '\nrollback;\n'; } | psql -X -v ON_ERROR_STOP=1
+          test "$(psql -XAt -c "select to_regclass('private.media_operations') is null")" = t
+          { sed '$d' "$draft"; echo 'commit;'; } | psql -X -v ON_ERROR_STOP=1
+          "$RUNNER_TEMP/h102-venv/bin/python" web-v2/tests/h10_2_concurrency.py
+          psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/h102-before.txt"
+      - name: Restart PostgreSQL and verify durable state
+        env:
+          PGDATABASE: h102_disposable_current
+          CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker restart "$CONTAINER_ID"
+          for i in $(seq 1 30); do if pg_isready; then break; fi; sleep 1; done
+          pg_isready
+          psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/h102-after.txt"
+          diff -u "$RUNNER_TEMP/h102-before.txt" "$RUNNER_TEMP/h102-after.txt"
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_recovery.sql
+      - name: Media client mock regressions
+        run: node --test web-v2/tests/catalog-media.test.mjs
+      - name: Scope of evidence
+        if: always()
+        run: |
+          echo 'Real PostgreSQL transactions/locks/ACL; simulated Auth and Storage metadata; mock browser media tests.'
+          echo 'No Supabase production credentials, deployment, external Storage API, or real MFA verification.'
