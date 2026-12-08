@@ -85,7 +85,7 @@ revoke all on type private.media_operation_kind,private.media_operation_state,pr
 -- H10.2 intent guard. Only explicitly enumerated operational fields may mutate.
 -- Validation fields remain immutable during this phase.
 create function private.media_guard_intent() returns trigger
- language plpgsql security invoker set search_path=pg_catalog,pg_temp as $
+ language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 declare mutable_fields text[]:=array['status','attempt_count','lease_owner','lease_expires_at',
  'lease_version','state_version','next_retry_at','last_error_code','updated_at'];
 begin
@@ -103,7 +103,7 @@ begin
   raise exception using errcode='PZ011',message='Invalid operational version';
  end if;
  return new;
-end $;
+end $$;
 create trigger media_intent_guard before update or delete on private.media_operations
  for each row execute function private.media_guard_intent();
 create trigger media_intent_no_truncate before truncate on private.media_operations
@@ -135,7 +135,7 @@ alter table private.media_operation_events enable row level security;
 revoke all on private.media_operation_events from public,anon,authenticated,service_role;
 revoke all on sequence private.media_operation_events_id_seq from public,anon,authenticated,service_role;
 create function private.media_capture_event() returns trigger
- language plpgsql security invoker set search_path=pg_catalog,pg_temp as $
+ language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 declare kind text; previous_status private.media_operation_state; previous_owner uuid;
  previous_fence bigint; previous_state bigint;
 begin
@@ -155,14 +155,14 @@ begin
  values(new.id,kind,previous_status,new.status,previous_owner,new.lease_owner,previous_fence,
   new.lease_version,previous_state,new.state_version,new.actor_id,auth.uid(),current_user,session_user,new.last_error_code);
  return new;
-end $;
+end $$;
 create trigger media_event_capture after insert or update on private.media_operations
  for each row execute function private.media_capture_event();
 create function private.media_event_immutable() returns trigger
- language plpgsql security invoker set search_path=pg_catalog,pg_temp as $
+ language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 begin
  raise exception using errcode='PZ011',message='Media event ledger is immutable';
-end $;
+end $$;
 create trigger media_event_no_change before update or delete on private.media_operation_events
  for each row execute function private.media_event_immutable();
 create trigger media_event_no_truncate before truncate on private.media_operation_events
