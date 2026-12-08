@@ -1,0 +1,33 @@
+# H10.2 — test plan and promotion gates
+Status: authored, not executed. Draft source: web-v2/drafts/H10_2_media_operations.sql (commit a989201bf4e926b9a8d6420d71fabee73de7e23c).
+Do not use the production or existing shared V2 database. Use a disposable local Supabase-compatible instance with migrations 01–03 already applied, a privileged test connection and no commercial data. Do not expose private tables or functions. Never create real Storage objects in this SQL suite.
+
+## Reversible suite
+The draft is intentionally wrapped in BEGIN/ROLLBACK. The regression body in h10_2_draft_regression.sql must run before that final rollback. The exact source is unchanged. Assemble from repository root:
+```sh
+set -eu
+test "$(tail -n 1 web-v2/drafts/H10_2_media_operations.sql)" = 'rollback;'
+{ sed '$d' web-v2/drafts/H10_2_media_operations.sql
+  cat web-v2/tests/h10_2_draft_regression.sql
+  printf '\nrollback;\n'
+} > /tmp/h102-test.sql
+# Local disposable Supabase connection ONLY; confirm target independently.
+psql "$H102_DISPOSABLE_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f /tmp/h102-test.sql
+```
+Expected notice H102_DRAFT_REGRESSION_PASSED, followed by ROLLBACK. After reconnecting, confirm to_regclass('private.media_operations') IS NULL if it did not exist before. If psql exits on error, connection close rolls back. Never run the test body separately. Fixture JWT claims emulate existing SQL regressions; they do not establish real Auth/MFA session behavior. Storage counts are a limited metadata side-effect check, not proof of physical byte integrity. Lease conflict cases are sequential, not true concurrency.
+
+## Actual two-connection tests (not implemented as automated harness yet)
+Use a disposable database only, initialize draft without rollback and commit test-only fixture setup, then tear down entire instance. Never promote this setup to a shared environment. Each test needs independent connections, deterministic barrier/lock coordination and a third observer if needed; use unique fixture IDs, lock_timeout/statement_timeout and exact SQLSTATE checks.
+A. Same actor, same key and same request: two concurrent registrations, one row with same id, image_id, hash and path. Repeat with altered input hash/alt and same key; loser gets 22023 Idempotency conflict. Verify READ COMMITTED and document serialization retry at stricter isolation.
+B. A claims row and holds transaction, B attempts claim; after A commits, B receives PZ010. If A rolls back, B may acquire. Exactly one committed owner. No external I/O.
+C. A holds row lock, B begins renew/mark_review just before expiry with a matching fence; release lock only after actual expiry. B must not renew or transition using stale pre-lock time. Current draft captures clock_timestamp() before UPDATE, so this is a review risk, not a confirmed passing test. Fix by locking first and checking fresh DB clock after acquiring lock, then updating with matching owner/fence/state. Also test expiry-to-review racing renewal.
+D. A renews, B presents old state_version; reject. Expired owner cannot reacquire or complete. An expired lease does not cancel remote network operations; remote late write safety is H10.3/H11.
+E. Real two-replace race, parent/child retirement, link barrier and cleanup grace: intentionally NOT executable until H10.3/H11 implement authorized link, retire and delete transitions; both losing/winning keys traced without deletion.
+
+## Blocking promotion tests, NOT claimed as passing
+- Intent immutability: after registration, attempts to mutate actor/principal, request hash, key, kind, product/image IDs, target/previous path, input metadata or parent must fail, including trusted runtime role. Current draft has no immutability trigger; a privileged owner can mutate rows. Implement immutable-field trigger and least-privilege role before testing. Distinguish mutable state and lease fields.
+- Immutable audit: register, claim, renew, expiry and review transitions produce attributable audit evidence (same DB transaction); failed transitions produce no committed false event. Current draft lacks transition audit trigger. Existing audit_logs PZ001 protects existing records from modification, but does not create these records automatically.
+- Least privilege: real trusted service role, with only approved entrypoints; direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE of operations denied to clients. Current draft revokes existing application roles but does not provision service access. No fake JWT in production.
+- Server digest: client-provided requested_sha256 is intent metadata only; H11 verifies actual bytes; no client can enter VALIDATED. H102 phase gate must block all future states and cleanup rows until explicitly replaced by reviewed migration.
+- Durable persistence/restart and full concurrency: require disposable committed test instance; rollback test cannot establish persistence across reconnect.
+- No production changes, ten public tables, no orders/reservations/ERP. No physical deletion allowed. Do not release until H10.2/H10.3/H11/H12/H13 checks pass.
