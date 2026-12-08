@@ -161,10 +161,71 @@ begin
   truncate private.media_operation_events;
   raise exception 'UNEXPECTED_SUCCESS event truncate';
  exception when sqlstate 'PZ011' then null;end;
+ -- 16: dedicated runtime roles are EXECUTE-only, not members of the executor.
+ foreach role_name in array array['timeless_h102_request','timeless_h102_worker'] loop
+  if pg_has_role(role_name,'timeless_h102_executor','MEMBER')
+   or has_schema_privilege(role_name,'private','CREATE')
+   or has_sequence_privilege(role_name,'private.media_operation_events_id_seq','USAGE')
+   or has_sequence_privilege(role_name,'private.media_operation_events_id_seq','UPDATE')
+   or has_sequence_privilege(role_name,'private.media_operation_events_id_seq','SELECT')
+  then raise exception 'Runtime has excess privilege %',role_name;end if;
+  foreach privilege_name in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
+   if has_table_privilege(role_name,'private.media_operations',privilege_name)
+    or has_table_privilege(role_name,'private.media_operation_events',privilege_name)
+   then raise exception 'Runtime direct table privilege % %',role_name,privilege_name;end if;
+  end loop;
+  foreach privilege_name in array array['SELECT','INSERT','UPDATE','REFERENCES'] loop
+   if has_any_column_privilege(role_name,'private.media_operations',privilege_name)
+    or has_any_column_privilege(role_name,'private.media_operation_events',privilege_name)
+   then raise exception 'Runtime direct column privilege % %',role_name,privilege_name;end if;
+  end loop;
+  for f in select oid,proname from pg_proc where pronamespace='private'::regnamespace and proname in
+   ('media_register','media_claim','media_renew','media_mark_review','media_expire_to_review','media_guard_intent','media_capture_event','media_event_immutable') loop
+   if has_function_privilege(role_name,f.oid,'EXECUTE') is distinct from
+    ((role_name='timeless_h102_request' and f.proname='media_register')
+     or (role_name='timeless_h102_worker' and f.proname in ('media_claim','media_renew','media_mark_review','media_expire_to_review')))
+   then raise exception 'Runtime function privilege mismatch % %',role_name,f.proname;end if;
+  end loop;
+ end loop;
+ if exists(select 1 from pg_roles where rolname in ('timeless_h102_executor','timeless_h102_request','timeless_h102_worker')
+  and (rolcanlogin or rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication))
+ then raise exception 'Unexpected role attributes';end if;
+ if has_table_privilege('timeless_h102_executor','private.media_operations','DELETE')
+  or has_table_privilege('timeless_h102_executor','private.media_operations','TRUNCATE')
+  or has_table_privilege('timeless_h102_executor','private.media_operation_events','UPDATE')
+  or has_table_privilege('timeless_h102_executor','private.media_operation_events','DELETE')
+  or has_table_privilege('timeless_h102_executor','private.media_operation_events','TRUNCATE')
+  or has_column_privilege('timeless_h102_executor','private.media_operations','target_path','UPDATE')
+ then raise exception 'Executor has excess privilege';end if;
+ -- Exercise actual restricted entrypoints, not just the ACL catalog.
+ perform set_config('request.jwt.claims',claims::text,true);
+ perform set_config('role','timeless_h102_request',true);
+ begin
+  perform 1 from private.media_operations;raise exception 'UNEXPECTED_SUCCESS direct read';
+ exception when insufficient_privilege then null;end;
+ n:=private.media_register(gen_random_uuid(),'add',p,null,null,digest,'image/jpeg','Role fixture',2);
+ begin
+  perform private.media_claim(n.id,w1);raise exception 'UNEXPECTED_SUCCESS request worker';
+ exception when insufficient_privilege then null;end;
+ perform set_config('role','postgres',true);
+ perform set_config('request.jwt.claims','{}',true);
+ perform set_config('role','timeless_h102_worker',true);
+ begin
+  perform 1 from private.media_operation_events;raise exception 'UNEXPECTED_SUCCESS event read';
+ exception when insufficient_privilege then null;end;
+ l:=private.media_claim(n.id,w1);
+ l:=private.media_mark_review(n.id,w1,l.lease_version,l.state_version);
+ if l.status<>'REVIEW_REQUIRED' then raise exception 'Worker entrypoint failed';end if;
+ begin
+  perform private.media_register(gen_random_uuid(),'add',p,null,null,digest,'image/jpeg','Forbidden',3);
+  raise exception 'UNEXPECTED_SUCCESS worker register';
+ exception when insufficient_privilege then null;end;
+ perform set_config('role','postgres',true);
+ if (select count(*) from private.media_operation_events where operation_id=n.id)<>3 then raise exception 'Role event evidence';end if;
  -- 12: no external object or reference mutation, ten public tables remain.
  if (select count(*) from storage.objects where bucket_id='catalog-media')<>objects_before
   or (select count(*) from public.product_images)<>refs_before
   or (select count(*) from pg_tables where schemaname='public')<>public_tables_before
  then raise exception 'Unexpected catalog side effect';end if;
- raise notice 'H102_DRAFT_REGRESSION_PASSED: 15 scenario groups; sequential, no Storage API';
+ raise notice 'H102_DRAFT_REGRESSION_PASSED: 16 scenario groups; sequential, no Storage API';
 end $$;
