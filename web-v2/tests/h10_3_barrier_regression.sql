@@ -115,3 +115,79 @@ begin
  if (select count(*) from pg_tables where schemaname='public')<>10 then raise exception 'Public count changed';end if;
  raise notice 'H103_BARRIER_FIXTURE_PASSED: sequential guard, rollback, grace, writers, hidden refs, ACL, dry run; partial B01-B11';
 end $$;
+
+-- Integrated unlink/child/audit fixture; all within the enclosing rollback.
+do $$
+declare u uuid:=gen_random_uuid(); s uuid:=gen_random_uuid(); w uuid:=gen_random_uuid();
+ c uuid; p uuid; i uuid; a text; parent private.media_operations;
+ lease private.media_operations; child private.media_operations; replay private.media_operations;
+ k private.media_keys; before_events bigint; before_audit bigint; before_count bigint;
+begin
+ perform set_config('request.jwt.claims','{}',true);
+ insert into auth.users(id,aud,role,email) values(u,'authenticated','authenticated','h103-integrated-'||u||'@example.invalid');
+ insert into auth.sessions(id,user_id,aal) values(s,u,'aal2');
+ insert into public.profiles(id,display_name,role,is_active) values(u,'H103 integrated','admin',true);
+ insert into public.categories(name,slug,is_active) values('Integrated','h103-int-'||gen_random_uuid(),false) returning id into c;
+ insert into public.products(category_id,sku,name,slug,price_clp,status)
+ values(c,'H103-INT-'||gen_random_uuid(),'Fixture','h103-int-'||gen_random_uuid(),100,'draft') returning id into p;
+ a:='products/'||p||'/'||gen_random_uuid()||'.jpg';
+ insert into private.media_keys(storage_path,product_id) values(a,p);
+ insert into storage.objects(bucket_id,name) values('catalog-media',a);
+ insert into public.product_images(product_id,storage_path) values(p,a) returning id into i;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'session_id',s,'aal','aal2','role','authenticated')::text,true);
+ parent:=private.media_register(gen_random_uuid(),'unlink',p,i,a,null,null,null,null);
+ lease:=private.media_claim(parent.id,w);
+ select count(*) into before_events from private.media_operation_events;
+ select count(*) into before_audit from public.audit_logs;
+ select count(*) into before_count from private.media_operations;
+ begin
+  perform private.h103_retire_intent(parent.id,w,lease.lease_version,lease.state_version-1);
+  raise exception 'UNEXPECTED_SUCCESS stale unlink';
+ exception when sqlstate 'PZ010' then null;end;
+ begin
+  perform private.h103_retire_intent(parent.id,w,lease.lease_version,lease.state_version);
+  raise exception using errcode='PZ099',message='force integrated retirement rollback';
+ exception when sqlstate 'PZ099' then null;end;
+ if (select gate from private.media_keys where storage_path=a)<>'OPEN'
+  or not exists(select 1 from public.product_images where id=i and storage_path=a)
+  or (select count(*) from private.media_operations)<>before_count
+  or (select count(*) from private.media_operation_events)<>before_events
+  or (select count(*) from public.audit_logs)<>before_audit
+  or (select status from private.media_operations where id=parent.id)<>'PENDING'
+ then raise exception 'B03 integrated rollback mismatch';end if;
+ child:=private.h103_retire_intent(parent.id,w,lease.lease_version,lease.state_version);
+ select * into strict k from private.media_keys where storage_path=a;
+ if child.status<>'RETIRED' or child.parent_operation_id<>parent.id or child.actor_id<>u
+  or child.image_id<>i or child.product_id<>p or child.target_path<>a
+  or child.cleanup_after is distinct from k.cleanup_after or k.gate<>'CLOSED'
+  or k.cleanup_after<k.closed_at+interval '24 hours'
+  or exists(select 1 from public.product_images where id=i)
+  or (select status from private.media_operations where id=parent.id)<>'UNLINKED'
+  or (select count(*) from private.media_operation_events)<>before_events+2
+  or not exists(select 1 from private.media_operation_events where operation_id=child.id and event_kind='REGISTER' and new_status='RETIRED')
+  or not exists(select 1 from private.media_operation_events where operation_id=parent.id and old_status='PENDING' and new_status='UNLINKED')
+  or (select count(*) from public.audit_logs)<>before_audit+1
+ then raise exception 'Integrated retirement mismatch';end if;
+ replay:=private.h103_retire_intent(parent.id,w,lease.lease_version,lease.state_version);
+ if replay.id<>child.id or (select count(*) from private.media_operation_events)<>before_events+2
+  or (select count(*) from private.media_operations)<>before_count+1 then raise exception 'Replay duplicated child or audit';end if;
+ begin
+  perform private.h103_quarantine(child.id);raise exception 'UNEXPECTED_SUCCESS unverified drain';
+ exception when sqlstate 'PZ012' then null;end;
+ -- TEST ONLY: synthetic drain at closure, not evidence of real writer cessation.
+ update private.media_keys set simulated_drain_at=closed_at,gate_version=gate_version+1,updated_at=clock_timestamp() where storage_path=a;
+ child:=private.h103_quarantine(child.id);
+ if child.status<>'QUARANTINED' or private.h103_dry_run(a)<>'BLOCKED_GRACE'
+  or not exists(select 1 from private.media_operation_events where operation_id=child.id and old_status='RETIRED' and new_status='QUARANTINED')
+  or (select count(*) from private.media_operation_events)<>before_events+3
+ then raise exception 'Quarantine or event mismatch';end if;
+ begin
+  update private.media_operations set status='DELETING',state_version=state_version+1 where id=child.id;
+  raise exception 'UNEXPECTED_SUCCESS deleting';
+ exception when sqlstate 'PZ011' then null;end;
+ if not exists(select 1 from storage.objects where name=a and bucket_id='catalog-media') then raise exception 'Storage fixture removed';end if;
+ if has_function_privilege('authenticated','private.h103_retire_intent(uuid,uuid,bigint,bigint)','EXECUTE')
+  or has_function_privilege('timeless_h102_worker','private.h103_quarantine(uuid)','EXECUTE')
+ then raise exception 'Unexpected runtime grant';end if;
+ raise notice 'H103_INTEGRATED_UNLINK_PASSED: atomic parent/child/key/reference/events, rollback, replay, stale fence, synthetic quarantine; deletion prohibited';
+end $$;
