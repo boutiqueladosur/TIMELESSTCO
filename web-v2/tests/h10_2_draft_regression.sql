@@ -92,7 +92,8 @@ begin
  if l.status<>'REVIEW_REQUIRED' or l.lease_owner is not null or l.last_error_code<>'OUTCOME_UNKNOWN' then raise exception 'Review mismatch';end if;
  -- 09: test fixture forces expiration (owner-only setup, NOT production behavior).
  l:=private.media_claim(b.id,w2);
- update private.media_operations set lease_expires_at=clock_timestamp()-interval '1 second' where id=b.id;
+ update private.media_operations set lease_expires_at=clock_timestamp()-interval '1 second', state_version=state_version+1 where id=b.id;
+ select * into l from private.media_operations where id=b.id;
  begin
   perform private.media_renew(b.id,w2,l.lease_version,l.state_version);raise exception 'UNEXPECTED_SUCCESS expired renew';
  exception when sqlstate 'PZ010' then null;end;
@@ -103,7 +104,8 @@ begin
  exception when sqlstate 'PZ010' then null;end;
  -- 10: phase gate rejects future states; verify constraint name.
  begin
-  update private.media_operations set status='DELETING' where id=a.id;
+  l:=private.media_register(k2,'add',p,null,null,digest,'image/jpeg','Gate fixture',1);
+  update private.media_operations set status='DELETING',state_version=state_version+1 where id=l.id;
   raise exception 'UNEXPECTED_SUCCESS deleting';
  exception when check_violation then
   declare cn text; begin get stacked diagnostics cn=constraint_name;
@@ -113,17 +115,56 @@ begin
  if not (select relrowsecurity from pg_class where oid='private.media_operations'::regclass) then raise exception 'RLS disabled';end if;
  foreach role_name in array array['anon','authenticated','service_role'] loop
   foreach privilege_name in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
-   if has_table_privilege(role_name,'private.media_operations',privilege_name) then raise exception 'Unexpected table privilege % %',role_name,privilege_name;end if;
+   if has_table_privilege(role_name,'private.media_operations',privilege_name) or has_table_privilege(role_name,'private.media_operation_events',privilege_name) then raise exception 'Unexpected table privilege % %',role_name,privilege_name;end if;
   end loop;
   for f in select oid,proname from pg_proc where pronamespace='private'::regnamespace and proname in
-   ('media_register','media_claim','media_renew','media_mark_review','media_expire_to_review') loop
+   ('media_register','media_claim','media_renew','media_mark_review','media_expire_to_review','media_guard_intent','media_capture_event','media_event_immutable') loop
    if has_function_privilege(role_name,f.oid,'EXECUTE') then raise exception 'Unexpected function privilege % %',role_name,f.proname;end if;
   end loop;
  end loop;
+ -- 13: immutable intent, including when a valid state increment is supplied.
+ l:=private.media_register(k2,'add',p,null,null,digest,'image/jpeg','Guard fixture',1);
+ begin
+  update private.media_operations set target_path='products/'||p::text||'/'||gen_random_uuid()::text||'.jpg',state_version=state_version+1 where id=l.id;
+  raise exception 'UNEXPECTED_SUCCESS mutable target';
+ exception when sqlstate 'PZ011' then null;end;
+ begin
+  update private.media_operations set request_hash=repeat('c',64),state_version=state_version+1 where id=l.id;
+  raise exception 'UNEXPECTED_SUCCESS mutable hash';
+ exception when sqlstate 'PZ011' then null;end;
+ begin
+  delete from private.media_operations where id=l.id;
+  raise exception 'UNEXPECTED_SUCCESS intent delete';
+ exception when sqlstate 'PZ011' then null;end;
+ -- 14: event evidence, idempotent replay has no extra event, failed transition rollback.
+ if (select count(*) from private.media_operation_events where operation_id=a.id)<>4
+  or not exists(select 1 from private.media_operation_events where operation_id=a.id and event_kind='REGISTER' and new_state_version=0 and actor_id=u)
+  or not exists(select 1 from private.media_operation_events where operation_id=a.id and event_kind='REVIEW' and new_status='REVIEW_REQUIRED' and reason_code='OUTCOME_UNKNOWN' and old_lease_owner=w1)
+  or not exists(select 1 from private.media_operation_events where operation_id=b.id and event_kind='EXPIRE' and reason_code='LEASE_EXPIRED')
+ then raise exception 'Event evidence mismatch';end if;
+ begin
+  perform private.media_claim(l.id,w1);
+  raise exception using errcode='PZ099',message='Intentional test rollback';
+ exception when sqlstate 'PZ099' then null;end;
+ if (select count(*) from private.media_operation_events where operation_id=l.id)<>1
+  or (select lease_owner from private.media_operations where id=l.id) is not null then raise exception 'Non-atomic event';end if;
+ -- 15: event ledger cannot be changed, deleted or truncated by normal DML.
+ begin
+  update private.media_operation_events set reason_code='TAMPERED' where operation_id=l.id;
+  raise exception 'UNEXPECTED_SUCCESS event update';
+ exception when sqlstate 'PZ011' then null;end;
+ begin
+  delete from private.media_operation_events where operation_id=l.id;
+  raise exception 'UNEXPECTED_SUCCESS event delete';
+ exception when sqlstate 'PZ011' then null;end;
+ begin
+  truncate private.media_operation_events;
+  raise exception 'UNEXPECTED_SUCCESS event truncate';
+ exception when sqlstate 'PZ011' then null;end;
  -- 12: no external object or reference mutation, ten public tables remain.
  if (select count(*) from storage.objects where bucket_id='catalog-media')<>objects_before
   or (select count(*) from public.product_images)<>refs_before
   or (select count(*) from pg_tables where schemaname='public')<>public_tables_before
  then raise exception 'Unexpected catalog side effect';end if;
- raise notice 'H102_DRAFT_REGRESSION_PASSED: 12 scenario groups; sequential, no Storage API';
+ raise notice 'H102_DRAFT_REGRESSION_PASSED: 15 scenario groups; sequential, no Storage API';
 end $$;
