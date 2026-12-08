@@ -110,7 +110,7 @@ create trigger media_intent_no_truncate before truncate on private.media_operati
  for each statement execute function private.media_guard_intent();
 
 -- Separate immutable private event ledger. public.audit_logs stays untouched.
--- Invoker deliberately retained; no application/runtime grants in this draft.
+-- Trigger stays invoker; constrained executor receives INSERT only below.
 create table private.media_operation_events (
  id bigint generated always as identity primary key,
  operation_id uuid not null references private.media_operations(id) on delete restrict,
@@ -170,7 +170,7 @@ create trigger media_event_no_truncate before truncate on private.media_operatio
 revoke all on function private.media_guard_intent(),private.media_capture_event(),private.media_event_immutable()
  from public,anon,authenticated,service_role;
 
--- Trusted DB caller only. No RPC exposure, no SECURITY DEFINER, no grants yet.
+-- Trusted DB caller only. No RPC exposure; constrained definer ownership assigned below.
 -- The caller must establish verified JWT claims; private.web_admin_role checks MFA and live session.
 -- The declared input digest identifies retry intent; it is NOT validation evidence.
 create function private.media_register(
@@ -226,7 +226,7 @@ begin
  return row_out;
 end $$;
 
--- Worker functions are not granted to any application role.
+-- Worker functions are granted only to the dedicated non-login worker role below.
 -- An expired lease cannot be reclaimed for external writes: send to review.
 create function private.media_claim(p_id uuid,p_worker uuid)
  returns private.media_operations language plpgsql security invoker
@@ -292,6 +292,71 @@ revoke all on function private.media_register(uuid,private.media_operation_kind,
  private.media_mark_review(uuid,uuid,bigint,bigint),private.media_expire_to_review(uuid)
  from public,anon,authenticated,service_role;
 
+-- H10.2 role model (disposable PostgreSQL only, rolled back below).
+-- Fail on role-name collision rather than inheriting unknown memberships.
+-- A non-login, non-owner, non-BYPASSRLS function execution identity is necessary
+-- for EXECUTE-only entrypoints. Never make the runtime a member of this identity.
+create role timeless_h102_executor nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+create role timeless_h102_request nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+create role timeless_h102_worker nologin noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
+grant usage on schema private to timeless_h102_executor,timeless_h102_request,timeless_h102_worker;
+grant usage on schema public,auth to timeless_h102_executor;
+grant usage on type public.admin_role to timeless_h102_executor;
+grant usage on type private.media_operation_kind,private.media_operation_state,private.media_validation_source
+ to timeless_h102_executor,timeless_h102_request,timeless_h102_worker;
+grant execute on function auth.uid(),private.web_admin_role() to timeless_h102_executor;
+
+-- Internal executor rights, not runtime rights. Explicit RLS, not RLS bypass.
+grant select,insert on private.media_operations to timeless_h102_executor;
+grant update(status,attempt_count,lease_owner,lease_expires_at,lease_version,state_version,next_retry_at,last_error_code,updated_at)
+ on private.media_operations to timeless_h102_executor;
+create policy h102_executor_read on private.media_operations for select to timeless_h102_executor using(true);
+create policy h102_executor_insert on private.media_operations for insert to timeless_h102_executor with check(true);
+create policy h102_executor_update on private.media_operations for update to timeless_h102_executor using(true) with check(true);
+grant insert on private.media_operation_events to timeless_h102_executor;
+grant usage on sequence private.media_operation_events_id_seq to timeless_h102_executor;
+create policy h102_executor_event_insert on private.media_operation_events for insert to timeless_h102_executor with check(true);
+
+-- Only the lookup columns needed by media_register; authorize against live MFA/profile.
+grant select(id) on public.products to timeless_h102_executor;
+grant select(id,product_id,storage_path) on public.product_images to timeless_h102_executor;
+create policy h102_executor_product_lookup on public.products for select to timeless_h102_executor
+ using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+create policy h102_executor_image_lookup on public.product_images for select to timeless_h102_executor
+ using ((select private.web_admin_role()) in ('super_admin','admin','editor'));
+
+-- Ownership transfer needs CREATE on containing schema; remove immediately.
+grant create on schema private to timeless_h102_executor;
+alter function private.media_register(uuid,private.media_operation_kind,uuid,uuid,text,text,text,text,integer) owner to timeless_h102_executor;
+alter function private.media_claim(uuid,uuid) owner to timeless_h102_executor;
+alter function private.media_renew(uuid,uuid,bigint,bigint) owner to timeless_h102_executor;
+alter function private.media_mark_review(uuid,uuid,bigint,bigint) owner to timeless_h102_executor;
+alter function private.media_expire_to_review(uuid) owner to timeless_h102_executor;
+revoke create on schema private from timeless_h102_executor;
+alter function private.media_register(uuid,private.media_operation_kind,uuid,uuid,text,text,text,text,integer) security definer;
+alter function private.media_claim(uuid,uuid) security definer;
+alter function private.media_renew(uuid,uuid,bigint,bigint) security definer;
+alter function private.media_mark_review(uuid,uuid,bigint,bigint) security definer;
+alter function private.media_expire_to_review(uuid) security definer;
+-- Existing fixed search_path is retained; all relation names are schema-qualified.
+revoke all on function private.media_register(uuid,private.media_operation_kind,uuid,uuid,text,text,text,text,integer),
+ private.media_claim(uuid,uuid),private.media_renew(uuid,uuid,bigint,bigint),
+ private.media_mark_review(uuid,uuid,bigint,bigint),private.media_expire_to_review(uuid)
+ from public,anon,authenticated,service_role,timeless_h102_request,timeless_h102_worker;
+grant execute on function private.media_register(uuid,private.media_operation_kind,uuid,uuid,text,text,text,text,integer)
+ to timeless_h102_request;
+grant execute on function private.media_claim(uuid,uuid),private.media_renew(uuid,uuid,bigint,bigint),
+ private.media_mark_review(uuid,uuid,bigint,bigint),private.media_expire_to_review(uuid)
+ to timeless_h102_worker;
+-- No actual login, password, membership or credential provisioned.
+-- request role may only be reached by trusted server validating JWT signature and
+-- claims before setting transaction-local request.jwt.claims. A GUC is NOT proof
+-- of authenticity; never give untrusted callers a SQL connection or SET ROLE.
+-- worker role may only be reached by trusted service binding its worker UUID.
+-- No direct access to Storage or catalog mutations added to either runtime.
+-- SECURITY DEFINER is limited to these private functions owned by the constrained
+-- executor; trigger functions remain invoker. Test and advisor review required.
+
 -- Future signatures, deliberately NOT created:
 -- media_attest(id,worker,fence,state,verified_byte_digest,mime,size,width,height,validator_version)
 -- media_confirm_upload(id,worker,fence,state,verified_storage_digest)
@@ -299,8 +364,8 @@ revoke all on function private.media_register(uuid,private.media_operation_kind,
 -- media_unlink(id,worker,fence,state) : DB atomic unlink + child retirement + immutable audit
 -- media_claim_cleanup(id,worker,fence,state) : requires persistent barrier, H10.3/H11
 -- media_confirm_deleted(id,worker,fence,state) : trusted Storage evidence + reference recheck
--- Before promotion: review intent/event guards, least-privilege worker role,
--- trusted JWT context, request canonicalization tests, race/restart tests.
+-- Before promotion: test role grants and guards, trusted JWT/worker context,
+-- request canonicalization tests, race/restart tests, security advisors.
 -- Two private technical tables proposed; ten public tables unchanged.
 -- Ledger captures original actor, JWT context, DB role and worker identifiers;
 -- a trusted runtime identity mapping remains required before activation.
