@@ -1,0 +1,22 @@
+name: WEB V2 media checks
+on:
+  push:
+    branches: [web-v2]
+    paths:
+      - 'web-v2/src/**'
+      - 'web-v2/tests/**'
+      - '.github/workflows/web-v2-media.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --version
+      - run: node --check web-v2/src/catalog-media.mjs
+      - run: node --test web-v2/tests/catalog-media.test.mjs
