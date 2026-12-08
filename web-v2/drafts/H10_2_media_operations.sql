@@ -1,0 +1,206 @@
+-- DRAFT ONLY. Review and test in disposable PostgreSQL/Supabase first.
+-- Not an executable deployment instruction. Depends on migrations 01-03.
+-- This phase cannot validate, upload, link, unlink or physically delete media.
+begin;
+create type private.media_operation_kind as enum ('add','replace','unlink','cleanup');
+create type private.media_operation_state as enum
+ ('PENDING','VALIDATED','UPLOADED','LINKED','UNLINKED','REVIEW_REQUIRED',
+  'REJECTED','RETIRED','QUARANTINED','DELETING','DELETED','RETAINED');
+create type private.media_validation_source as enum ('none','client','server');
+
+create table private.media_operations (
+ id uuid primary key default pg_catalog.gen_random_uuid(),
+ principal_key text not null check (length(principal_key) between 1 and 120),
+ actor_id uuid,
+ idempotency_key uuid not null check (idempotency_key <> '00000000-0000-0000-0000-000000000000'),
+ request_hash text not null check (request_hash ~ '^[0-9a-f]{64}$'),
+ operation_type private.media_operation_kind not null,
+ status private.media_operation_state not null default 'PENDING',
+ product_id uuid not null,
+ image_id uuid,
+ target_path text not null,
+ previous_path text,
+ parent_operation_id uuid references private.media_operations(id) on delete restrict,
+ requested_sha256 text check (requested_sha256 ~ '^[0-9a-f]{64}$'),
+ requested_mime text check (requested_mime in ('image/jpeg','image/png','image/webp')),
+ requested_alt text check (char_length(requested_alt)<=500),
+ requested_sort_order integer check (requested_sort_order>=0),
+ validation_source private.media_validation_source not null default 'none',
+ validator_version text,
+ validated_by text,
+ validated_at timestamptz,
+ content_sha256 text check (content_sha256 ~ '^[0-9a-f]{64}$'),
+ mime_type text check (mime_type in ('image/jpeg','image/png','image/webp')),
+ size_bytes integer check (size_bytes between 1 and 2097152),
+ width integer check (width=896),
+ height integer check (height=1200),
+ attempt_count integer not null default 0 check (attempt_count>=0),
+ lease_owner uuid,
+ lease_expires_at timestamptz,
+ lease_version bigint not null default 0 check (lease_version>=0),
+ state_version bigint not null default 0 check (state_version>=0),
+ cleanup_after timestamptz,
+ next_retry_at timestamptz not null default now(),
+ last_error_code text check (last_error_code ~ '^[A-Z0-9_]{1,64}$'),
+ created_at timestamptz not null default now(),
+ updated_at timestamptz not null default now(),
+ completed_at timestamptz,
+ unique(principal_key,idempotency_key),
+ check ((lease_owner is null)=(lease_expires_at is null)),
+ check (parent_operation_id is null or parent_operation_id<>id),
+ check (target_path ~ ('^products/'||product_id::text||
+   '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|jpeg|png|webp)$')),
+ check (previous_path is null or previous_path ~ ('^products/'||product_id::text||
+   '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|jpeg|png|webp)$')),
+ check (case operation_type
+  when 'add' then image_id is not null and previous_path is null and parent_operation_id is null
+    and requested_sha256 is not null and requested_mime is not null and requested_alt is not null and requested_sort_order is not null
+  when 'replace' then image_id is not null and previous_path is not null and previous_path<>target_path and parent_operation_id is null
+    and requested_sha256 is not null and requested_mime is not null and requested_alt is null and requested_sort_order is null
+  when 'unlink' then image_id is not null and previous_path is null and parent_operation_id is null
+    and requested_sha256 is null and requested_mime is null and requested_alt is null and requested_sort_order is null
+  when 'cleanup' then previous_path is null and requested_sha256 is null and requested_mime is null and requested_alt is null and requested_sort_order is null
+  else false end),
+ check (operation_type not in ('add','replace') or target_path ~
+   '/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.](jpg|png|webp)$'),
+ check (validation_source<>'server' or (validator_version is not null and validated_by is not null and validated_at is not null
+   and content_sha256 is not null and mime_type is not null and size_bytes is not null and width is not null and height is not null)),
+ -- Hard phase gate: future states require explicit reviewed migration.
+ constraint h102_phase_gate check (operation_type in ('add','replace','unlink') and status in ('PENDING','REVIEW_REQUIRED')
+    and validation_source='none' and validator_version is null and validated_by is null and validated_at is null
+    and content_sha256 is null and mime_type is null and size_bytes is null and width is null and height is null
+    and cleanup_after is null and completed_at is null and (status='PENDING' or lease_owner is null))
+);
+create unique index media_new_key_uq on private.media_operations(target_path) where operation_type in ('add','replace');
+create unique index media_cleanup_key_uq on private.media_operations(target_path) where operation_type='cleanup';
+create index media_work_idx on private.media_operations(next_retry_at,id) where status='PENDING' and lease_owner is null;
+create index media_grace_idx on private.media_operations(cleanup_after,id) where status='QUARANTINED';
+create index media_lease_idx on private.media_operations(lease_expires_at,id) where lease_owner is not null;
+create index media_product_idx on private.media_operations(product_id,created_at);
+create index media_parent_idx on private.media_operations(parent_operation_id);
+alter table private.media_operations enable row level security;
+revoke all on private.media_operations from public,anon,authenticated,service_role;
+revoke all on type private.media_operation_kind,private.media_operation_state,private.media_validation_source from public,anon,authenticated,service_role;
+
+-- Trusted DB caller only. No RPC exposure, no SECURITY DEFINER, no grants yet.
+-- The caller must establish verified JWT claims; private.web_admin_role checks MFA and live session.
+-- The declared input digest identifies retry intent; it is NOT validation evidence.
+create function private.media_register(
+ p_key uuid,p_kind private.media_operation_kind,p_product uuid,p_image uuid,
+ p_old_path text,p_sha256 text,p_mime text,p_alt text,p_sort integer
+) returns private.media_operations language plpgsql security invoker
+ set search_path=pg_catalog,pg_temp as $$
+declare
+ a uuid:=auth.uid();
+ r public.admin_role:=private.web_admin_role();
+ h text; ext text; target text; allocated_image uuid; row_out private.media_operations;
+begin
+ if a is null or r is null or r not in ('super_admin','admin','editor') then
+   raise exception using errcode='42501',message='Media intent forbidden'; end if;
+ if p_kind is null or p_kind not in ('add','replace','unlink') or p_key is null or p_product is null then
+   raise exception using errcode='22023',message='Invalid intent'; end if;
+ if p_kind='unlink' and r not in ('super_admin','admin') then
+   raise exception using errcode='42501',message='Unlink forbidden'; end if;
+ if (p_kind='add' and (p_image is not null or p_old_path is not null or p_alt is null or p_sort is null or p_sort<0 or char_length(p_alt)>500))
+ or (p_kind='replace' and (p_image is null or p_old_path is null or p_alt is not null or p_sort is not null))
+ or (p_kind='unlink' and (p_image is null or p_old_path is null or p_sha256 is not null or p_mime is not null or p_alt is not null or p_sort is not null))
+ then raise exception using errcode='22023',message='Invalid intent fields'; end if;
+ if p_kind in ('add','replace') then
+   ext:=case p_mime when 'image/jpeg' then 'jpg' when 'image/png' then 'png' when 'image/webp' then 'webp' else null end;
+   if ext is null or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' then
+     raise exception using errcode='22023',message='Invalid input digest or MIME'; end if;
+ end if;
+ -- Canonical v1 JSONB; explicit null fields; no server-generated path/image ID in hash.
+ h:=encode(sha256(convert_to(jsonb_build_object(
+   'version',1,'actor',a,'kind',p_kind,'product',p_product,'image',p_image,
+   'expected_path',p_old_path,'input_sha256',p_sha256,'mime',p_mime,
+   'alt',p_alt,'sort_order',p_sort)::text,'UTF8')),'hex');
+ select * into row_out from private.media_operations where principal_key='human:'||a::text and idempotency_key=p_key;
+ if found then
+   if row_out.request_hash<>h then raise exception using errcode='22023',message='Idempotency conflict'; end if;
+   return row_out;
+ end if;
+ if not exists(select 1 from public.products where id=p_product) then
+   raise exception using errcode='22023',message='Product unavailable'; end if;
+ if p_kind in ('replace','unlink') and not exists(select 1 from public.product_images
+    where id=p_image and product_id=p_product and storage_path=p_old_path) then
+   raise exception using errcode='22023',message='Image intent stale'; end if;
+ allocated_image:=case when p_kind='add' then gen_random_uuid() else p_image end;
+ target:=case when p_kind='unlink' then p_old_path else 'products/'||p_product::text||'/'||gen_random_uuid()::text||'.'||ext end;
+ insert into private.media_operations(principal_key,actor_id,idempotency_key,request_hash,operation_type,product_id,image_id,target_path,previous_path,requested_sha256,requested_mime,requested_alt,requested_sort_order)
+ values('human:'||a::text,a,p_key,h,p_kind,p_product,allocated_image,target,
+ case when p_kind='replace' then p_old_path else null end,p_sha256,p_mime,p_alt,p_sort)
+ on conflict(principal_key,idempotency_key) do nothing returning * into row_out;
+ if not found then
+   select * into strict row_out from private.media_operations where principal_key='human:'||a::text and idempotency_key=p_key;
+   if row_out.request_hash<>h then raise exception using errcode='22023',message='Idempotency conflict'; end if;
+ end if;
+ return row_out;
+end $$;
+
+-- Worker functions are not granted to any application role.
+-- An expired lease cannot be reclaimed for external writes: send to review.
+create function private.media_claim(p_id uuid,p_worker uuid)
+ returns private.media_operations language plpgsql security invoker
+ set search_path=pg_catalog,pg_temp as $$
+declare out_row private.media_operations; t timestamptz:=clock_timestamp();
+begin
+ if p_worker is null then raise exception using errcode='22023',message='Worker required'; end if;
+ update private.media_operations set lease_owner=p_worker,lease_expires_at=t+interval '5 minutes',
+   lease_version=lease_version+1,state_version=state_version+1,attempt_count=attempt_count+1,updated_at=t
+ where id=p_id and status='PENDING' and lease_owner is null and next_retry_at<=t
+ returning * into out_row;
+ if not found then raise exception using errcode='PZ010',message='Intent not claimable'; end if;
+ return out_row;
+end $$;
+create function private.media_renew(p_id uuid,p_worker uuid,p_fence bigint,p_state bigint)
+ returns private.media_operations language plpgsql security invoker
+ set search_path=pg_catalog,pg_temp as $$
+declare out_row private.media_operations; t timestamptz:=clock_timestamp();
+begin
+ update private.media_operations set lease_expires_at=t+interval '5 minutes',state_version=state_version+1,updated_at=t
+ where id=p_id and status='PENDING' and lease_owner=p_worker and lease_version=p_fence
+   and state_version=p_state and lease_expires_at>t returning * into out_row;
+ if not found then raise exception using errcode='PZ010',message='Stale worker'; end if;
+ return out_row;
+end $$;
+create function private.media_mark_review(p_id uuid,p_worker uuid,p_fence bigint,p_state bigint)
+ returns private.media_operations language plpgsql security invoker
+ set search_path=pg_catalog,pg_temp as $$
+declare out_row private.media_operations; t timestamptz:=clock_timestamp();
+begin
+ update private.media_operations set status='REVIEW_REQUIRED',lease_owner=null,lease_expires_at=null,
+   state_version=state_version+1,last_error_code='OUTCOME_UNKNOWN',updated_at=t
+ where id=p_id and status='PENDING' and lease_owner=p_worker and lease_version=p_fence
+   and state_version=p_state and lease_expires_at>t returning * into out_row;
+ if not found then raise exception using errcode='PZ010',message='Stale worker'; end if;
+ return out_row;
+end $$;
+create function private.media_expire_to_review(p_id uuid)
+ returns private.media_operations language plpgsql security invoker
+ set search_path=pg_catalog,pg_temp as $$
+declare out_row private.media_operations; t timestamptz:=clock_timestamp();
+begin
+ update private.media_operations set status='REVIEW_REQUIRED',lease_owner=null,lease_expires_at=null,
+   lease_version=lease_version+1,state_version=state_version+1,last_error_code='LEASE_EXPIRED',updated_at=t
+ where id=p_id and status='PENDING' and lease_expires_at<=t returning * into out_row;
+ if not found then raise exception using errcode='PZ010',message='No expired lease'; end if;
+ return out_row;
+end $$;
+revoke all on function private.media_register(uuid,private.media_operation_kind,uuid,uuid,text,text,text,text,integer),
+ private.media_claim(uuid,uuid),private.media_renew(uuid,uuid,bigint,bigint),
+ private.media_mark_review(uuid,uuid,bigint,bigint),private.media_expire_to_review(uuid)
+ from public,anon,authenticated,service_role;
+
+-- Future signatures, deliberately NOT created:
+-- media_attest(id,worker,fence,state,verified_byte_digest,mime,size,width,height,validator_version)
+-- media_confirm_upload(id,worker,fence,state,verified_storage_digest)
+-- media_link(id,worker,fence,state) : DB atomic link + child retirement + immutable audit
+-- media_unlink(id,worker,fence,state) : DB atomic unlink + child retirement + immutable audit
+-- media_claim_cleanup(id,worker,fence,state) : requires persistent barrier, H10.3/H11
+-- media_confirm_deleted(id,worker,fence,state) : trusted Storage evidence + reference recheck
+-- Before promotion: immutable intent trigger, audit transition capture, least-privilege
+-- worker role, trusted JWT context, request canonicalization tests, race/restart tests.
+-- Existing direct Storage and product_images writers remain unchanged; no barrier yet.
+-- Draft intentionally rolls back even if someone runs it as a script.
+rollback;
