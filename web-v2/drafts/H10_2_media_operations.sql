@@ -11,7 +11,7 @@ create type private.media_validation_source as enum ('none','client','server');
 create table private.media_operations (
  id uuid primary key default pg_catalog.gen_random_uuid(),
  principal_key text not null check (length(principal_key) between 1 and 120),
- actor_id uuid,
+ actor_id uuid not null,
  idempotency_key uuid not null check (idempotency_key <> '00000000-0000-0000-0000-000000000000'),
  request_hash text not null check (request_hash ~ '^[0-9a-f]{64}$'),
  operation_type private.media_operation_kind not null,
@@ -82,6 +82,94 @@ alter table private.media_operations enable row level security;
 revoke all on private.media_operations from public,anon,authenticated,service_role;
 revoke all on type private.media_operation_kind,private.media_operation_state,private.media_validation_source from public,anon,authenticated,service_role;
 
+-- H10.2 intent guard. Only explicitly enumerated operational fields may mutate.
+-- Validation fields remain immutable during this phase.
+create function private.media_guard_intent() returns trigger
+ language plpgsql security invoker set search_path=pg_catalog,pg_temp as $
+declare mutable_fields text[]:=array['status','attempt_count','lease_owner','lease_expires_at',
+ 'lease_version','state_version','next_retry_at','last_error_code','updated_at'];
+begin
+ if tg_op<>'UPDATE' then
+  raise exception using errcode='PZ011',message='Media intent cannot be removed';
+ end if;
+ if (to_jsonb(new)-mutable_fields) is distinct from (to_jsonb(old)-mutable_fields) then
+  raise exception using errcode='PZ011',message='Immutable media intent';
+ end if;
+ if old.status='REVIEW_REQUIRED' then
+  raise exception using errcode='PZ011',message='Uncertain intent is frozen';
+ end if;
+ if new.state_version<>old.state_version+1 or new.lease_version<old.lease_version
+    or new.attempt_count<old.attempt_count then
+  raise exception using errcode='PZ011',message='Invalid operational version';
+ end if;
+ return new;
+end $;
+create trigger media_intent_guard before update or delete on private.media_operations
+ for each row execute function private.media_guard_intent();
+create trigger media_intent_no_truncate before truncate on private.media_operations
+ for each statement execute function private.media_guard_intent();
+
+-- Separate immutable private event ledger. public.audit_logs stays untouched.
+-- Invoker deliberately retained; no application/runtime grants in this draft.
+create table private.media_operation_events (
+ id bigint generated always as identity primary key,
+ operation_id uuid not null references private.media_operations(id) on delete restrict,
+ event_kind text not null check(event_kind in ('REGISTER','CLAIM','RENEW','REVIEW','EXPIRE','STATE_UPDATE')),
+ old_status private.media_operation_state,
+ new_status private.media_operation_state not null,
+ old_lease_owner uuid,
+ new_lease_owner uuid,
+ old_lease_version bigint,
+ new_lease_version bigint not null,
+ old_state_version bigint,
+ new_state_version bigint not null,
+ actor_id uuid not null,
+ request_actor_id uuid,
+ database_role text not null,
+ connection_role text not null,
+ reason_code text,
+ occurred_at timestamptz not null default clock_timestamp(),
+ unique(operation_id,new_state_version)
+);
+alter table private.media_operation_events enable row level security;
+revoke all on private.media_operation_events from public,anon,authenticated,service_role;
+revoke all on sequence private.media_operation_events_id_seq from public,anon,authenticated,service_role;
+create function private.media_capture_event() returns trigger
+ language plpgsql security invoker set search_path=pg_catalog,pg_temp as $
+declare kind text; previous_status private.media_operation_state; previous_owner uuid;
+ previous_fence bigint; previous_state bigint;
+begin
+ if tg_op='INSERT' then kind:='REGISTER';
+ else
+  previous_status:=old.status; previous_owner:=old.lease_owner;
+  previous_fence:=old.lease_version; previous_state:=old.state_version;
+  kind:=case when new.status='REVIEW_REQUIRED' and new.last_error_code='LEASE_EXPIRED' then 'EXPIRE'
+   when new.status='REVIEW_REQUIRED' then 'REVIEW'
+   when old.lease_owner is null and new.lease_owner is not null then 'CLAIM'
+   when old.lease_owner=new.lease_owner and new.lease_expires_at is distinct from old.lease_expires_at then 'RENEW'
+   else 'STATE_UPDATE' end;
+ end if;
+ insert into private.media_operation_events(operation_id,event_kind,old_status,new_status,
+  old_lease_owner,new_lease_owner,old_lease_version,new_lease_version,old_state_version,new_state_version,
+  actor_id,request_actor_id,database_role,connection_role,reason_code)
+ values(new.id,kind,previous_status,new.status,previous_owner,new.lease_owner,previous_fence,
+  new.lease_version,previous_state,new.state_version,new.actor_id,auth.uid(),current_user,session_user,new.last_error_code);
+ return new;
+end $;
+create trigger media_event_capture after insert or update on private.media_operations
+ for each row execute function private.media_capture_event();
+create function private.media_event_immutable() returns trigger
+ language plpgsql security invoker set search_path=pg_catalog,pg_temp as $
+begin
+ raise exception using errcode='PZ011',message='Media event ledger is immutable';
+end $;
+create trigger media_event_no_change before update or delete on private.media_operation_events
+ for each row execute function private.media_event_immutable();
+create trigger media_event_no_truncate before truncate on private.media_operation_events
+ for each statement execute function private.media_event_immutable();
+revoke all on function private.media_guard_intent(),private.media_capture_event(),private.media_event_immutable()
+ from public,anon,authenticated,service_role;
+
 -- Trusted DB caller only. No RPC exposure, no SECURITY DEFINER, no grants yet.
 -- The caller must establish verified JWT claims; private.web_admin_role checks MFA and live session.
 -- The declared input digest identifies retry intent; it is NOT validation evidence.
@@ -143,9 +231,12 @@ end $$;
 create function private.media_claim(p_id uuid,p_worker uuid)
  returns private.media_operations language plpgsql security invoker
  set search_path=pg_catalog,pg_temp as $$
-declare out_row private.media_operations; t timestamptz:=clock_timestamp();
+declare out_row private.media_operations; t timestamptz;
 begin
  if p_worker is null then raise exception using errcode='22023',message='Worker required'; end if;
+ perform 1 from private.media_operations where id=p_id for update;
+ if not found then raise exception using errcode='PZ010',message='Operation not found'; end if;
+ t:=clock_timestamp();
  update private.media_operations set lease_owner=p_worker,lease_expires_at=t+interval '5 minutes',
    lease_version=lease_version+1,state_version=state_version+1,attempt_count=attempt_count+1,updated_at=t
  where id=p_id and status='PENDING' and lease_owner is null and next_retry_at<=t
@@ -156,8 +247,11 @@ end $$;
 create function private.media_renew(p_id uuid,p_worker uuid,p_fence bigint,p_state bigint)
  returns private.media_operations language plpgsql security invoker
  set search_path=pg_catalog,pg_temp as $$
-declare out_row private.media_operations; t timestamptz:=clock_timestamp();
+declare out_row private.media_operations; t timestamptz;
 begin
+ perform 1 from private.media_operations where id=p_id for update;
+ if not found then raise exception using errcode='PZ010',message='Operation not found'; end if;
+ t:=clock_timestamp();
  update private.media_operations set lease_expires_at=t+interval '5 minutes',state_version=state_version+1,updated_at=t
  where id=p_id and status='PENDING' and lease_owner=p_worker and lease_version=p_fence
    and state_version=p_state and lease_expires_at>t returning * into out_row;
@@ -167,8 +261,11 @@ end $$;
 create function private.media_mark_review(p_id uuid,p_worker uuid,p_fence bigint,p_state bigint)
  returns private.media_operations language plpgsql security invoker
  set search_path=pg_catalog,pg_temp as $$
-declare out_row private.media_operations; t timestamptz:=clock_timestamp();
+declare out_row private.media_operations; t timestamptz;
 begin
+ perform 1 from private.media_operations where id=p_id for update;
+ if not found then raise exception using errcode='PZ010',message='Operation not found'; end if;
+ t:=clock_timestamp();
  update private.media_operations set status='REVIEW_REQUIRED',lease_owner=null,lease_expires_at=null,
    state_version=state_version+1,last_error_code='OUTCOME_UNKNOWN',updated_at=t
  where id=p_id and status='PENDING' and lease_owner=p_worker and lease_version=p_fence
@@ -179,8 +276,11 @@ end $$;
 create function private.media_expire_to_review(p_id uuid)
  returns private.media_operations language plpgsql security invoker
  set search_path=pg_catalog,pg_temp as $$
-declare out_row private.media_operations; t timestamptz:=clock_timestamp();
+declare out_row private.media_operations; t timestamptz;
 begin
+ perform 1 from private.media_operations where id=p_id for update;
+ if not found then raise exception using errcode='PZ010',message='Operation not found'; end if;
+ t:=clock_timestamp();
  update private.media_operations set status='REVIEW_REQUIRED',lease_owner=null,lease_expires_at=null,
    lease_version=lease_version+1,state_version=state_version+1,last_error_code='LEASE_EXPIRED',updated_at=t
  where id=p_id and status='PENDING' and lease_expires_at<=t returning * into out_row;
@@ -199,8 +299,11 @@ revoke all on function private.media_register(uuid,private.media_operation_kind,
 -- media_unlink(id,worker,fence,state) : DB atomic unlink + child retirement + immutable audit
 -- media_claim_cleanup(id,worker,fence,state) : requires persistent barrier, H10.3/H11
 -- media_confirm_deleted(id,worker,fence,state) : trusted Storage evidence + reference recheck
--- Before promotion: immutable intent trigger, audit transition capture, least-privilege
--- worker role, trusted JWT context, request canonicalization tests, race/restart tests.
+-- Before promotion: review intent/event guards, least-privilege worker role,
+-- trusted JWT context, request canonicalization tests, race/restart tests.
+-- Two private technical tables proposed; ten public tables unchanged.
+-- Ledger captures original actor, JWT context, DB role and worker identifiers;
+-- a trusted runtime identity mapping remains required before activation.
 -- Existing direct Storage and product_images writers remain unchanged; no barrier yet.
 -- Draft intentionally rolls back even if someone runs it as a script.
 rollback;
