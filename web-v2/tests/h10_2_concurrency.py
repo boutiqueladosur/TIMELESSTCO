@@ -23,6 +23,9 @@ if (CONFIG.get("host") not in ("127.0.0.1", "::1")
         or CONFIG.get("service") or os.environ.get("PGSERVICE")
         or os.environ.get("H102_CONFIRM_DISPOSABLE") != CONFIG.get("dbname")):
     raise SystemExit("Refusing non-disposable or non-loopback target")
+MODE = os.environ.get("H102_MODE", "full")
+if MODE not in ("full", "baseline", "c02"):
+    raise SystemExit("Unknown H102_MODE")
 DIGEST = "a" * 64
 W1, W2 = uuid.uuid4(), uuid.uuid4()
 
@@ -126,15 +129,10 @@ def main():
                 return register(c,p,claims,uuid.uuid4())[0]
 
         op=new()
-        _, result=race(a,b,c,lambda x:claim(x,op,W1),lambda x:claim(x,op,W2))
-        check(result[0]=="PZ010","C01 second claimant not rejected")
-        check(one(c,"select lease_owner from private.media_operations where id=%s",(op,))[0]==W1,"C01 wrong owner")
-        print("C01 PASS")
-
-        op=new()
         l=claim(c,op,W1)
         # Owner-only test fixture: force a near expiration, preserving state_version.
         expiry,state=one(c,"update private.media_operations set lease_expires_at=clock_timestamp()+interval '3 seconds', state_version=state_version+1 where id=%s returning lease_expires_at,state_version",(op,))
+        before_events = None if MODE == "baseline" else one(c,"select count(*) from private.media_operation_events where operation_id=%s",(op,))[0]
         def wait_expiry(obs):
             check(one(obs,"select clock_timestamp()<%s",(expiry,))[0],"C02 setup expired before observed lock")
             until=time.monotonic()+6
@@ -143,9 +141,23 @@ def main():
                 time.sleep(.025)
         _, result=race(a,b,c,lambda x:one(x,"select id from private.media_operations where id=%s for update",(op,)),
                       lambda x:renew(x,op,W1,l[1],state),before_release=wait_expiry)
+        if MODE == "baseline":
+            check(result[0]=="ok","Baseline C02 did not reproduce; inspect rather than claim regression")
+            check(one(c,"select state_version from private.media_operations where id=%s",(op,))[0]==state+1,"Baseline renewal not committed")
+            print("C02 BASELINE_REPRODUCED: expired renewal accepted (expected defect)")
+            return
         check(result[0]=="PZ010","C02 expired renewal accepted")
         check(one(c,"select lease_expires_at,state_version from private.media_operations where id=%s",(op,))==(expiry,state),"C02 unexpected mutation")
-        print("C02 PASS")
+        check(one(c,"select count(*) from private.media_operation_events where operation_id=%s",(op,))[0]==before_events,"C02 unexpected event")
+        print("C02 PASS: PZ010, state and event count unchanged")
+        if MODE == "c02":
+            return
+
+        op=new()
+        _, result=race(a,b,c,lambda x:claim(x,op,W1),lambda x:claim(x,op,W2))
+        check(result[0]=="PZ010","C01 second claimant not rejected")
+        check(one(c,"select lease_owner from private.media_operations where id=%s",(op,))[0]==W1,"C01 wrong owner")
+        print("C01 PASS")
 
         op=new()
         l=claim(c,op,W1)
