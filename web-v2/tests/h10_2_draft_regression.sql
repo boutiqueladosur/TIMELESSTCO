@@ -197,6 +197,13 @@ begin
   or has_table_privilege('timeless_h102_executor','private.media_operation_events','TRUNCATE')
   or has_column_privilege('timeless_h102_executor','private.media_operations','target_path','UPDATE')
  then raise exception 'Executor has excess privilege';end if;
+ -- Validate exact owner, definer attribute and fixed search_path.
+ if (select count(*) from pg_proc p join pg_roles r on r.oid=p.proowner
+  where p.pronamespace='private'::regnamespace and p.proname in
+   ('media_register','media_claim','media_renew','media_mark_review','media_expire_to_review')
+   and r.rolname='timeless_h102_executor' and p.prosecdef
+   and 'search_path=pg_catalog, pg_temp'=any(p.proconfig))<>5
+ then raise exception 'Unexpected entrypoint owner or search_path';end if;
  -- Exercise actual restricted entrypoints, not just the ACL catalog.
  perform set_config('request.jwt.claims',claims::text,true);
  perform set_config('role','timeless_h102_request',true);
