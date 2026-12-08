@@ -1,0 +1,83 @@
+name: WEB V2 H10.3 barrier fixtures
+on:
+  push:
+    branches: [web-v2]
+    paths:
+      - 'web-v2/**'
+      - '.github/workflows/web-v2-h103.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  barrier:
+    if: github.ref == 'refs/heads/web-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: h103_ephemeral_ci_only
+          POSTGRES_DB: h102_disposable_h103
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d h102_disposable_h103"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: h103_ephemeral_ci_only
+      PGDATABASE: h102_disposable_h103
+      PGCONNECT_TIMEOUT: '5'
+      H102_DISPOSABLE_DATABASE_URL: postgresql://postgres:h103_ephemeral_ci_only@127.0.0.1:5432/h102_disposable_h103
+      H102_CONFIRM_DISPOSABLE: h102_disposable_h103
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Dependencies and isolated schema
+        run: |
+          set -euo pipefail
+          command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          pg_isready
+          python3 -m venv "$RUNNER_TEMP/h103-venv"
+          "$RUNNER_TEMP/h103-venv/bin/pip" install 'psycopg[binary]==3.2.9'
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/tests/fixtures/supabase_sql_stub.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/migrations/01_catalog_and_cms_schema.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/migrations/02_access_and_audit.sql
+          psql -X -v ON_ERROR_STOP=1 -f web-v2/migrations/03_catalog_media.sql
+          draft=web-v2/drafts/H10_2_media_operations.sql
+          test "$(tail -n 1 "$draft")" = 'rollback;'
+          { sed '$d' "$draft"; echo 'commit;'; } | psql -X -v ON_ERROR_STOP=1
+      - name: Reversible H10.3 barrier tests
+        run: |
+          set -euo pipefail
+          draft=web-v2/drafts/H10_3_media_keys.sql
+          test "$(tail -n 1 "$draft")" = 'rollback;'
+          { sed '$d' "$draft"; cat web-v2/tests/h10_3_barrier_regression.sql; printf '\nrollback;\n'; } | psql -X -v ON_ERROR_STOP=1
+          test "$(psql -XAt -c "select to_regclass('private.media_keys') is null")" = t
+      - name: Concurrent link versus retirement
+        run: |
+          set -euo pipefail
+          draft=web-v2/drafts/H10_3_media_keys.sql
+          { sed '$d' "$draft"; echo 'commit;'; } | psql -X -v ON_ERROR_STOP=1
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_concurrency.py
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/keys-before.txt"
+      - name: Restart and verify permanent gate
+        env:
+          CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker restart "$CONTAINER_ID"
+          for i in $(seq 1 30); do if pg_isready; then break; fi; sleep 1; done
+          pg_isready
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/keys-after.txt"
+          diff -u "$RUNNER_TEMP/keys-before.txt" "$RUNNER_TEMP/keys-after.txt"
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_concurrency.py --after-restart
+      - name: Evidence limits
+        if: always()
+        run: |
+          echo 'H10.3 PROTOTYPE ONLY: PostgreSQL fixture barrier, partial B matrix, no external Storage API or H10.2 phase gate changes.'
+          echo 'Actual cleanup child and events, remote writer drain, privileged runtime entrypoints, full B01-B12 and H11-H13 remain pending.'
