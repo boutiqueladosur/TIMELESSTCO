@@ -65,6 +65,14 @@ jobs:
           { sed '$d' "$draft"; echo 'commit;'; } | psql -X -v ON_ERROR_STOP=1
           "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_concurrency.py
           "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_storage_sim.py
+          rejection=web-v2/drafts/H10_3_rejected_attempts.sql
+          test "$(tail -n 1 "$rejection")" = 'rollback;'
+          psql -X -v ON_ERROR_STOP=1 -f "$rejection"
+          test "$(psql -XAt -c "select to_regclass('private.media_rejected_attempts') is null")" = t
+          test "$(psql -XAt -c "select count(*) from pg_roles where rolname in ('timeless_h103_reject_executor','timeless_h103_reject_reporter')")" = 0
+          { sed '$d' "$rejection"; echo 'commit;'; } | psql -X -v ON_ERROR_STOP=1
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_rejected_attempts.py
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(r) from private.media_rejected_attempts r order by id" > "$RUNNER_TEMP/rejections-before.txt"
           psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/keys-before.txt"
           psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/ops-before.txt"
       - name: Restart and verify permanent gate
@@ -81,8 +89,11 @@ jobs:
           diff -u "$RUNNER_TEMP/ops-before.txt" "$RUNNER_TEMP/ops-after.txt"
           "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_concurrency.py --after-restart
           "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_storage_sim.py --after-restart
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(r) from private.media_rejected_attempts r order by id" > "$RUNNER_TEMP/rejections-after.txt"
+          diff -u "$RUNNER_TEMP/rejections-before.txt" "$RUNNER_TEMP/rejections-after.txt"
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_rejected_attempts.py --after-restart
       - name: Evidence limits
         if: always()
         run: |
           echo 'H10.3 PROTOTYPE ONLY: PostgreSQL fixture barrier, partial B matrix, no external Storage API or H10.2 phase gate changes.'
-          echo 'Simulated child transitions and B08 fault recovery; real writer drain, rejected-attempt telemetry, runtime entrypoints, full B01-B12 and H11-H13 remain pending.'
+          echo 'Simulated child transitions and B08 fault recovery; fixture rejection telemetry; real writer drain, production reporting/alerting, runtime entrypoints, full B01-B12 and H11-H13 remain pending.'
