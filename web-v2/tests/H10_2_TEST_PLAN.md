@@ -1,4 +1,6 @@
 # H10.2 — test plan and promotion gates
+
+**Historical H10.2 test plan.** The PostgreSQL CI evidence at the end supersedes earlier unexecuted/pending test statements. The H10.3 successor is covered by H10_3_TEST_PLAN.md. Neither draft is a deployed migration.
 Status: authored and expanded, not executed. Current role-enabled draft: 6d92edd7cbc8caaa369c6460f49dd5535e980c9b; post-lock intermediate d63c668110c68ca894809a841bff12a687ee55e4; original baseline a989201bf4e926b9a8d6420d71fabee73de7e23c.
 Do not use the production or existing shared V2 database. Use a disposable local Supabase-compatible instance with migrations 01–03 already applied, a privileged test connection and no commercial data. Do not expose private tables or functions. Never create real Storage objects in this SQL suite.
 
