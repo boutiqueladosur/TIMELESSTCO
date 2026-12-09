@@ -64,7 +64,9 @@ jobs:
           draft=web-v2/drafts/H10_3_media_keys.sql
           { sed '$d' "$draft"; echo 'commit;'; } | psql -X -v ON_ERROR_STOP=1
           "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_concurrency.py
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_storage_sim.py
           psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/keys-before.txt"
+          psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/ops-before.txt"
       - name: Restart and verify permanent gate
         env:
           CONTAINER_ID: ${{ job.services.postgres.id }}
@@ -75,9 +77,12 @@ jobs:
           pg_isready
           psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/keys-after.txt"
           diff -u "$RUNNER_TEMP/keys-before.txt" "$RUNNER_TEMP/keys-after.txt"
+          psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/ops-after.txt"
+          diff -u "$RUNNER_TEMP/ops-before.txt" "$RUNNER_TEMP/ops-after.txt"
           "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_concurrency.py --after-restart
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_storage_sim.py --after-restart
       - name: Evidence limits
         if: always()
         run: |
           echo 'H10.3 PROTOTYPE ONLY: PostgreSQL fixture barrier, partial B matrix, no external Storage API or H10.2 phase gate changes.'
-          echo 'Actual cleanup child and events, remote writer drain, privileged runtime entrypoints, full B01-B12 and H11-H13 remain pending.'
+          echo 'Simulated child transitions and B08 fault recovery; real writer drain, rejected-attempt telemetry, runtime entrypoints, full B01-B12 and H11-H13 remain pending.'
