@@ -1,6 +1,6 @@
 -- Reversible H10.3 retry authorization fixture. No migration or external I/O.
--- Physical status stays REVIEW_REQUIRED; logical authorization/verification
--- phases are metadata. One lifetime authorization per cleanup intent in this
+-- Logical authorization/verification phases are metadata until completion.
+-- Completed simulated evidence may return to QUARANTINED, never deletion. One lifetime authorization per cleanup intent in this
 -- prototype, no renewal/reissue/reset. No change to H10.2 source.
 begin;
 alter table private.media_operations
@@ -14,11 +14,23 @@ alter table private.media_operations
  add column retry_expected_lease bigint,
  add column retry_expected_state bigint,
  add column retry_consumed_at timestamptz,
+ add column retry_result text,
+ add column retry_finished_at timestamptz,
+ add column retry_result_gate_version bigint,
+ add constraint h103_retry_result_shape check (
+ (retry_result is null and retry_finished_at is null and retry_result_gate_version is null)
+ or (retry_result is not null and retry_result in ('SIM_CONFIRMED','SIM_INCONCLUSIVE')
+  and retry_authorization_id is not null and retry_consumed_at is not null
+  and retry_finished_at is not null and retry_finished_at>=retry_consumed_at and retry_finished_at<retry_expires_at
+  and retry_result_gate_version is not null and retry_result_gate_version>=0
+  and lease_owner is null and ((retry_result='SIM_CONFIRMED' and status='QUARANTINED'
+    and cleanup_after>=retry_finished_at+interval '24 hours' and last_error_code is not distinct from 'SIM_REVERIFIED_NO_DELETE')
+   or (retry_result='SIM_INCONCLUSIVE' and status='REVIEW_REQUIRED' and last_error_code is not distinct from 'SIM_REVERIFY_UNCERTAIN')))),
  add constraint h103_retry_shape check (
  (retry_authorization_id is null and retry_authorized_by is null and retry_session_id is null
   and retry_authorized_at is null and retry_expires_at is null and retry_reason_code is null
   and retry_evidence_id is null and retry_expected_lease is null and retry_expected_state is null and retry_consumed_at is null)
- or (operation_type='cleanup' and status='REVIEW_REQUIRED' and lease_owner is null
+ or (operation_type='cleanup' and (status='REVIEW_REQUIRED' or (status='QUARANTINED' and retry_result='SIM_CONFIRMED')) and lease_owner is null
   and retry_authorization_id is not null and retry_authorized_by is not null and retry_session_id is not null
   and retry_authorized_at is not null and retry_expires_at is not null
   and retry_expires_at=retry_authorized_at+interval '10 minutes'
@@ -37,10 +49,14 @@ alter table private.media_operation_events
  add column retry_evidence_id uuid,
  add column retry_consumed_at timestamptz,
  add column retry_expected_lease bigint,
- add column retry_expected_state bigint;
+ add column retry_expected_state bigint,
+ add column retry_result text,
+ add column retry_finished_at timestamptz,
+ add column retry_result_gate_version bigint,
+ add column retry_cleanup_after timestamptz;
 alter table private.media_operation_events drop constraint media_operation_events_event_kind_check;
 alter table private.media_operation_events add constraint media_operation_events_event_kind_check
- check(event_kind in ('REGISTER','CLAIM','RENEW','REVIEW','EXPIRE','STATE_UPDATE','RETRY_AUTHORIZED','REVERIFYING'));
+ check(event_kind in ('REGISTER','CLAIM','RENEW','REVIEW','EXPIRE','STATE_UPDATE','RETRY_AUTHORIZED','REVERIFYING','REVERIFY_CONFIRMED','REVERIFY_UNCERTAIN'));
 create or replace function private.media_guard_intent() returns trigger
  language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 declare mutable_fields text[]:=array['status','attempt_count','lease_owner','lease_expires_at',
@@ -50,6 +66,21 @@ begin
   raise exception using errcode='PZ011',message='Media intent cannot be removed';
  end if;
 
+ -- Final result is immutable, including after returning to quarantine.
+ if old.retry_result is not null then
+  raise exception using errcode='PZ011',message='Reverification result frozen';
+ end if;
+ if old.operation_type='cleanup' and old.status='REVIEW_REQUIRED'
+  and old.retry_consumed_at is not null and new.retry_result is not null then
+  if (to_jsonb(new)-array['status','cleanup_after','retry_result','retry_finished_at',
+   'retry_result_gate_version','last_error_code','state_version','updated_at'])
+   is distinct from (to_jsonb(old)-array['status','cleanup_after','retry_result','retry_finished_at',
+   'retry_result_gate_version','last_error_code','state_version','updated_at'])
+   or new.state_version<>old.state_version+1 or new.cleanup_after<old.cleanup_after
+   or (new.retry_result='SIM_INCONCLUSIVE' and new.cleanup_after is distinct from old.cleanup_after) then
+   raise exception using errcode='PZ011',message='Invalid reverification result';end if;
+  return new;
+ end if;
  -- Review stays frozen; only owner-only, metadata-only authorization and
  -- consumption are allowed. No reset to QUARANTINED, no external operation.
  if old.operation_type='cleanup' and old.status='REVIEW_REQUIRED' and new.status='REVIEW_REQUIRED' then
@@ -99,7 +130,9 @@ begin
  else
   previous_status:=old.status; previous_owner:=old.lease_owner;
   previous_fence:=old.lease_version; previous_state:=old.state_version;
-  kind:=case when old.retry_authorization_id is null and new.retry_authorization_id is not null then 'RETRY_AUTHORIZED'
+  kind:=case when old.retry_result is null and new.retry_result='SIM_CONFIRMED' then 'REVERIFY_CONFIRMED'
+   when old.retry_result is null and new.retry_result='SIM_INCONCLUSIVE' then 'REVERIFY_UNCERTAIN'
+   when old.retry_authorization_id is null and new.retry_authorization_id is not null then 'RETRY_AUTHORIZED'
    when old.retry_consumed_at is null and new.retry_consumed_at is not null then 'REVERIFYING'
    when new.status='REVIEW_REQUIRED' and new.last_error_code='LEASE_EXPIRED' then 'EXPIRE'
    when new.status='REVIEW_REQUIRED' then 'REVIEW'
@@ -109,9 +142,9 @@ begin
  end if;
  insert into private.media_operation_events(operation_id,event_kind,old_status,new_status,
   old_lease_owner,new_lease_owner,old_lease_version,new_lease_version,old_state_version,new_state_version,
-  actor_id,request_actor_id,database_role,connection_role,reason_code,retry_authorization_id,retry_authorized_by,retry_session_id,retry_authorized_at,retry_expires_at,retry_reason_code,retry_evidence_id,retry_consumed_at,retry_expected_lease,retry_expected_state)
+  actor_id,request_actor_id,database_role,connection_role,reason_code,retry_authorization_id,retry_authorized_by,retry_session_id,retry_authorized_at,retry_expires_at,retry_reason_code,retry_evidence_id,retry_consumed_at,retry_expected_lease,retry_expected_state,retry_result,retry_finished_at,retry_result_gate_version,retry_cleanup_after)
  values(new.id,kind,previous_status,new.status,previous_owner,new.lease_owner,previous_fence,
-  new.lease_version,previous_state,new.state_version,new.actor_id,auth.uid(),current_user,session_user,new.last_error_code,new.retry_authorization_id,new.retry_authorized_by,new.retry_session_id,new.retry_authorized_at,new.retry_expires_at,new.retry_reason_code,new.retry_evidence_id,new.retry_consumed_at,new.retry_expected_lease,new.retry_expected_state);
+  new.lease_version,previous_state,new.state_version,new.actor_id,auth.uid(),current_user,session_user,new.last_error_code,new.retry_authorization_id,new.retry_authorized_by,new.retry_session_id,new.retry_authorized_at,new.retry_expires_at,new.retry_reason_code,new.retry_evidence_id,new.retry_consumed_at,new.retry_expected_lease,new.retry_expected_state,new.retry_result,new.retry_finished_at,new.retry_result_gate_version,case when new.retry_result is not null then new.cleanup_after else null end);
  return new;
 end $$;
 
@@ -203,6 +236,50 @@ revoke all on function private.h103_retry_admin(),private.h103_retry_preflight(u
  private.h103_authorize_retry(uuid,uuid,bigint,bigint,text,uuid),private.h103_consume_retry(uuid,uuid,bigint,bigint)
  from public,anon,authenticated,service_role,timeless_h102_executor,timeless_h102_request,timeless_h102_worker,
  timeless_h103_reject_executor,timeless_h103_reject_reporter;
--- No production grants, no verified external evidence (UUID is a fixture
--- reference only), no re-quarantine transition or second authorization yet.
+
+-- Complete a consumed authorization once, inside its original validity.
+-- p_outcome is deliberately a simulation-only fixture assertion; matching
+-- evidence UUID is NOT verification of an external attestation. No network.
+-- The key lock is acquired before the operation lock by retry_preflight.
+-- SIM_CONFIRMED means mock evidence sufficient to re-quarantine only.
+create function private.h103_complete_reverification(
+ p_child uuid,p_authorization uuid,p_fence bigint,p_state bigint,p_evidence uuid,p_outcome text)
+returns private.media_operations language plpgsql security invoker set search_path=pg_catalog,pg_temp as $
+declare c private.media_operations; k private.media_keys; a uuid; t timestamptz; deadline timestamptz;
+begin
+ perform private.h103_retry_admin();
+ c:=private.h103_retry_preflight(p_child);
+ a:=private.h103_retry_admin();
+ t:=clock_timestamp();
+ if c.retry_authorization_id is null or c.retry_authorization_id is distinct from p_authorization
+  or c.retry_authorized_by is distinct from a or c.retry_session_id::text is distinct from auth.jwt()->>'session_id'
+  or c.retry_consumed_at is null or c.retry_result is not null or c.retry_expires_at<=t
+  or c.lease_version is distinct from p_fence or c.state_version is distinct from p_state then
+  raise exception using errcode='PZ010',message='Reverification authorization stale or unavailable';end if;
+ if p_evidence is null or c.retry_evidence_id is distinct from p_evidence
+  or p_outcome is null or p_outcome not in ('SIM_CONFIRMED','SIM_INCONCLUSIVE') then
+  raise exception using errcode='PZ012',message='Reverification evidence mismatch';end if;
+ select * into strict k from private.media_keys where bucket_id='catalog-media' and storage_path=c.target_path;
+ deadline:=c.cleanup_after;
+ if p_outcome='SIM_CONFIRMED' then
+  deadline:=greatest(k.cleanup_after,c.cleanup_after,t+interval '24 hours');
+  update private.media_keys set cleanup_after=deadline,simulated_drain_at=t,
+   gate_version=gate_version+1,updated_at=t
+   where bucket_id='catalog-media' and storage_path=c.target_path returning * into k;
+ end if;
+ update private.media_operations set
+  status=case when p_outcome='SIM_CONFIRMED' then 'QUARANTINED'::private.media_operation_state
+   else 'REVIEW_REQUIRED'::private.media_operation_state end,
+  cleanup_after=deadline,retry_result=p_outcome,retry_finished_at=t,retry_result_gate_version=k.gate_version,
+  last_error_code=case when p_outcome='SIM_CONFIRMED' then 'SIM_REVERIFIED_NO_DELETE' else 'SIM_REVERIFY_UNCERTAIN' end,
+  state_version=state_version+1,updated_at=t where id=c.id returning * into c;
+ -- Non-null last_error_code also blocks existing h103_sim_begin; no new
+ -- automatic attempt even when the renewed grace expires.
+ return c;
+end $;
+revoke all on function private.h103_complete_reverification(uuid,uuid,bigint,bigint,uuid,text)
+ from public,anon,authenticated,service_role,timeless_h102_executor,timeless_h102_request,timeless_h102_worker,
+ timeless_h103_reject_executor,timeless_h103_reject_reporter;
+-- Fixture only; no trusted evidence verification, runtime grant or physical deletion.
+
 rollback;
