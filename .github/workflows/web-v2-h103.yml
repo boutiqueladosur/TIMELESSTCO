@@ -120,6 +120,28 @@ jobs:
         run: |
           set -euo pipefail
           "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_retry_adversarial.py
+      - name: Reverification outcomes and final fixture snapshot
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_reverification.py
+          psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/verify-before.txt"
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/verify-keys-before.txt"
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(r) from private.media_rejected_attempts r order by id" > "$RUNNER_TEMP/verify-rejections-before.txt"
+      - name: Restart and verify final outcomes and denial ledger
+        env:
+          CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker restart "$CONTAINER_ID"
+          for i in $(seq 1 30); do if pg_isready; then break; fi; sleep 1; done
+          pg_isready
+          psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/verify-after.txt"
+          diff -u "$RUNNER_TEMP/verify-before.txt" "$RUNNER_TEMP/verify-after.txt"
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/verify-keys-after.txt"
+          diff -u "$RUNNER_TEMP/verify-keys-before.txt" "$RUNNER_TEMP/verify-keys-after.txt"
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(r) from private.media_rejected_attempts r order by id" > "$RUNNER_TEMP/verify-rejections-after.txt"
+          diff -u "$RUNNER_TEMP/verify-rejections-before.txt" "$RUNNER_TEMP/verify-rejections-after.txt"
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_reverification.py --after-restart
       - name: Evidence limits
         if: always()
         run: |
