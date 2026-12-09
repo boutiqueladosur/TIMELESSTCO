@@ -92,6 +92,30 @@ jobs:
           psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(r) from private.media_rejected_attempts r order by id" > "$RUNNER_TEMP/rejections-after.txt"
           diff -u "$RUNNER_TEMP/rejections-before.txt" "$RUNNER_TEMP/rejections-after.txt"
           "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_rejected_attempts.py --after-restart
+      - name: Reviewed retry authorization fixtures
+        run: |
+          set -euo pipefail
+          draft=web-v2/drafts/H10_3_retry_authorization.sql
+          test "$(tail -n 1 "$draft")" = 'rollback;'
+          psql -X -v ON_ERROR_STOP=1 -f "$draft"
+          test "$(psql -XAt -c "select to_regprocedure('private.h103_authorize_retry(uuid,uuid,bigint,bigint,text,uuid)') is null")" = t
+          { sed '$d' "$draft"; echo 'commit;'; } | psql -X -v ON_ERROR_STOP=1
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_retry_authorization.py
+          psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/retry-before.txt"
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/retry-keys-before.txt"
+      - name: Restart and verify retry authorization
+        env:
+          CONTAINER_ID: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker restart "$CONTAINER_ID"
+          for i in $(seq 1 30); do if pg_isready; then break; fi; sleep 1; done
+          pg_isready
+          psql -XAt -v ON_ERROR_STOP=1 -f web-v2/tests/h102_restart_snapshot.sql > "$RUNNER_TEMP/retry-after.txt"
+          diff -u "$RUNNER_TEMP/retry-before.txt" "$RUNNER_TEMP/retry-after.txt"
+          psql -XAt -v ON_ERROR_STOP=1 -c "select to_jsonb(k) from private.media_keys k order by storage_path" > "$RUNNER_TEMP/retry-keys-after.txt"
+          diff -u "$RUNNER_TEMP/retry-keys-before.txt" "$RUNNER_TEMP/retry-keys-after.txt"
+          "$RUNNER_TEMP/h103-venv/bin/python" web-v2/tests/h10_3_retry_authorization.py --after-restart
       - name: Evidence limits
         if: always()
         run: |
