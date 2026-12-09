@@ -16,8 +16,9 @@ create table private.media_rejected_attempts(
  presented_worker_id uuid,
  presented_lease_version bigint check(presented_lease_version>=0),
  presented_state_version bigint check(presented_state_version>=0),
- error_code text not null check(error_code in ('PZ010','PZ012')),
- action_type text not null check(action_type in ('SIM_BEGIN','SIM_FINISH','SIM_EXPIRE','RETIRE','QUARANTINE','LINK')),
+ error_code text not null check(error_code in ('PZ010','PZ012','42501')),
+ action_type text not null check(action_type in ('SIM_BEGIN','SIM_FINISH','SIM_EXPIRE','RETIRE','QUARANTINE','LINK','RETRY_AUTHORIZE','RETRY_CONSUME')),
+ check(error_code<>'42501' or action_type in ('RETRY_AUTHORIZE','RETRY_CONSUME')),
  reporter_role name not null,
  executor_role name not null,
  connection_role name not null,
@@ -66,8 +67,9 @@ begin
  if current_setting('transaction_isolation')<>'read committed' then
   raise exception using errcode='22023',message='Unsupported isolation';end if;
  if p_correlation is null or p_correlation='00000000-0000-0000-0000-000000000000'
-  or p_code is null or p_code not in ('PZ010','PZ012')
-  or p_action is null or p_action not in ('SIM_BEGIN','SIM_FINISH','SIM_EXPIRE','RETIRE','QUARANTINE','LINK')
+  or p_code is null or p_code not in ('PZ010','PZ012','42501')
+  or p_action is null or p_action not in ('SIM_BEGIN','SIM_FINISH','SIM_EXPIRE','RETIRE','QUARANTINE','LINK','RETRY_AUTHORIZE','RETRY_CONSUME')
+  or (p_code='42501' and p_action not in ('RETRY_AUTHORIZE','RETRY_CONSUME'))
   or p_fence<0 or p_state<0 then
   raise exception using errcode='22023',message='Invalid rejection context';end if;
  select actor_id,target_path into a,path from private.media_operations where id=p_operation;
