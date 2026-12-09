@@ -1,4 +1,9 @@
 # Media contract
+
+## Current scope — 2026-12-09
+The legacy description below documents migrations 01–03 and the browser module, not a physical cleanup authorization. Durable H10.2/H10.3 coordination is implemented only as reversible SQL/CI fixtures; no production runtime grant or external evidence validation exists. Keep actual deletion disabled for the commercial MVP. The active migration-03 direct policies are a release blocker until H11/H12 controlled writer/link admission and policy cutover. See ../AUDIT_REPORT.md and ../tests/H10_3_TEST_PLAN.md.
+
+## Existing migration/client contract (historical implementation)
 Private catalog-media bucket, 2 MiB, JPEG/PNG/WebP. Use Storage API for file operations, never SQL object metadata. UUID path products/{product-id}/{new-uuid}.jpg. Upload then link metadata; replace by new key then update reference; administrator deletes unreferenced old objects via API. No overwrite. Public downloads use authenticated request or short-lived signed URL (valid until expiry even after unpublish). SQL regression tests metadata/role gate only; real upload/download/delete, race handling, orphan reconciliation, image bytes/dimensions validation, browser integration pending. Migration only covers product photographs, not CMS banners/logo. No production deployment.
 
 ## Client contract — validation and ambiguous outcomes
