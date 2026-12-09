@@ -20,8 +20,24 @@ def git(*args):
 
 commit = git("rev-parse", "HEAD").decode().strip()
 run = sys.argv[2]
+mode = sys.argv[3] if len(sys.argv)>3 else "H102"
+assert mode in ("H102","H103")
+phase = "H10.3" if mode=="H103" else "H10.2"
+gate = ("B matrix partial; R01-R10, A01-A16, V01-V08 and restart fixtures."
+        if mode=="H103" else "T01-T16, C01-C08, phase SQL 01-03, restart, 15 Node mock tests.")
+cover = (["R01-R10: 10 groups | A01-A16: 16 groups | V01-V08: 8 groups.",
+          "B matrix partial: see AUDIT_REPORT.md and H10_3_TEST_PLAN.md.",
+          "Simulated outcomes; 24h grace, permanent closed key and rejection ledger.",
+          "No real Auth/Storage proof, external writer drain or physical deletion.",
+          "Experimental cut only. H11-H13 and commercial integration remain pending."]
+         if mode=="H103" else
+         ["T01-T16: 16 groups SQL | C01-C08: 8 concurrent scenarios.",
+          "Migrations 01-03, PostgreSQL restart and 15 Node mock tests.",
+          "C02: reproduced defect; corrected PZ010 with unchanged state.",
+          "Auth/Storage fixtures; H10.3 files included for reference, not certified here.",
+          "The H10.2 draft is NOT a deployed migration."])
 files = sorted(p for p in git("diff","--name-only","--diff-filter=ACMR",BASE,commit).decode().splitlines()
-               if p.startswith("web-v2/") or p in (".github/workflows/web-v2-media.yml", ".github/workflows/web-v2-h102.yml"))
+               if p.startswith("web-v2/") or p in (".github/workflows/web-v2-media.yml", ".github/workflows/web-v2-h102.yml", ".github/workflows/web-v2-h103.yml"))
 assert files
 items = []
 for p in files:
@@ -31,16 +47,16 @@ for p in files:
     assert actual == oid, p
     assert raw.decode("utf-8") is not None
     items.append((p, raw, oid))
-manifest = ("TIMELESS TCO V2 | H10.2 PostgreSQL fixture CI\n"
+manifest = (f"TIMELESS TCO V2 | {phase} PostgreSQL fixture CI\n"
             f"Commit: {commit}\nRun: {run}\nBase: {BASE}\n"
             "Scope: V2 changes only; no root ERP or commercial inherited code.\n"
-            "CI gate: T01-T16, C01-C08, phase SQL 01-03, restart, 15 Node mock tests.\n"
+            f"CI gate: {gate}\n"
             "Real PostgreSQL; Auth/Storage metadata fixtures and browser mocks.\n"
             "No production deployment, actual Storage bytes/API, or real MFA certification.\n"
             "Draft SQL remains reversible; do not run in production.\n\n"
             + "\n".join(f"{oid}  {hashlib.sha256(raw).hexdigest()}  {p}" for p,raw,oid in items)+"\n")
 (OUT/"MANIFEST.txt").write_text(manifest,encoding="utf-8")
-zip_path=OUT/"TIMELESS_TCO_V2_H102_Fuentes.zip"
+zip_path=OUT/f"TIMELESS_TCO_V2_{mode}_Fuentes.zip"
 with zipfile.ZipFile(zip_path,"w",compression=zipfile.ZIP_DEFLATED) as z:
     for p,raw,_ in items:
         z.writestr(p,raw)
@@ -52,9 +68,9 @@ with zipfile.ZipFile(zip_path) as z:
 
 font_path="/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 pdfmetrics.registerFont(TTFont("Code",font_path))
-pdf_path=OUT/"TIMELESS_TCO_V2_H102_Auditoria.pdf"
+pdf_path=OUT/f"TIMELESS_TCO_V2_{mode}_Auditoria.pdf"
 pdf=canvas.Canvas(str(pdf_path),pagesize=landscape(A4))
-pdf.setTitle("TIMELESS TCO V2 - H10.2 | Codigo y evidencia")
+pdf.setTitle(f"TIMELESS TCO V2 - {phase} | Codigo y evidencia")
 W,H=landscape(A4)
 page=0
 def header(title,sub=""):
@@ -73,13 +89,9 @@ def header(title,sub=""):
     pdf.drawRightString(W-30,19,f"Pagina {page}")
     pdf.setFillColorRGB(.08,.10,.14)
     return H-79
-y=header("TIMELESS TCO V2 | Paquete de auditoria H10.2", "Codigo fuente exacto de Git; pruebas con fixtures, no certificacion de produccion")
+y=header(f"TIMELESS TCO V2 | Paquete de auditoria {phase}", "Codigo fuente exacto de Git; pruebas con fixtures, no certificacion de produccion")
 pdf.setFont("Helvetica",11)
-for line in ["T01-T16: 16 grupos SQL | C01-C08: 8 escenarios concurrentes",
-             "Migraciones 01-03, reinicio de PostgreSQL y 15 pruebas Node con mocks.",
-             "C02: defecto original reproducido; correccion exige PZ010 sin mutacion.",
-             "Auth y Storage simulado; sin acceso a la base comercial.",
-             "El borrador H10.2 NO es una migracion desplegada."]:
+for line in cover:
     pdf.drawString(30,y,line);y-=18
 y-=10
 pdf.setFont("Helvetica-Bold",11)
