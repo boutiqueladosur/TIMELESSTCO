@@ -168,9 +168,9 @@ alter table private.media_operations add constraint h103_phase_gate check (
      and cleanup_after is null and lease_owner is null and validation_source='none'
      and validator_version is null and validated_by is null and validated_at is null
      and content_sha256 is null and mime_type is null and size_bytes is null and width is null and height is null)
- or (operation_type='cleanup' and status in ('RETIRED','QUARANTINED')
+ or (operation_type='cleanup' and status in ('RETIRED','QUARANTINED','REVIEW_REQUIRED')
      and parent_operation_id is not null and image_id is not null and cleanup_after is not null
-     and completed_at is null and lease_owner is null and validation_source='none'
+     and completed_at is null and (status='QUARANTINED' or lease_owner is null) and validation_source='none'
      and validator_version is null and validated_by is null and validated_at is null
      and content_sha256 is null and mime_type is null and size_bytes is null and width is null and height is null)
 );
@@ -185,7 +185,8 @@ begin
  if old.operation_type='unlink' and old.status='PENDING' and new.status='UNLINKED' then
   mutable_fields:=array_append(mutable_fields,'completed_at');
  end if;
- if old.operation_type='cleanup' and not (old.status='RETIRED' and new.status='QUARANTINED') then
+ if old.operation_type='cleanup' and not ((old.status='RETIRED' and new.status='QUARANTINED')
+  or (old.status='QUARANTINED' and new.status in ('QUARANTINED','REVIEW_REQUIRED'))) then
   raise exception using errcode='PZ011',message='Cleanup transition not enabled';
  end if;
  if old.status='UNLINKED' then
@@ -284,6 +285,94 @@ revoke all on function private.h103_retire_intent(uuid,uuid,bigint,bigint),priva
 -- Fixture-only original h103_retire is retained for low-level race testing;
 -- no app role may invoke either retirement entrypoint. The child event plus
 -- parent event establish committed transitions, not rejected-attempt logs.
--- H11 writer admission, real identity binding, replacement and B08 pending.
+-- H11 writer admission, real identity binding and replacement pending.
+
+
+-- B08 simulation protocol: fixture-owner only. This is NOT a deletion
+-- authorization. A committed simulation lease represents an ambiguous attempt
+-- until outcome or expiry is recorded. No DELETING/DELETED or Storage I/O.
+create function private.h103_sim_lock(p_child uuid)
+returns private.media_operations language plpgsql security invoker
+set search_path=pg_catalog,pg_temp as $$
+declare c private.media_operations; k private.media_keys;
+begin
+ if current_setting('transaction_isolation')<>'read committed' then
+  raise exception using errcode='PZ012',message='Unsupported media isolation';end if;
+ select * into c from private.media_operations where id=p_child and operation_type='cleanup';
+ if not found then raise exception using errcode='PZ012',message='Cleanup intent required';end if;
+ select * into k from private.media_keys where bucket_id='catalog-media' and storage_path=c.target_path for update;
+ if not found or k.gate<>'CLOSED' or k.product_id<>c.product_id then
+  raise exception using errcode='PZ012',message='Closed key required';end if;
+ select * into strict c from private.media_operations where id=p_child for update;
+ return c;
+end $$;
+
+create function private.h103_sim_begin(p_child uuid,p_worker uuid)
+returns private.media_operations language plpgsql security invoker
+set search_path=pg_catalog,pg_temp as $$
+declare c private.media_operations; k private.media_keys; t timestamptz;
+begin
+ c:=private.h103_sim_lock(p_child);
+ t:=clock_timestamp();
+ select * into strict k from private.media_keys where bucket_id='catalog-media' and storage_path=c.target_path;
+ if p_worker is null or p_worker='00000000-0000-0000-0000-000000000000'
+  or c.status<>'QUARANTINED' or c.lease_owner is not null or c.last_error_code is not null
+  or c.cleanup_after>t or k.cleanup_after is distinct from c.cleanup_after
+  or k.simulated_drain_at is null or c.next_retry_at>t
+  or exists(select 1 from public.product_images where storage_path=c.target_path)
+  or exists(select 1 from private.media_operations where id<>c.id
+   and (target_path=c.target_path or previous_path=c.target_path)
+   and (status in ('PENDING','VALIDATED','UPLOADED','REVIEW_REQUIRED') or lease_expires_at>t))
+ then raise exception using errcode='PZ012',message='Simulation preflight blocked';end if;
+ update private.media_operations set lease_owner=p_worker,lease_expires_at=t+interval '5 minutes',
+  lease_version=lease_version+1,state_version=state_version+1,attempt_count=attempt_count+1,updated_at=t
+ where id=c.id returning * into c;
+ return c;
+end $$;
+
+create function private.h103_sim_finish(p_child uuid,p_worker uuid,p_fence bigint,p_state bigint,p_outcome text)
+returns private.media_operations language plpgsql security invoker
+set search_path=pg_catalog,pg_temp as $$
+declare c private.media_operations; t timestamptz; code text;
+begin
+ c:=private.h103_sim_lock(p_child);
+ t:=clock_timestamp();
+ if c.status<>'QUARANTINED' or c.lease_owner is distinct from p_worker or p_worker is null
+  or c.lease_version is distinct from p_fence or c.state_version is distinct from p_state
+  or c.lease_expires_at is null or c.lease_expires_at<=t then
+  raise exception using errcode='PZ010',message='Stale simulation worker';end if;
+ code:=case p_outcome when 'TIMEOUT' then 'SIM_TIMEOUT' when 'NETWORK' then 'SIM_NETWORK'
+  when 'LOST_RESPONSE' then 'SIM_LOST_RESPONSE' when 'SUCCESS' then 'SIM_SUCCESS_NO_DELETE' else null end;
+ if code is null then raise exception using errcode='22023',message='Unknown simulated outcome';end if;
+ -- Even simulated success is not evidence of actual removal. No automatic retry.
+ update private.media_operations set status=case when p_outcome='SUCCESS'
+  then 'QUARANTINED'::private.media_operation_state else 'REVIEW_REQUIRED'::private.media_operation_state end,
+  lease_owner=null,lease_expires_at=null,state_version=state_version+1,last_error_code=code,updated_at=t
+ where id=c.id returning * into c;
+ return c;
+end $$;
+
+-- Independent recovery of an expired attempt after a crash/restart. No stale
+-- completion and no re-opening. REVIEW_REQUIRED remains frozen for review.
+create function private.h103_sim_expire(p_child uuid)
+returns private.media_operations language plpgsql security invoker
+set search_path=pg_catalog,pg_temp as $$
+declare c private.media_operations; t timestamptz;
+begin
+ c:=private.h103_sim_lock(p_child);
+ t:=clock_timestamp();
+ if c.status<>'QUARANTINED' or c.lease_owner is null
+  or c.lease_expires_at is null or c.lease_expires_at>t then
+  raise exception using errcode='PZ010',message='Simulation lease not expired';end if;
+ update private.media_operations set status='REVIEW_REQUIRED',lease_owner=null,lease_expires_at=null,
+  lease_version=lease_version+1,state_version=state_version+1,last_error_code='LEASE_EXPIRED',updated_at=t
+ where id=c.id returning * into c;
+ return c;
+end $$;
+revoke all on function private.h103_sim_lock(uuid),private.h103_sim_begin(uuid,uuid),
+ private.h103_sim_finish(uuid,uuid,bigint,bigint,text),private.h103_sim_expire(uuid)
+ from public,anon,authenticated,service_role,timeless_h102_executor,timeless_h102_request,timeless_h102_worker;
+-- No runtime grants. These are fixture-only owner entrypoints. Rejected-attempt
+-- telemetry and reviewed retry authorization are separate future work.
 
 rollback;
