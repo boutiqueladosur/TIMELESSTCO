@@ -129,6 +129,8 @@ begin
  return a;
 end $$;
 
+-- Conservative product-wide conflict check in fixture only. H11 still must
+-- serialize writer admission; this snapshot does not prove external writer drain.
 create function private.h103_retry_preflight(p_child uuid)
 returns private.media_operations language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 declare c private.media_operations; k private.media_keys; t timestamptz;
@@ -140,7 +142,7 @@ begin
   or k.cleanup_after is distinct from c.cleanup_after or k.simulated_drain_at is null
   or exists(select 1 from public.product_images where storage_path=c.target_path)
   or exists(select 1 from private.media_operations where id<>c.id and
-    (target_path=c.target_path or previous_path=c.target_path)
+    (product_id=c.product_id or target_path=c.target_path or previous_path=c.target_path)
     and (status in ('PENDING','VALIDATED','UPLOADED','REVIEW_REQUIRED') or lease_expires_at>t))
  then raise exception using errcode='PZ012',message='Retry preflight blocked';end if;
  return c;
@@ -150,6 +152,8 @@ create function private.h103_authorize_retry(p_child uuid,p_authorization uuid,p
 returns private.media_operations language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 declare c private.media_operations; a uuid; sid uuid; t timestamptz;
 begin
+ -- Verify authorization before disclosing any operation-dependent outcome.
+ perform private.h103_retry_admin();
  c:=private.h103_retry_preflight(p_child);
  a:=private.h103_retry_admin(); sid:=(auth.jwt()->>'session_id')::uuid; t:=clock_timestamp();
  if p_authorization is null or p_authorization='00000000-0000-0000-0000-000000000000'
@@ -183,6 +187,7 @@ create function private.h103_consume_retry(p_child uuid,p_authorization uuid,p_f
 returns private.media_operations language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 declare c private.media_operations; a uuid; t timestamptz;
 begin
+ perform private.h103_retry_admin();
  c:=private.h103_retry_preflight(p_child);
  a:=private.h103_retry_admin(); t:=clock_timestamp();
  if c.retry_authorization_id is null or c.retry_authorization_id is distinct from p_authorization
