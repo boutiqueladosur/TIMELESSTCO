@@ -30,7 +30,7 @@ alter table private.media_operations
  (retry_authorization_id is null and retry_authorized_by is null and retry_session_id is null
   and retry_authorized_at is null and retry_expires_at is null and retry_reason_code is null
   and retry_evidence_id is null and retry_expected_lease is null and retry_expected_state is null and retry_consumed_at is null)
- or (operation_type='cleanup' and (status='REVIEW_REQUIRED' or (status='QUARANTINED' and retry_result='SIM_CONFIRMED')) and lease_owner is null
+ or (operation_type='cleanup' and (status='REVIEW_REQUIRED' or (status='QUARANTINED' and retry_result is not null and retry_result='SIM_CONFIRMED')) and lease_owner is null
   and retry_authorization_id is not null and retry_authorized_by is not null and retry_session_id is not null
   and retry_authorized_at is not null and retry_expires_at is not null
   and retry_expires_at=retry_authorized_at+interval '10 minutes'
@@ -244,7 +244,7 @@ revoke all on function private.h103_retry_admin(),private.h103_retry_preflight(u
 -- SIM_CONFIRMED means mock evidence sufficient to re-quarantine only.
 create function private.h103_complete_reverification(
  p_child uuid,p_authorization uuid,p_fence bigint,p_state bigint,p_evidence uuid,p_outcome text)
-returns private.media_operations language plpgsql security invoker set search_path=pg_catalog,pg_temp as $
+returns private.media_operations language plpgsql security invoker set search_path=pg_catalog,pg_temp as $$
 declare c private.media_operations; k private.media_keys; a uuid; t timestamptz; deadline timestamptz;
 begin
  perform private.h103_retry_admin();
@@ -276,7 +276,7 @@ begin
  -- Non-null last_error_code also blocks existing h103_sim_begin; no new
  -- automatic attempt even when the renewed grace expires.
  return c;
-end $;
+end $$;
 revoke all on function private.h103_complete_reverification(uuid,uuid,bigint,bigint,uuid,text)
  from public,anon,authenticated,service_role,timeless_h102_executor,timeless_h102_request,timeless_h102_worker,
  timeless_h103_reject_executor,timeless_h103_reject_reporter;
