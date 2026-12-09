@@ -1,4 +1,6 @@
 # H10.3.1–H10.3.5 — durable cleanup barrier (design, not deployed)
+
+**Current audit cut: 2026-12-09.** Section 13 is the last verified implementation result before this consolidation; earlier sections are chronological design/evidence snapshots, not current release instructions. See ../AUDIT_REPORT.md and ../tests/H10_3_TEST_PLAN.md for the current B matrix and release blockers. Experimental scope frozen; no production approval or physical deletion.
 Date: 2026-12-08. Baseline tested H10.2: 0dfb2a6ab3a4fda515151126464569eca42b58d8, CI 48181681823. PostgreSQL fixture CI passed; real Supabase Auth/Storage and runtime identity binding remain pending. No changes to main, commercial store or shared database. No physical deletion or external Storage request is authorized by this document.
 
 ## 1. Invariants and proposed schema
