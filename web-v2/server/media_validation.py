@@ -70,8 +70,6 @@ def _shape(im: Image.Image, fmt: str) -> None:
         raise InvalidPhoto("ANIMATION_NOT_ALLOWED")
     if im.mode not in ("RGB", "RGBA", "L", "LA", "P"):
         raise InvalidPhoto("UNSUPPORTED_COLOR_MODE")
-    if im.getexif().get(274, 1) != 1:
-        raise InvalidPhoto("INVALID_ORIENTATION")
 
 
 def validate_photo(raw: bytes, declared_mime: str) -> ValidatedPhoto:
@@ -94,6 +92,9 @@ def validate_photo(raw: bytes, declared_mime: str) -> ValidatedPhoto:
         with Image.open(BytesIO(raw), formats=[fmt]) as decoded:
             _shape(decoded, fmt)
             decoded.load()
+            # PNG getexif() can load pixels; only inspect after the separate verify pass.
+            if decoded.getexif().get(274, 1) != 1:
+                raise InvalidPhoto("INVALID_ORIENTATION")
             alpha = decoded.mode in ("RGBA", "LA") or "transparency" in decoded.info
             if fmt == "JPEG" and alpha:
                 raise InvalidPhoto("UNSUPPORTED_COLOR_MODE")
