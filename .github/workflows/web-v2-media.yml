@@ -5,6 +5,7 @@ on:
     paths:
       - 'web-v2/src/**'
       - 'web-v2/server/**'
+      - 'web-v2/preview/**'
       - 'web-v2/tests/**'
       - '.github/workflows/web-v2-media.yml'
   workflow_dispatch:
@@ -22,6 +23,16 @@ jobs:
       - run: node --version
       - run: node --check web-v2/src/catalog-media.mjs
       - run: node --test web-v2/tests/catalog-media.test.mjs
+      - run: node --check web-v2/preview/preview.mjs
+      - run: node --test web-v2/tests/commercial-model.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TIMELESS-V2-commercial-preview
+          path: |
+            web-v2/preview/
+            web-v2/src/commercial-model.mjs
+          if-no-files-found: error
+          retention-days: 30
   server-validation:
     if: github.ref == 'refs/heads/web-v2'
     runs-on: ubuntu-24.04
