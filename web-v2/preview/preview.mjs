@@ -1,4 +1,5 @@
-import {demo,money,price,catalog,changeBag,bagRows,editProduct} from "../src/commercial-model.mjs";
+import {demo,money,price,catalog,changeBag,bagRows,editProduct,readPublicCatalog} from "../src/commercial-model.mjs";
+import {publicConfig} from "./public-config.mjs";
 let data=demo(),bag=new Map(),editing=null;
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;};
@@ -15,3 +16,20 @@ function show(admin){$("store").hidden=admin;$("admin").hidden=!admin;if(admin)r
 $("store-tab").addEventListener("click",()=>show(false));$("admin-tab").addEventListener("click",()=>show(true));$("bag-open").addEventListener("click",()=>{$("bag-dialog").showModal();});$("bag-close").addEventListener("click",()=>$("bag-dialog").close());
 $("new").addEventListener("click",()=>setEdit(null));form.addEventListener("submit",e=>{e.preventDefault();try{data=editProduct(data,Object.fromEntries(new FormData(form)),editing);setEdit(null);renderAdmin();renderStore();msg("Cambio local guardado; sin conexión a producción.");}catch(err){msg(err.message);}});
 options($("category"),data.categories,true);for(const id of ["search","category","sort"])$(id).addEventListener(id==="search"?"input":"change",renderStore);setEdit(null);show(false);
+
+if(publicConfig!==null){
+  // A configured preview is strictly read-only. Never fall back to fictitious
+  // products on a failed real read; never reuse the demo editor for real rows.
+  $("admin-tab").disabled=true;
+  $("mode").textContent="V2 · Solo lectura · Cargando catálogo";
+  data={categories:[],products:[],settings:{},hero:{title:"Colección TIMELESS",body:"Cargando catálogo..."}};
+  options($("category"),[],true);renderStore();
+  try{
+    data=await readPublicCatalog(publicConfig);
+    $("mode").textContent="V2 · Catálogo de lectura · Sin compras ni reservas";
+  }catch{
+    data.hero.body="No fue posible cargar el catálogo.";
+    $("mode").textContent="V2 · Catálogo no disponible";
+  }
+  options($("category"),data.categories,true);renderStore();
+}
