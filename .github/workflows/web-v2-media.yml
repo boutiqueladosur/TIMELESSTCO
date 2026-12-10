@@ -4,6 +4,7 @@ on:
     branches: [web-v2]
     paths:
       - 'web-v2/src/**'
+      - 'web-v2/server/**'
       - 'web-v2/tests/**'
       - '.github/workflows/web-v2-media.yml'
   workflow_dispatch:
@@ -11,6 +12,7 @@ permissions:
   contents: read
 jobs:
   media:
+    if: github.ref == 'refs/heads/web-v2'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -20,3 +22,21 @@ jobs:
       - run: node --version
       - run: node --check web-v2/src/catalog-media.mjs
       - run: node --test web-v2/tests/catalog-media.test.mjs
+  server-validation:
+    if: github.ref == 'refs/heads/web-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned decoder in isolated environment
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/h11-venv"
+          "$RUNNER_TEMP/h11-venv/bin/pip" install --only-binary=:all: --no-deps -r web-v2/server/requirements-media.txt
+          "$RUNNER_TEMP/h11-venv/bin/python" -c 'import PIL; print(PIL.__version__)'
+      - name: Decode real image fixtures
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/h11-venv/bin/python" web-v2/tests/test_h11_media_validation.py
