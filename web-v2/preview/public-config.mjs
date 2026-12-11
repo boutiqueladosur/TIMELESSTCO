@@ -1,4 +1,3 @@
-// Isolated preview defaults to fictitious, in-memory data.
-// For read-only integration set {url:"https://mwfmuzctogvzdttatfbh.supabase.co",key:"sb_publishable_..."}
-// NEVER use a secret/service-role key. Do not commit any private credentials.
-export const publicConfig = null;
+// Public key for the isolated TIMELESS-WEB-V2 project. Intentionally browser-visible.
+// RLS and current authenticated user session authorize requests; no privileged credentials.
+export const publicConfig = Object.freeze({url:"https://mwfmuzctogvzdttatfbh.supabase.co",key:"sb_publishable_j-zOehE4ipw0BRo8AfPd7g_A_gIHfHS"});
