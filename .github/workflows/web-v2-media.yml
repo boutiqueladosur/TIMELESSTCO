@@ -25,6 +25,7 @@ jobs:
       - run: node --test web-v2/tests/catalog-media.test.mjs
       - run: node --check web-v2/preview/preview.mjs
       - run: node --test web-v2/tests/commercial-model.test.mjs
+      - run: node --test web-v2/tests/public-media.test.mjs
       - run: node --check web-v2/preview/admin.mjs
       - run: node --test web-v2/tests/admin-api.test.mjs
       - uses: actions/upload-artifact@v4
@@ -33,6 +34,7 @@ jobs:
           path: |
             web-v2/preview/
             web-v2/src/commercial-model.mjs
+            web-v2/src/public-media.mjs
             web-v2/src/admin-api.mjs
           if-no-files-found: error
           retention-days: 30
