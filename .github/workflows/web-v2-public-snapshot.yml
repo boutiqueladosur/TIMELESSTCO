@@ -4,6 +4,7 @@ on:
     branches: [web-v2]
     paths:
       - 'web-v2/ops/export_public_catalog.py'
+      - 'web-v2/ops/prepare_migration_media.py'
       - '.github/workflows/web-v2-public-snapshot.yml'
   workflow_dispatch:
 permissions:
@@ -12,7 +13,7 @@ jobs:
   export:
     if: github.ref == 'refs/heads/web-v2'
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,3 +25,15 @@ jobs:
           path: ${{ runner.temp }}/public-catalog.json
           retention-days: 7
           if-no-files-found: error
+      - name: Validate and package original catalog photos
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/media-venv"
+          "$RUNNER_TEMP/media-venv/bin/pip" install --only-binary=:all: --no-deps -r web-v2/server/requirements-media.txt
+          "$RUNNER_TEMP/media-venv/bin/python" web-v2/ops/prepare_migration_media.py "$RUNNER_TEMP/public-catalog.json" "$RUNNER_TEMP/prepared-media"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TIMELESS-V2-validated-photos
+          path: ${{ runner.temp }}/prepared-media/
+          if-no-files-found: error
+          retention-days: 14
