@@ -1,0 +1,26 @@
+name: V2 public catalog snapshot
+on:
+  push:
+    branches: [web-v2]
+    paths:
+      - 'web-v2/ops/export_public_catalog.py'
+      - '.github/workflows/web-v2-public-snapshot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    if: github.ref == 'refs/heads/web-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 web-v2/ops/export_public_catalog.py "$RUNNER_TEMP/public-catalog.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TIMELESS-public-catalog-snapshot
+          path: ${{ runner.temp }}/public-catalog.json
+          retention-days: 7
+          if-no-files-found: error
