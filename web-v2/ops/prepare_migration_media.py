@@ -7,6 +7,8 @@ import json
 import pathlib
 import re
 import sys
+from io import BytesIO
+from PIL import Image, ImageOps
 import urllib.request
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +16,7 @@ from uuid import UUID
 from datetime import datetime, timezone
 
 sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]/"server"))
-from media_validation import validate_photo, new_object_path, read_bounded, InvalidPhoto
+from media_validation import validate_photo, new_object_path, InvalidPhoto, MAX_BYTES, WIDTH, HEIGHT
 
 SOURCE="https://nfphzvcwxyfkbucwwlcx.supabase.co"
 PREFIX="/storage/v1/object/public/product-images/"
@@ -41,6 +43,57 @@ def source_path(product_id,url):
     safe_uuid(name[0])
     return "/".join(parts),MIME[name[1]]
 
+# Migration-only input limit: NOT an increase of H11 upload policy.
+SOURCE_MAX=16*1024*1024
+SOURCE_PIXELS=16_000_000
+
+def bounded_source(response):
+    chunks=bytearray()
+    while len(chunks)<=SOURCE_MAX:
+        chunk=response.read(min(65536,SOURCE_MAX+1-len(chunks)))
+        if not chunk: break
+        chunks.extend(chunk)
+        if len(chunks)>SOURCE_MAX: raise ValueError("SOURCE_TOO_LARGE")
+    if not chunks: raise ValueError("EMPTY_SOURCE")
+    return bytes(chunks)
+
+def migration_candidate(raw,mime):
+    # Preserve complete subject: no crop, distortion, or AI alterations.
+    fmt={"image/jpeg":"JPEG","image/png":"PNG","image/webp":"WEBP"}[mime]
+    def guard(im):
+        if im.format!=fmt or not 0<im.width*im.height<=SOURCE_PIXELS or max(im.size)>6000:
+            raise ValueError("SOURCE_DIMENSIONS_UNSAFE")
+        if getattr(im,"n_frames",1)!=1 or getattr(im,"is_animated",False):
+            raise ValueError("SOURCE_ANIMATION")
+        if im.mode not in ("RGB","RGBA","L","LA","P"):
+            raise ValueError("SOURCE_COLOR_MODE")
+    with Image.open(BytesIO(raw),formats=[fmt]) as check:
+        guard(check)
+        check.verify()
+    with Image.open(BytesIO(raw),formats=[fmt]) as decoded:
+        guard(decoded)
+        decoded.load()
+        if decoded.getexif().get(274,1)!=1: raise ValueError("SOURCE_ORIENTATION")
+        alpha=decoded.mode in ("RGBA","LA") or "transparency" in decoded.info
+        mode="RGBA" if alpha else "RGB"
+        original_size=decoded.size
+        # Fixed canvas with aspect-preserving fit; neutral padding only.
+        with decoded.convert(mode) as pixels:
+            with ImageOps.contain(pixels,(WIDTH,HEIGHT),Image.Resampling.LANCZOS) as fitted:
+                fitted_size=fitted.size
+                with Image.new(mode,(WIDTH,HEIGHT),(255,255,255,0) if alpha else (255,255,255)) as canvas:
+                    canvas.paste(fitted,((WIDTH-fitted.width)//2,(HEIGHT-fitted.height)//2))
+                    stream=BytesIO()
+                    canvas.save(stream,format="WEBP",lossless=True,method=4)
+                    if stream.tell()>MAX_BYTES:
+                        stream=BytesIO()
+                        canvas.save(stream,format="WEBP",quality=95,method=4)
+                    intermediate=stream.getvalue()
+    v=validate_photo(intermediate,"image/webp")
+    return v,{"method":"contain-no-crop","source_dimensions":list(original_size),
+              "fitted_dimensions":list(fitted_size),"padding":"transparent" if alpha else "white",
+              "intermediate_sha256":v.input_sha256,"visual_review_required":True}
+
 def prepare(product,im,out):
     product_id=product["id"]
     order=im["sort_order"]
@@ -54,12 +107,19 @@ def prepare(product,im,out):
         with opener.open(urllib.request.Request(im["image_url"],headers={"Accept":mime}),timeout=20) as r:
             if r.url!=im["image_url"] or r.headers.get_content_type()!=mime:
                 raise ValueError("RESPONSE_FORMAT_MISMATCH")
-            raw=read_bounded(r)
+            raw=bounded_source(r)
         original=out/"originals"/path
         original.parent.mkdir(parents=True,exist_ok=True)
         original.write_bytes(raw)
         item.update({"original_path":str(original.relative_to(out)),"input_sha256":hashlib.sha256(raw).hexdigest(),"input_bytes":len(raw)})
-        v=validate_photo(raw,mime)
+        try:
+            v=validate_photo(raw,mime)
+            item["adaptation"]=None
+        except InvalidPhoto as error:
+            if str(error) not in ("INPUT_TOO_LARGE","INVALID_DIMENSIONS","OUTPUT_TOO_LARGE"):
+                raise
+            v,adaptation=migration_candidate(raw,mime)
+            item["adaptation"]=adaptation
         target=new_object_path(product_id,v)
         normalized=out/"validated"/target
         normalized.parent.mkdir(parents=True,exist_ok=True)
@@ -88,10 +148,11 @@ def main():
         rows=list(pool.map(lambda j:prepare(*j,out),jobs))
     rows.sort(key=lambda x:(x["sku"],x["sort_order"]))
     good=sum(r["status"]=="VALIDATED_LOCAL" for r in rows)
-    manifest={"schema":1,"status":"PREPARED_NOT_UPLOADED","generated_at":datetime.now(timezone.utc).isoformat(),"source_snapshot_sha256":hashlib.sha256(snapshot.read_bytes()).hexdigest(),"products":len(products),"references":len(rows),"validated":good,"review_required":len(rows)-good,"images":rows}
+    adapted=sum(bool(r.get("adaptation")) for r in rows)
+    manifest={"schema":1,"status":"PREPARED_NOT_UPLOADED","generated_at":datetime.now(timezone.utc).isoformat(),"source_snapshot_sha256":hashlib.sha256(snapshot.read_bytes()).hexdigest(),"products":len(products),"references":len(rows),"validated":good,"adapted_visual_review":adapted,"review_required":len(rows)-good,"images":rows}
     (out/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     (out/"catalog-snapshot.json").write_bytes(snapshot.read_bytes())
-    print("MEDIA_PREPARATION:",good,"validated;",len(rows)-good,"review required; no uploads")
+    print("MEDIA_PREPARATION:",good,"validated;",adapted,"adapted visual review;",len(rows)-good,"rejected; no uploads")
     for row in rows:
         if row["status"]!="VALIDATED_LOCAL":
             print("REVIEW:",row["sku"],row["sort_order"],row["error"])
