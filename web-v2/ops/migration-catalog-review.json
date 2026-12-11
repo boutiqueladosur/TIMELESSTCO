@@ -6,73 +6,241 @@
   "items": [
     {
       "name": "Bolso con flecos Espíritu Boho · Camel",
-      "url": "https://www.timelesstco.cl/producto/bolso-con-flecos-espiritu-boho-camel/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "bolso-con-flecos-espiritu-boho-camel",
+      "sku": "TCO-003-CAM",
+      "description": "Flecos y tono camel definen el estilo bohemio de Espíritu Boho. Este bolso para mujer combina con denim, blancos y colores tierra para conjuntos casuales de inspiración natural.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/a80e2f3d-84ba-433b-b91a-ddff8a07cfc7/13a35370-0b5d-460b-beeb-fc515cdd9755.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/a80e2f3d-84ba-433b-b91a-ddff8a07cfc7/23d44584-910c-4b94-92d0-3ae15d918bd8.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/a80e2f3d-84ba-433b-b91a-ddff8a07cfc7/59370a6f-b0af-41e5-abc2-8894bfc99b14.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/a80e2f3d-84ba-433b-b91a-ddff8a07cfc7/022d77e2-8c27-4357-84a7-f93b27ee8ecf.png"
+      ],
+      "source_blob": "e44a8a68b087160544fb1f9dbcf2a95eac80727e",
+      "source_path": "producto/bolso-con-flecos-espiritu-boho-camel/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/bolso-con-flecos-espiritu-boho-camel/"
     },
     {
       "name": "Cartera con flecos Espíritu Boho · Negro",
-      "url": "https://www.timelesstco.cl/producto/bolso-con-flecos-espiritu-boho-negro/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "bolso-con-flecos-espiritu-boho-negro",
+      "sku": "TCO-003-NEG",
+      "description": "Espíritu Boho en negro combina el movimiento de los flecos con un tono versátil. Una alternativa para acompañar prendas monocromáticas o dar contraste a conjuntos de colores claros.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/2856d071-b34f-4f33-8550-1222fa82fabc/1cf7ba19-f809-4f75-b4be-64f832d785c7.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/2856d071-b34f-4f33-8550-1222fa82fabc/7b171efc-aac7-4cb0-8b3f-16bde557682b.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/2856d071-b34f-4f33-8550-1222fa82fabc/62d36c4c-5c54-4d6b-b202-410a53159050.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/2856d071-b34f-4f33-8550-1222fa82fabc/3d772b85-085e-4442-9c58-204272666316.png"
+      ],
+      "source_blob": "9b22cb0272c204a662cc78dba0d01da13f06bac5",
+      "source_path": "producto/bolso-con-flecos-espiritu-boho-negro/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/bolso-con-flecos-espiritu-boho-negro/"
     },
     {
       "name": "Bolso hobo Silueta Retro · Azul",
-      "url": "https://www.timelesstco.cl/producto/bolso-hobo-silueta-retro-azul/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "bolso-hobo-silueta-retro-azul",
+      "sku": "TCO-001-AZU",
+      "description": "Silueta Retro azul es un bolso hobo de líneas relajadas e inspiración vintage. Su color aporta un acento fresco a combinaciones con jeans, gris o blanco.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/baaeee94-c196-45bf-b816-aa211e332d28/ac036a7f-91d6-4f17-a1e4-5d5993f5e6cb.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/baaeee94-c196-45bf-b816-aa211e332d28/a3aeb0b8-d3fb-4a1a-9944-a9b39cc940da.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/baaeee94-c196-45bf-b816-aa211e332d28/9e4a519c-58aa-40df-bfc6-cecad7cc1dd7.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/baaeee94-c196-45bf-b816-aa211e332d28/6a7274a1-c20f-4d7d-913c-28410ac8bfce.jpg"
+      ],
+      "source_blob": "32fa293ba4666a52324f6dc7ea74c365beecd5a6",
+      "source_path": "producto/bolso-hobo-silueta-retro-azul/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/bolso-hobo-silueta-retro-azul/"
     },
     {
       "name": "Bolso hobo Silueta Retro · Beige",
-      "url": "https://www.timelesstco.cl/producto/bolso-hobo-silueta-retro-beige/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "bolso-hobo-silueta-retro-beige",
+      "sku": "TCO-001-BEI",
+      "description": "Silueta Retro en beige combina la silueta hobo con una tonalidad neutra. Una opción para completar conjuntos de lino, denim o prendas en tonos cálidos.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/36a10d0c-5492-4c78-b2e9-dd0a8ba2cefc/695cbbc8-a48e-4b51-9369-aa6c92d2baab.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/36a10d0c-5492-4c78-b2e9-dd0a8ba2cefc/2a6f6aa5-a719-46f3-b0a7-d06c278a06ae.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/36a10d0c-5492-4c78-b2e9-dd0a8ba2cefc/fa6541da-8c25-4632-91db-a1bad45f4627.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/36a10d0c-5492-4c78-b2e9-dd0a8ba2cefc/c90f0028-deab-45dc-aaae-e38a4c36c70a.jpg"
+      ],
+      "source_blob": "24f35f00cea2d66db40bab4c8493b8cec33f71ea",
+      "source_path": "producto/bolso-hobo-silueta-retro-beige/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/bolso-hobo-silueta-retro-beige/"
     },
     {
       "name": "Bolso hobo Silueta Retro · Verde oliva",
-      "url": "https://www.timelesstco.cl/producto/bolso-hobo-silueta-retro-verde-oliva/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "bolso-hobo-silueta-retro-verde-oliva",
+      "sku": "TCO-001-OLI",
+      "description": "Bolso hobo Silueta Retro en verde oliva, de silueta relajada e inspiración vintage. Su tonalidad combina con beige, negro y colores tierra, aportando personalidad a conjuntos cotidianos.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/80cae2c2-4575-4125-ac19-e25500cfd7b1/b972d520-fa1b-4516-9ffb-68376ef2793c.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/80cae2c2-4575-4125-ac19-e25500cfd7b1/d27ed0ca-991c-49c6-b01e-994fa647162e.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/80cae2c2-4575-4125-ac19-e25500cfd7b1/a2533ce7-801b-40c2-9938-501c49ea1ee1.jpg",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/80cae2c2-4575-4125-ac19-e25500cfd7b1/993e052f-9fdc-4915-80a5-7a3b20aa6340.jpg"
+      ],
+      "source_blob": "8c368d18182eb45845290f5e76a31af9218c98d6",
+      "source_path": "producto/bolso-hobo-silueta-retro-verde-oliva/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/bolso-hobo-silueta-retro-verde-oliva/"
     },
     {
       "name": "Cartera animal print Instinto Felino · Leopardo",
-      "url": "https://www.timelesstco.cl/producto/cartera-animal-print-instinto-felino-leopardo/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-animal-print-instinto-felino-leopardo",
+      "sku": "TCO-004-LEO",
+      "description": "Instinto Felino destaca por su estampado de leopardo. Esta cartera animal print funciona como pieza protagonista en combinaciones con prendas lisas y tonos neutros.",
+      "price_clp": 18990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/41d67770-4de5-4fca-a055-620874adf444/6ed60b4b-14db-4f90-a247-53e02fa1de8b.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/41d67770-4de5-4fca-a055-620874adf444/9c7af3b5-73fa-4060-b090-86ab6462cea2.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/41d67770-4de5-4fca-a055-620874adf444/dc99317c-b81a-45b6-abfd-c5280f56577c.png",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/41d67770-4de5-4fca-a055-620874adf444/df5dfac1-c220-47c3-9fb6-a0f1860fe72c.png"
+      ],
+      "source_blob": "307ec3f382ea7098c064bd8433cc5edd326a9dd0",
+      "source_path": "producto/cartera-animal-print-instinto-felino-leopardo/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-animal-print-instinto-felino-leopardo/"
     },
     {
       "name": "Cartera Borgoña Clásica · Burdeo",
-      "url": "https://www.timelesstco.cl/producto/cartera-borgona-clasica-burdeo/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-borgona-clasica-burdeo",
+      "sku": "TCO-002-BUR",
+      "description": "Borgoña Clásica es una cartera de solapa en tono burdeo. Su estética clásica aporta un acento de color a conjuntos negros, crema o grises, tanto casuales como más arreglados.",
+      "price_clp": 18990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/c5657ae2-973a-415c-b363-e24b17003d98/dee3f171-6c53-4c6b-a879-2418bd89df6c.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/c5657ae2-973a-415c-b363-e24b17003d98/8f25e012-78fa-46de-835f-9bcd2c5b0959.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/c5657ae2-973a-415c-b363-e24b17003d98/145961ce-36a6-4ce9-b78b-63bb97bf7e61.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/c5657ae2-973a-415c-b363-e24b17003d98/2c448a59-c75d-42a4-82c7-01174cbde743.webp"
+      ],
+      "source_blob": "c4a1a0f2acf3d82d89e866efba22d4030bc08925",
+      "source_path": "producto/cartera-borgona-clasica-burdeo/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-borgona-clasica-burdeo/"
     },
     {
       "name": "Cartera hobo Esencia Urbana · Arena crema",
-      "url": "https://www.timelesstco.cl/producto/cartera-hobo-esencia-urbana-arena-crema/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-hobo-esencia-urbana-arena-crema",
+      "sku": "TCO-008-CRE",
+      "description": "Esencia Urbana en arena crema ofrece una silueta hobo con hebillas y un tono luminoso. Combina con neutros cálidos, blancos y denim en conjuntos cotidianos.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/f15fe3ea-f773-4095-9065-0f1683b8f41b/f0deb71c-f7de-4777-957b-ca2a19ad832e.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/f15fe3ea-f773-4095-9065-0f1683b8f41b/3cf2c172-a582-4ddf-ac2c-6f3cf5d92a2d.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/f15fe3ea-f773-4095-9065-0f1683b8f41b/d354bcc5-828c-47b2-9bac-be3bfa06f123.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/f15fe3ea-f773-4095-9065-0f1683b8f41b/7e4f0bdf-9bc8-41ee-a18e-b3994a8dab57.webp"
+      ],
+      "source_blob": "5eac0b32515c5f0a3f33842bad64421e4038bb61",
+      "source_path": "producto/cartera-hobo-esencia-urbana-arena-crema/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-hobo-esencia-urbana-arena-crema/"
     },
     {
       "name": "Cartera hobo Esencia Urbana · Café",
-      "url": "https://www.timelesstco.cl/producto/cartera-hobo-esencia-urbana-cafe/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-hobo-esencia-urbana-cafe",
+      "sku": "TCO-006-CAF",
+      "description": "Esencia Urbana en café reúne una silueta hobo y detalles de hebillas. Su tono cálido acompaña combinaciones de otoño, denim y prendas en tonos naturales.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/08dd9c3f-1a03-4018-af70-776b3104b02f/ba26184c-3c41-4c0d-ac15-eb198d4a2a52.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/08dd9c3f-1a03-4018-af70-776b3104b02f/8abee3c6-18d2-40a7-b7a4-1b6925a7905a.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/08dd9c3f-1a03-4018-af70-776b3104b02f/9a2499e0-85f6-48bd-906c-2173b55c85ba.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/08dd9c3f-1a03-4018-af70-776b3104b02f/d2991a75-5810-4e52-a9a4-5c86d9c78b99.webp"
+      ],
+      "source_blob": "4ba03a9ff93ea8f4f5f9cc8e3063fe9473b0ce1a",
+      "source_path": "producto/cartera-hobo-esencia-urbana-cafe/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-hobo-esencia-urbana-cafe/"
     },
     {
       "name": "Cartera hobo Esencia Urbana · Negro",
-      "url": "https://www.timelesstco.cl/producto/cartera-hobo-esencia-urbana-negro/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-hobo-esencia-urbana-negro",
+      "sku": "TCO-006-NEG",
+      "description": "Esencia Urbana negro combina el formato hobo y las hebillas con un color fácil de combinar. Una propuesta urbana para conjuntos monocromáticos o prendas de contraste.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/c60f2032-5c47-4e2e-91b5-50f52f390ce1/b77ad8d9-efb3-429a-b4bb-7c1886774ae6.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/c60f2032-5c47-4e2e-91b5-50f52f390ce1/8b1b56bf-6466-4c20-9fd9-2cb7881c94b9.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/c60f2032-5c47-4e2e-91b5-50f52f390ce1/a2783a73-2923-4322-9302-9310988db685.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/c60f2032-5c47-4e2e-91b5-50f52f390ce1/96376afa-63f3-4c13-b04b-9f0b3a5eaa59.webp"
+      ],
+      "source_blob": "955bcdf96abc12006ee330e7971758941da281c1",
+      "source_path": "producto/cartera-hobo-esencia-urbana-negro/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-hobo-esencia-urbana-negro/"
     },
     {
       "name": "Cartera Misterio Felino · Burdeo (chocolate)",
-      "url": "https://www.timelesstco.cl/producto/cartera-misterio-felino-burdeo-chocolate/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-misterio-felino-burdeo-chocolate",
+      "sku": "TCO-005-CHO",
+      "description": "Misterio Felino en burdeo chocolate combina el animal print y el bolsillo frontal con una tonalidad cálida. Aporta textura visual a conjuntos de colores lisos.",
+      "price_clp": 18990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/2f5a2586-65a2-462c-bb83-0c5199637454/62f45f5f-b657-496a-93c4-5afe154984be.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/2f5a2586-65a2-462c-bb83-0c5199637454/1c4b227b-ef26-408c-8333-9346d4d53a89.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/2f5a2586-65a2-462c-bb83-0c5199637454/c8a0a9e3-440e-4cee-ac4a-8b2b1ca12be4.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/2f5a2586-65a2-462c-bb83-0c5199637454/b9c2587e-1910-41d5-8e2f-9e6ead541705.webp"
+      ],
+      "source_blob": "ec3166907af9c0d39a969b09b064569584386559",
+      "source_path": "producto/cartera-misterio-felino-burdeo-chocolate/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-misterio-felino-burdeo-chocolate/"
     },
     {
       "name": "Cartera Misterio Felino · Negro animal print",
-      "url": "https://www.timelesstco.cl/producto/cartera-misterio-felino-negro-animal-print/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-misterio-felino-negro-animal-print",
+      "sku": "TCO-007-LEO",
+      "description": "Misterio Felino en negro animal print destaca por su estampado y bolsillo frontal. Una cartera de carácter urbano para combinar con prendas negras, blancas o grises.",
+      "price_clp": 18990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/87fe22ae-005b-4f4b-845d-6186a6729acf/bb97120d-ab04-473d-aeb9-24faf1145d0c.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/87fe22ae-005b-4f4b-845d-6186a6729acf/66242f13-811e-40e7-8b68-4d1caa4beb98.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/87fe22ae-005b-4f4b-845d-6186a6729acf/f4321aa4-7942-4a4a-84c5-95f7ec514522.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/87fe22ae-005b-4f4b-845d-6186a6729acf/2c9f9b4b-46a9-46ac-aaa9-cb98eff6be71.webp"
+      ],
+      "source_blob": "e9b637690f022f5c0f835553813ec76250fcd910",
+      "source_path": "producto/cartera-misterio-felino-negro-animal-print/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-misterio-felino-negro-animal-print/"
     },
     {
       "name": "Cartera mochila Pulso Urbano · Burdeo",
-      "url": "https://www.timelesstco.cl/producto/cartera-mochila-pulso-urbano-burdeo/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-mochila-pulso-urbano-burdeo",
+      "sku": "TCO-009-BUR",
+      "description": "Pulso Urbano en burdeo es una cartera tipo mochila con dos bolsillos de solapa. Su color aporta un acento cálido a conjuntos urbanos y casuales.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/baff973e-736f-4b29-b6e4-e6a642b78f57/58e346b2-b875-427d-91a5-cddd3824185d.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/baff973e-736f-4b29-b6e4-e6a642b78f57/6f583bae-fea9-4c09-a575-d1da8365a10d.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/baff973e-736f-4b29-b6e4-e6a642b78f57/4c212e84-c125-48a3-8d30-c754b4b1d6e4.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/baff973e-736f-4b29-b6e4-e6a642b78f57/d4b8e8ae-3a4d-4fd8-b68c-ae29b275b6c5.webp"
+      ],
+      "source_blob": "911711c763e71816c6d4c9aa6000b465bf457751",
+      "source_path": "producto/cartera-mochila-pulso-urbano-burdeo/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-mochila-pulso-urbano-burdeo/"
     },
     {
       "name": "Cartera mochila Pulso Urbano · Negro",
-      "url": "https://www.timelesstco.cl/producto/cartera-mochila-pulso-urbano-negro/",
-      "error": "No se pudo recuperar la ficha"
+      "slug": "cartera-mochila-pulso-urbano-negro",
+      "sku": "TCO-009-NEG",
+      "description": "Pulso Urbano en negro es una cartera tipo mochila con dos bolsillos de solapa. Su estética urbana y tono neutro combinan con denim, prendas deportivas y conjuntos casuales.",
+      "price_clp": 19990,
+      "availability": "https://schema.org/InStock",
+      "image": [
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/1c449152-a5ec-4bb3-9788-d2338bf0ab05/e4cea6f0-c6ee-4ace-a826-4bbe2f9cda75.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/1c449152-a5ec-4bb3-9788-d2338bf0ab05/0ac87b9c-aa87-4ab9-96a9-77c329c28dae.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/1c449152-a5ec-4bb3-9788-d2338bf0ab05/42beacb5-2087-4abd-81ed-0acc5660f20b.webp",
+        "https://nfphzvcwxyfkbucwwlcx.supabase.co/storage/v1/object/public/product-images/1c449152-a5ec-4bb3-9788-d2338bf0ab05/1ab11e5d-a900-485d-b835-fd1a797c949f.webp"
+      ],
+      "source_blob": "d181ca03730aa5d9f79003f13fd7096674531b15",
+      "source_path": "producto/cartera-mochila-pulso-urbano-negro/index.html",
+      "public_url": "https://www.timelesstco.cl/producto/cartera-mochila-pulso-urbano-negro/"
     }
   ]
 }
