@@ -49,7 +49,7 @@ export async function readPublicCatalog({url,key,fetcher=fetch}){
   }
   const [categories,products,settings,hero]=await Promise.all([
     get("categories",{select:"id,name,is_active",is_active:"eq.true",order:"sort_order,id",limit:"500"}),
-    get("products",{select:"id,category_id,sku,name,description,price_clp,sale_price_clp,stock,status,is_featured",status:"eq.published",order:"id",limit:"500"}),
+    get("products",{select:"id,category_id,sku,name,description,price_clp,sale_price_clp,stock,status,is_featured,product_images(id,storage_path,alt_text,sort_order)",status:"eq.published",order:"id",limit:"500"}),
     get("site_settings",{select:"brand_name,whatsapp_phone",id:"eq.1",limit:"1"}),
     get("site_content",{select:"title,body",section_key:"eq.hero",status:"eq.published",limit:"1"})
   ]);
