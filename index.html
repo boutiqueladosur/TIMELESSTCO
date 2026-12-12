@@ -10,6 +10,8 @@
   <meta property="og:site_name" content="TIMELESS TCO">
   <meta property="og:title" content="TIMELESS TCO | Elegancia que perdura.">
   <meta property="og:description" content="Explora nuestra colección de carteras y accesorios de diseño atemporal.">
+  <meta property="og:url" content="https://timelesstco.cl/">
+  <meta property="og:image" content="https://timelesstco.cl/assets/og-timeless-tco.jpg">
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -321,8 +323,9 @@
           type="button"
           role="tab"
           aria-selected="true"
+          aria-controls="catalogo"
           data-collection=""
-          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-charcoal bg-charcoal text-ivory transition-colors cursor-pointer"
+          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border transition-colors cursor-pointer"
         >
           Todas las colecciones
         </button>
@@ -330,8 +333,9 @@
           type="button"
           role="tab"
           aria-selected="false"
+          aria-controls="catalogo"
           data-collection="Esencial"
-          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer"
+          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border transition-colors cursor-pointer"
         >
           Línea Esencial
         </button>
@@ -339,8 +343,9 @@
           type="button"
           role="tab"
           aria-selected="false"
+          aria-controls="catalogo"
           data-collection="Atelier"
-          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer"
+          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border transition-colors cursor-pointer"
         >
           Edición Atelier
         </button>
@@ -348,8 +353,9 @@
           type="button"
           role="tab"
           aria-selected="false"
+          aria-controls="catalogo"
           data-collection="Nocturne"
-          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer"
+          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border transition-colors cursor-pointer"
         >
           Serie Nocturne
         </button>
@@ -581,7 +587,13 @@
 
               <!-- Zoomable Stage -->
               <div class="flex-1">
-                <div id="zoom-stage" class="zoom-stage rounded-xl border border-hairline" title="Haz clic o pasa el cursor para ampliar">
+                <div
+                  id="zoom-stage"
+                  role="tabpanel"
+                  aria-labelledby="modal-product-title"
+                  class="zoom-stage rounded-xl border border-hairline"
+                  title="Haz clic o pasa el cursor para ampliar"
+                >
                   <div id="zoom-inner" class="zoom-inner"></div>
                 </div>
                 <div class="mt-2.5 flex items-center justify-between text-[11px] text-muted">
@@ -765,6 +777,10 @@
       // =======================================================================
       const WHATSAPP_NUMBER = '56900000000';
       const ITEMS_PER_PAGE = 6;
+      const STORAGE_KEY = 'timeless_tco_selection_v1';
+
+      const ACTIVE_TAB_CLASSES = 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-charcoal bg-charcoal text-ivory transition-colors cursor-pointer';
+      const INACTIVE_TAB_CLASSES = 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer';
 
       const PRODUCTS = [
         {
@@ -906,8 +922,30 @@
       ];
 
       // =======================================================================
-      // State Management
+      // Safe Storage & State Management
       // =======================================================================
+      const loadSavedSelection = () => {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsedIds = JSON.parse(raw);
+          if (!Array.isArray(parsedIds)) return [];
+          const allowedIds = new Set(parsedIds);
+          return PRODUCTS.filter((p) => allowedIds.has(p.id));
+        } catch {
+          return [];
+        }
+      };
+
+      const persistSelection = (selection) => {
+        try {
+          const ids = selection.map((item) => item.id);
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+        } catch {
+          // Ignore storage quota or private-mode restrictions
+        }
+      };
+
       const state = {
         category: '',
         collection: '',
@@ -917,7 +955,8 @@
         activeProductId: PRODUCTS[0].id,
         activeAngleIndex: 0,
         zoomActive: false,
-        selection: []
+        selection: loadSavedSelection(),
+        lastTriggerEl: null
       };
 
       // =======================================================================
@@ -977,6 +1016,14 @@
       // =======================================================================
       // Formatting & Pricing Helpers (CLP)
       // =======================================================================
+      const escapeHTML = (value) =>
+        String(value ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
       const formatCLP = (amount) =>
         new Intl.NumberFormat('es-CL', {
           style: 'currency',
@@ -1013,6 +1060,15 @@
         }, 2400);
       };
 
+      const syncCollectionTabStyles = (selectedCollection) => {
+        els.collectionTabs.forEach((tab) => {
+          const isActive = (tab.dataset.collection || '') === selectedCollection;
+          tab.setAttribute('aria-selected', String(isActive));
+          tab.tabIndex = isActive ? 0 : -1;
+          tab.className = isActive ? ACTIVE_TAB_CLASSES : INACTIVE_TAB_CLASSES;
+        });
+      };
+
       // =======================================================================
       // Self-Contained 896:1200 Editorial SVG Product Illustrations
       // Angles: 0 = Frontal, 1 = Perfil / Estructura, 2 = Detalle de acabado
@@ -1022,74 +1078,76 @@
       const renderProductSVG = (product, angleIndex = 0) => {
         const { bg, primary, secondary, accent } = product.palette;
         const safeAngle = angleIndex % 3;
+        const safeName = escapeHTML(product.name);
+        const safeCode = escapeHTML(product.code);
+        const safeColor = escapeHTML(product.color);
+        const safeSubtitle = escapeHTML(product.subtitle);
+        const safeCollection = escapeHTML(product.collection);
 
         if (safeAngle === 1) {
-          // Angle 1: Architectural profile / side-angle study
           return `
-            <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name} — ${ANGLE_LABELS[1]}">
+            <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName} — ${ANGLE_LABELS[1]}">
               <rect width="896" height="1200" fill="${bg}"/>
               <line x1="110" y1="950" x2="786" y2="950" stroke="${accent}" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.55"/>
               <path d="M365 360 C365 240, 531 240, 531 360" fill="none" stroke="${primary}" stroke-width="10" stroke-linecap="round"/>
               <polygon points="330,410 566,375 585,950 311,950" fill="${primary}"/>
               <polygon points="566,375 585,950 535,950 520,382" fill="${accent}" opacity="0.45"/>
               <rect x="330" y="410" width="236" height="14" fill="${secondary}" opacity="0.22"/>
-              <text x="110" y="130" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">PERFIL · ${product.code}</text>
-              <text x="110" y="1030" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="38">${product.name}</text>
+              <text x="110" y="130" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">PERFIL · ${safeCode}</text>
+              <text x="110" y="1030" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="38">${safeName}</text>
             </svg>
           `;
         }
 
         if (safeAngle === 2) {
-          // Angle 2: Macro material & stitch detail study
           return `
-            <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name} — ${ANGLE_LABELS[2]}">
+            <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName} — ${ANGLE_LABELS[2]}">
               <rect width="896" height="1200" fill="${bg}"/>
               <rect x="130" y="220" width="636" height="760" rx="48" fill="${primary}"/>
               <rect x="172" y="262" width="552" height="676" rx="34" fill="none" stroke="${secondary}" stroke-width="2.5" stroke-dasharray="10 8" opacity="0.7"/>
               <circle cx="448" cy="560" r="96" fill="none" stroke="${secondary}" stroke-width="3" opacity="0.5"/>
               <line x1="352" y1="560" x2="544" y2="560" stroke="${secondary}" stroke-width="2" opacity="0.45"/>
-              <text x="130" y="130" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">DETALLE · ${product.color.toUpperCase()}</text>
-              <text x="130" y="1050" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="36">${product.subtitle}</text>
+              <text x="130" y="130" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">DETALLE · ${safeColor.toUpperCase()}</text>
+              <text x="130" y="1050" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="36">${safeSubtitle}</text>
             </svg>
           `;
         }
 
-        // Angle 0: Primary editorial silhouette by product type
         switch (product.silhouette) {
           case 'cardholder':
             return `
-              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name}">
+              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName}">
                 <rect width="896" height="1200" fill="${bg}"/>
                 <line x1="140" y1="840" x2="756" y2="840" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
                 <rect x="218" y="420" width="460" height="420" rx="26" fill="${primary}"/>
                 <path d="M218 525 H678" stroke="${secondary}" stroke-width="3" opacity="0.55"/>
                 <path d="M218 630 H678" stroke="${secondary}" stroke-width="2.5" opacity="0.35"/>
                 <rect x="242" y="444" width="412" height="372" rx="16" fill="none" stroke="${secondary}" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.4"/>
-                <text x="218" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${product.collection.toUpperCase()}</text>
-                <text x="218" y="920" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${product.name}</text>
+                <text x="218" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${safeCollection.toUpperCase()}</text>
+                <text x="218" y="920" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${safeName}</text>
               </svg>
             `;
           case 'pouch':
             return `
-              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name}">
+              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName}">
                 <rect width="896" height="1200" fill="${bg}"/>
                 <line x1="140" y1="820" x2="756" y2="820" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
                 <rect x="188" y="450" width="520" height="370" rx="22" fill="${primary}"/>
                 <rect x="448" y="450" width="260" height="370" rx="22" fill="${secondary}" opacity="0.16"/>
                 <line x1="220" y1="505" x2="676" y2="505" stroke="${secondary}" stroke-width="3" opacity="0.5"/>
-                <text x="188" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${product.collection.toUpperCase()}</text>
-                <text x="188" y="905" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${product.name}</text>
+                <text x="188" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${safeCollection.toUpperCase()}</text>
+                <text x="188" y="905" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${safeName}</text>
               </svg>
             `;
           case 'belt':
             return `
-              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name}">
+              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName}">
                 <rect width="896" height="1200" fill="${bg}"/>
                 <path d="M160 620 C320 460, 576 780, 736 560" fill="none" stroke="${primary}" stroke-width="64" stroke-linecap="round"/>
                 <path d="M160 620 C320 460, 576 780, 736 560" fill="none" stroke="${secondary}" stroke-width="2" stroke-dasharray="8 8" opacity="0.45"/>
                 <rect x="408" y="568" width="96" height="84" rx="12" fill="none" stroke="${primary}" stroke-width="10"/>
-                <text x="160" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${product.collection.toUpperCase()}</text>
-                <text x="160" y="920" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${product.name}</text>
+                <text x="160" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${safeCollection.toUpperCase()}</text>
+                <text x="160" y="920" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${safeName}</text>
               </svg>
             `;
           case 'top-handle':
@@ -1098,15 +1156,15 @@
           case 'tote':
           default:
             return `
-              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name}">
+              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName}">
                 <rect width="896" height="1200" fill="${bg}"/>
                 <line x1="140" y1="910" x2="756" y2="910" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
                 <path d="M325 410 C325 245, 571 245, 571 410" fill="none" stroke="${primary}" stroke-width="14" stroke-linecap="round"/>
                 <rect x="228" y="410" width="440" height="500" rx="28" fill="${primary}"/>
                 <rect x="256" y="438" width="384" height="444" rx="16" fill="none" stroke="${secondary}" stroke-width="2" opacity="0.35"/>
                 <line x1="228" y1="530" x2="668" y2="530" stroke="${secondary}" stroke-width="2.5" opacity="0.3"/>
-                <text x="228" y="185" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${product.collection.toUpperCase()}</text>
-                <text x="228" y="985" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${product.name}</text>
+                <text x="228" y="185" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${safeCollection.toUpperCase()}</text>
+                <text x="228" y="985" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${safeName}</text>
               </svg>
             `;
         }
@@ -1153,7 +1211,7 @@
         Boolean(state.category || state.collection || state.search.trim() || state.sort !== 'featured');
 
       // =======================================================================
-      // Rendering Catalog Cards
+      // Rendering Catalog Cards (Incremental DOM updates)
       // =======================================================================
       const renderPriceHTML = (product) => {
         if (hasValidSale(product)) {
@@ -1167,6 +1225,72 @@
         return `<span class="font-medium text-charcoal tabular-nums">${formatCLP(product.price)}</span>`;
       };
 
+      const buildCardInnerHTML = (product, isSaved) => {
+        const safeId = escapeHTML(product.id);
+        const safeName = escapeHTML(product.name);
+        const safeCategory = escapeHTML(product.category);
+        const safeColor = escapeHTML(product.color);
+        const safeSubtitle = escapeHTML(product.subtitle);
+        const waUrl = escapeHTML(buildProductWhatsAppUrl(product));
+
+        return `
+          <div>
+            <button
+              type="button"
+              data-open-product="${safeId}"
+              class="w-full text-left block cursor-pointer rounded-xl overflow-hidden"
+              aria-label="Ver ficha de ${safeName}"
+            >
+              <div class="frame-896-1200 rounded-xl">
+                ${renderProductSVG(product, 0)}
+              </div>
+            </button>
+
+            <div class="pt-4 px-1">
+              <div class="flex items-center justify-between gap-2 text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
+                <span>${safeCategory}</span>
+                <span>${safeColor}</span>
+              </div>
+
+              <button
+                type="button"
+                data-open-product="${safeId}"
+                class="text-left block w-full cursor-pointer"
+              >
+                <h3 class="font-serif text-2xl font-normal text-charcoal leading-snug group-hover:underline underline-offset-4">
+                  ${safeName}
+                </h3>
+              </button>
+
+              <p class="text-xs text-muted mt-1 line-clamp-1">${safeSubtitle}</p>
+
+              <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                ${renderPriceHTML(product)}
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 px-1 border-t border-hairline/70 flex items-center gap-2">
+            <a
+              href="${waUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-full bg-charcoal text-ivory text-xs tracking-[0.04em] hover:bg-charcoal/90 transition-colors"
+            >
+              <span>Consultar por WhatsApp</span>
+            </a>
+            <button
+              type="button"
+              data-toggle-selection="${safeId}"
+              class="inline-flex items-center justify-center px-3.5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-ivory text-charcoal text-xs hover:border-charcoal transition-colors cursor-pointer"
+              aria-label="${isSaved ? `Quitar ${safeName} de la selección` : `Guardar ${safeName} en la selección`}"
+            >
+              ${isSaved ? 'Guardado' : '+ Selección'}
+            </button>
+          </div>
+        `;
+      };
+
       const renderCatalog = () => {
         const items = getFilteredProducts();
         const totalPages = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
@@ -1175,84 +1299,42 @@
         const startIdx = (state.page - 1) * ITEMS_PER_PAGE;
         const pageItems = items.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 
-        els.productsGrid.innerHTML = '';
-
         if (pageItems.length === 0) {
+          els.productsGrid.innerHTML = '';
           els.emptyState.classList.remove('hidden');
           els.paginationNav.classList.add('hidden');
         } else {
           els.emptyState.classList.add('hidden');
           els.paginationNav.classList.remove('hidden');
 
-          const fragment = document.createDocumentFragment();
-          pageItems.forEach((product) => {
-            const card = document.createElement('article');
-            card.className = 'product-card group bg-surface rounded-2xl border border-hairline p-3 flex flex-col justify-between transition-colors hover:border-hairlineStrong';
+          const existingCards = new Map(
+            Array.from(els.productsGrid.children)
+              .filter((el) => el.dataset.productId)
+              .map((el) => [el.dataset.productId, el])
+          );
 
-            const waUrl = buildProductWhatsAppUrl(product);
-            const isSaved = state.selection.some((entry) => entry.id === product.id);
-
-            card.innerHTML = `
-              <div>
-                <button
-                  type="button"
-                  data-open-product="${product.id}"
-                  class="w-full text-left block cursor-pointer rounded-xl overflow-hidden"
-                  aria-label="Ver ficha de ${product.name}"
-                >
-                  <div class="frame-896-1200 rounded-xl">
-                    ${renderProductSVG(product, 0)}
-                  </div>
-                </button>
-
-                <div class="pt-4 px-1">
-                  <div class="flex items-center justify-between gap-2 text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
-                    <span>${product.category}</span>
-                    <span>${product.color}</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    data-open-product="${product.id}"
-                    class="text-left block w-full cursor-pointer"
-                  >
-                    <h3 class="font-serif text-2xl font-normal text-charcoal leading-snug group-hover:underline underline-offset-4">
-                      ${product.name}
-                    </h3>
-                  </button>
-
-                  <p class="text-xs text-muted mt-1 line-clamp-1">${product.subtitle}</p>
-
-                  <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                    ${renderPriceHTML(product)}
-                  </div>
-                </div>
-              </div>
-
-              <div class="mt-4 pt-3 px-1 border-t border-hairline/70 flex items-center gap-2">
-                <a
-                  href="${waUrl}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-full bg-charcoal text-ivory text-xs tracking-[0.04em] hover:bg-charcoal/90 transition-colors"
-                >
-                  <span>Consultar por WhatsApp</span>
-                </a>
-                <button
-                  type="button"
-                  data-toggle-selection="${product.id}"
-                  class="inline-flex items-center justify-center px-3.5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-ivory text-charcoal text-xs hover:border-charcoal transition-colors cursor-pointer"
-                  aria-label="${isSaved ? `Quitar ${product.name} de la selección` : `Guardar ${product.name} en la selección`}"
-                >
-                  ${isSaved ? 'Guardado' : '+ Selección'}
-                </button>
-              </div>
-            `;
-
-            fragment.appendChild(card);
+          const targetIds = new Set(pageItems.map((p) => p.id));
+          existingCards.forEach((node, id) => {
+            if (!targetIds.has(id)) node.remove();
           });
 
-          els.productsGrid.appendChild(fragment);
+          pageItems.forEach((product) => {
+            const isSaved = state.selection.some((entry) => entry.id === product.id);
+            const html = buildCardInnerHTML(product, isSaved);
+            let card = existingCards.get(product.id);
+
+            if (!card) {
+              card = document.createElement('article');
+              card.dataset.productId = product.id;
+              card.className = 'product-card group bg-surface rounded-2xl border border-hairline p-3 flex flex-col justify-between transition-colors hover:border-hairlineStrong';
+              card.innerHTML = html;
+            } else if (card.dataset.savedState !== String(isSaved)) {
+              card.innerHTML = html;
+            }
+
+            card.dataset.savedState = String(isSaved);
+            els.productsGrid.appendChild(card);
+          });
         }
 
         // Update status & pagination controls
@@ -1311,16 +1393,20 @@
         }
       };
 
-      const renderModalGallery = (product) => {
+      const renderModalGallery = (product, focusIndex = null) => {
         els.zoomInner.innerHTML = renderProductSVG(product, state.activeAngleIndex);
         els.modalThumbnails.innerHTML = '';
 
+        const tabButtons = [];
         ANGLE_LABELS.forEach((label, idx) => {
           const isSelected = idx === state.activeAngleIndex;
           const btn = document.createElement('button');
           btn.type = 'button';
+          btn.id = `angle-tab-${idx}`;
           btn.setAttribute('role', 'tab');
           btn.setAttribute('aria-selected', String(isSelected));
+          btn.setAttribute('aria-controls', 'zoom-stage');
+          btn.tabIndex = isSelected ? 0 : -1;
           btn.setAttribute('aria-label', `${label} de ${product.name}`);
           btn.className = `w-full frame-896-1200 rounded-lg border transition-all cursor-pointer ${
             isSelected ? 'border-charcoal ring-1 ring-charcoal' : 'border-hairline opacity-75 hover:opacity-100'
@@ -1331,8 +1417,13 @@
             setZoomState(false);
             renderModalGallery(product);
           });
+          tabButtons.push(btn);
           els.modalThumbnails.appendChild(btn);
         });
+
+        if (typeof focusIndex === 'number' && tabButtons[focusIndex]) {
+          tabButtons[focusIndex].focus();
+        }
       };
 
       const renderRelatedProducts = (currentProduct) => {
@@ -1352,15 +1443,18 @@
             <div class="frame-896-1200 rounded-lg mb-2.5">
               ${renderProductSVG(rel, 0)}
             </div>
-            <p class="font-serif text-lg text-charcoal group-hover:underline underline-offset-4">${rel.name}</p>
+            <p class="font-serif text-lg text-charcoal group-hover:underline underline-offset-4">${escapeHTML(rel.name)}</p>
             <p class="text-xs text-muted mt-0.5 tabular-nums">${formatCLP(getEffectivePrice(rel))}</p>
           `;
           els.relatedProducts.appendChild(card);
         });
       };
 
-      const openProductModal = (productId) => {
+      const openProductModal = (productId, triggerEl = null) => {
         const product = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
+        if (triggerEl && !els.modal.contains(triggerEl)) {
+          state.lastTriggerEl = triggerEl;
+        }
         state.activeProductId = product.id;
         state.activeAngleIndex = 0;
         setZoomState(false);
@@ -1411,6 +1505,10 @@
         els.modal.classList.remove('flex');
         if (els.selectionDrawer.classList.contains('hidden')) {
           document.body.style.overflow = '';
+          if (state.lastTriggerEl && document.body.contains(state.lastTriggerEl)) {
+            state.lastTriggerEl.focus();
+            state.lastTriggerEl = null;
+          }
         }
       };
 
@@ -1430,6 +1528,7 @@
           showToast(`"${product.name}" guardado en tu selección.`);
         }
 
+        persistSelection(state.selection);
         renderSelectionDrawer();
         renderCatalog();
 
@@ -1461,12 +1560,12 @@
             (item) => `
             <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface border border-hairline">
               <div class="min-w-0">
-                <p class="font-serif text-lg text-charcoal truncate">${item.name}</p>
-                <p class="text-xs text-muted tabular-nums">${item.code} · ${item.color} · ${formatCLP(getEffectivePrice(item))}</p>
+                <p class="font-serif text-lg text-charcoal truncate">${escapeHTML(item.name)}</p>
+                <p class="text-xs text-muted tabular-nums">${escapeHTML(item.code)} · ${escapeHTML(item.color)} · ${formatCLP(getEffectivePrice(item))}</p>
               </div>
               <button
                 type="button"
-                data-remove-selection="${item.id}"
+                data-remove-selection="${escapeHTML(item.id)}"
                 class="text-xs underline underline-offset-4 text-muted hover:text-charcoal min-h-[44px] px-2 cursor-pointer shrink-0"
               >
                 Quitar
@@ -1483,11 +1582,15 @@
         els.selectionWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
       };
 
-      const openSelectionDrawer = () => {
+      const openSelectionDrawer = (triggerEl = null) => {
+        if (triggerEl && !els.selectionDrawer.contains(triggerEl)) {
+          state.lastTriggerEl = triggerEl;
+        }
         renderSelectionDrawer();
         els.selectionDrawer.classList.remove('hidden');
         els.selectionDrawer.classList.add('flex');
         document.body.style.overflow = 'hidden';
+        els.closeSelectionBtn.focus();
       };
 
       const closeSelectionDrawer = () => {
@@ -1495,6 +1598,10 @@
         els.selectionDrawer.classList.remove('flex');
         if (els.modal.classList.contains('hidden')) {
           document.body.style.overflow = '';
+          if (state.lastTriggerEl && document.body.contains(state.lastTriggerEl)) {
+            state.lastTriggerEl.focus();
+            state.lastTriggerEl = null;
+          }
         }
       };
 
@@ -1519,22 +1626,42 @@
         renderCatalog();
       });
 
-      els.collectionTabs.forEach((tab) => {
+      const selectCollection = (selectedCollection, focusTab = false) => {
+        state.collection = selectedCollection;
+        state.page = 1;
+        syncCollectionTabStyles(selectedCollection);
+        renderCatalog();
+        if (focusTab) {
+          const activeTab = els.collectionTabs.find((t) => (t.dataset.collection || '') === selectedCollection);
+          if (activeTab) activeTab.focus();
+        }
+      };
+
+      els.collectionTabs.forEach((tab, idx) => {
         tab.addEventListener('click', () => {
-          const selectedCollection = tab.dataset.collection || '';
-          state.collection = selectedCollection;
-          state.page = 1;
-
-          els.collectionTabs.forEach((t) => {
-            const isActive = (t.dataset.collection || '') === selectedCollection;
-            t.setAttribute('aria-selected', String(isActive));
-            t.className = isActive
-              ? 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-charcoal bg-charcoal text-ivory transition-colors cursor-pointer'
-              : 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer';
-          });
-
-          renderCatalog();
+          selectCollection(tab.dataset.collection || '', false);
         });
+
+        tab.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const delta = e.key === 'ArrowRight' ? 1 : -1;
+            const nextIdx = (idx + delta + els.collectionTabs.length) % els.collectionTabs.length;
+            const nextTab = els.collectionTabs[nextIdx];
+            selectCollection(nextTab.dataset.collection || '', true);
+          }
+        });
+      });
+
+      els.modalThumbnails.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault();
+        const product = PRODUCTS.find((p) => p.id === state.activeProductId) || PRODUCTS[0];
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        const nextIdx = (state.activeAngleIndex + delta + ANGLE_LABELS.length) % ANGLE_LABELS.length;
+        state.activeAngleIndex = nextIdx;
+        setZoomState(false);
+        renderModalGallery(product, nextIdx);
       });
 
       const resetAllFilters = () => {
@@ -1546,15 +1673,7 @@
         els.categoryFilter.value = '';
         els.searchInput.value = '';
         els.sortSelect.value = 'featured';
-
-        els.collectionTabs.forEach((t) => {
-          const isAll = (t.dataset.collection || '') === '';
-          t.setAttribute('aria-selected', String(isAll));
-          t.className = isAll
-            ? 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-charcoal bg-charcoal text-ivory transition-colors cursor-pointer'
-            : 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer';
-        });
-
+        syncCollectionTabStyles('');
         renderCatalog();
       };
 
@@ -1579,7 +1698,7 @@
       document.addEventListener('click', (e) => {
         const openTrigger = e.target.closest('[data-open-product]');
         if (openTrigger) {
-          openProductModal(openTrigger.dataset.openProduct);
+          openProductModal(openTrigger.dataset.openProduct, openTrigger);
           return;
         }
 
@@ -1637,7 +1756,7 @@
       });
 
       // Selection drawer events
-      els.openSelectionBtn.addEventListener('click', openSelectionDrawer);
+      els.openSelectionBtn.addEventListener('click', (e) => openSelectionDrawer(e.currentTarget));
       els.closeSelectionBtn.addEventListener('click', closeSelectionDrawer);
       els.selectionDrawer.addEventListener('click', (e) => {
         if (e.target === els.selectionDrawer) closeSelectionDrawer();
@@ -1667,6 +1786,7 @@
         els.heroSecondary.innerHTML = renderProductSVG(PRODUCTS[1], 0);
       }
 
+      syncCollectionTabStyles('');
       renderSelectionDrawer();
       renderCatalog();
     })();
