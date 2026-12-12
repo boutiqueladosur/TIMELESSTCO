@@ -2,131 +2,1674 @@
 <html lang="es-CL">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <!-- Control de indexación (cambiar a "index, follow" al pasar a producción) -->
-  <meta name="robots" content="noindex, nofollow">
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TIMELESS TCO | Carteras y Accesorios de Diseño Atemporal</title>
-  <meta name="description" content="Descubre la colección de carteras y accesorios de TIMELESS TCO. Diseño atemporal, materiales seleccionados y elegancia que perdura.">
-  <link rel="canonical" href="https://timelesstco.cl/">
-
-  <!-- Metadatos sociales (Open Graph / WhatsApp) -->
+  <meta name="description" content="Rediseño editorial para TIMELESS TCO. Carteras y accesorios de diseño atemporal, líneas arquitectónicas, materiales seleccionados y elegancia que perdura.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_CL">
   <meta property="og:site_name" content="TIMELESS TCO">
-  <meta property="og:title" content="TIMELESS TCO | Carteras y Accesorios">
-  <meta property="og:description" content="Elegancia que perdura. Explora nuestra colección exclusiva de carteras y accesorios.">
-  <meta property="og:url" content="https://timelesstco.cl/">
-  <meta property="og:image" content="https://timelesstco.cl/assets/og-cover.webp">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:title" content="TIMELESS TCO | Elegancia que perdura.">
+  <meta property="og:description" content="Explora nuestra colección de carteras y accesorios de diseño atemporal.">
 
-  <!-- Precarga de hoja de estilos principal -->
-  <link rel="preload" href="store.css" as="style">
-  <link rel="stylesheet" href="store.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 
-  <!-- Datos estructurados (Schema.org) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Brand",
-    "name": "TIMELESS TCO",
-    "url": "https://timelesstco.cl/",
-    "description": "Comercialización de carteras y accesorios de diseño atemporal."
-  }
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FAF8F3',
+            charcoal: '#24211F',
+            beige: '#ECE6DB',
+            surface: '#FFFFFF',
+            hairline: '#DFD9CE',
+            hairlineStrong: '#B4ADA3',
+            muted: '#6E675F',
+            focusRing: '#594C3E'
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', '"Palatino Linotype"', 'Palatino', 'Georgia', 'serif'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
   </script>
+
+  <style>
+    /* =========================================================================
+       TIMELESS TCO — Editorial Stylesheet
+       Design tokens: Ivory #FAF8F3, Charcoal #24211F, Beige #ECE6DB, White #FFFFFF
+       ========================================================================= */
+    :root {
+      --bg-ivory: #FAF8F3;
+      --ink-charcoal: #24211F;
+      --surface-beige: #ECE6DB;
+      --surface-white: #FFFFFF;
+      --border-hairline: #DFD9CE;
+      --border-strong: #B4ADA3;
+      --ink-muted: #6E675F;
+      --focus-accent: #594C3E;
+      --font-editorial: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
+      --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-ivory);
+      color: var(--ink-charcoal);
+      font-family: var(--font-ui);
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Enforced 896:1200 vertical aspect ratio frame for catalog & gallery */
+    .frame-896-1200 {
+      aspect-ratio: 896 / 1200;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--surface-beige);
+    }
+
+    .frame-896-1200 svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .product-card:hover .frame-896-1200 svg {
+      transform: scale(1.035);
+    }
+
+    /* Interactive zoom lens in product detail modal */
+    .zoom-stage {
+      aspect-ratio: 896 / 1200;
+      width: 100%;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--surface-beige);
+      cursor: zoom-in;
+      user-select: none;
+    }
+
+    .zoom-stage.is-zoomed {
+      cursor: zoom-out;
+    }
+
+    .zoom-inner {
+      width: 100%;
+      height: 100%;
+      transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
+      transform: scale(var(--zoom-scale, 1));
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .zoom-inner svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Subtle editorial reveal */
+    @keyframes fadeUpSubtle {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .editorial-enter {
+      animation: fadeUpSubtle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Accessible focus outlines across interactive controls */
+    a:focus-visible,
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--focus-accent);
+      outline-offset: 3px;
+    }
+
+    /* Accordion smooth transition */
+    .accordion-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s ease;
+    }
+
+    .accordion-item[data-open="true"] .accordion-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .accordion-content {
+      overflow: hidden;
+    }
+
+    .accordion-chevron {
+      transition: transform 0.24s ease;
+    }
+
+    .accordion-item[data-open="true"] .accordion-chevron {
+      transform: rotate(45deg);
+    }
+
+    /* Custom scrollbar for modal on desktop */
+    .modal-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .modal-scroll::-webkit-scrollbar-track {
+      background: var(--bg-ivory);
+    }
+    .modal-scroll::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 9999px;
+    }
+  </style>
 </head>
-<body>
-  <div class="notice" role="region" aria-label="Aviso del sitio">
-    VISTA DE DISEÑO NO COMERCIAL
+<body class="bg-ivory text-charcoal font-sans antialiased selection:bg-charcoal selection:text-ivory">
+
+  <!-- Top Editorial Notice -->
+  <div class="w-full bg-charcoal text-ivory text-center py-2.5 px-4 text-[11px] tracking-[0.16em] uppercase font-normal">
+    Rediseño editorial · Envíos a todo Chile · Atención directa por WhatsApp
   </div>
 
-  <header class="site-header">
-    <a href="/" class="brand" aria-label="TIMELESS TCO — Inicio">
-      <span class="brand-monogram" aria-hidden="true">tt</span>
-      <span class="brand-name">TIMELESS TCO</span>
-    </a>
+  <!-- 1. Clean Editorial Header -->
+  <header id="top" class="sticky top-0 z-30 bg-ivory/95 backdrop-blur-sm border-b border-hairline">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 h-20 flex items-center justify-between gap-4">
+      <!-- Brand Mark: tt TIMELESS TCO -->
+      <a href="#top" class="group inline-flex flex-col items-center justify-center text-charcoal no-underline py-1 px-2 rounded-sm min-h-[44px]" aria-label="TIMELESS TCO — Inicio">
+        <span class="font-serif text-[34px] sm:text-[38px] leading-[0.82] font-normal tracking-tight transition-transform duration-300 group-hover:scale-[1.03]">tt</span>
+        <span class="font-sans text-[10px] tracking-[0.24em] uppercase mt-1.5 text-charcoal/90">TIMELESS TCO</span>
+      </a>
 
-    <nav class="main-nav" aria-label="Navegación principal">
-      <a href="#catalogo">Colección</a>
-      <a href="#contacto">Contacto</a>
-    </nav>
+      <!-- Primary Navigation -->
+      <nav class="hidden md:flex items-center gap-8 text-[13px] tracking-[0.04em]" aria-label="Navegación principal">
+        <a href="#catalogo" class="py-2 text-charcoal/85 hover:text-charcoal transition-colors">Colección</a>
+        <a href="#colecciones" class="py-2 text-charcoal/85 hover:text-charcoal transition-colors">Colecciones</a>
+        <a href="#nosotros" class="py-2 text-charcoal/85 hover:text-charcoal transition-colors">Nosotros</a>
+        <a href="#contacto" class="py-2 text-charcoal/85 hover:text-charcoal transition-colors">Contacto</a>
+      </nav>
+
+      <!-- Quick WhatsApp / Bag Action -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a
+          id="header-whatsapp-btn"
+          href="https://wa.me/56900000000?text=Hola%20TIMELESS%20TCO%2C%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa%20sobre%20su%20colecci%C3%B3n."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-full border border-charcoal bg-charcoal text-ivory text-[12px] tracking-[0.06em] uppercase hover:bg-transparent hover:text-charcoal transition-colors"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+          <span>WhatsApp</span>
+        </a>
+
+        <button
+          id="open-selection-drawer"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[12px] tracking-[0.04em] hover:border-charcoal transition-colors cursor-pointer"
+          aria-label="Abrir selección de piezas"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M6 7h12l-1 13H7L6 7z"/>
+            <path d="M9 7V5a3 3 0 0 1 6 0v2"/>
+          </svg>
+          <span>Selección</span>
+          <span id="selection-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-beige text-charcoal text-[11px] font-medium">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Compact Mobile Secondary Nav -->
+    <div class="flex md:hidden items-center justify-around border-t border-hairline/70 bg-ivory px-2 py-1 text-[12px]">
+      <a href="#catalogo" class="py-2 px-2 text-charcoal/85 hover:text-charcoal">Colección</a>
+      <a href="#colecciones" class="py-2 px-2 text-charcoal/85 hover:text-charcoal">Colecciones</a>
+      <a href="#nosotros" class="py-2 px-2 text-charcoal/85 hover:text-charcoal">Nosotros</a>
+      <a href="#contacto" class="py-2 px-2 text-charcoal/85 hover:text-charcoal">Contacto</a>
+    </div>
   </header>
 
-  <main id="contenido-principal">
-    <section class="hero" aria-labelledby="hero-title">
-      <p class="hero-eyebrow">COLECCIÓN TIMELESS</p>
-      <h1 id="hero-title">Elegancia que perdura.</h1>
-      <a href="#catalogo" class="btn-outline">Descubrir colección</a>
+  <main>
+    <!-- 2. Full-Bleed Luxury Hero Section -->
+    <section class="relative bg-beige border-b border-hairline overflow-hidden" aria-labelledby="hero-heading">
+      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <!-- Editorial Copy -->
+        <div class="lg:col-span-6 text-center lg:text-left editorial-enter">
+          <p class="text-[11px] sm:text-xs tracking-[0.26em] uppercase text-muted font-normal mb-5">
+            COLECCIÓN TIMELESS
+          </p>
+          <h1 id="hero-heading" class="font-serif text-[44px] sm:text-[62px] lg:text-[74px] leading-[1.02] font-normal tracking-[-0.015em] text-charcoal mb-6">
+            Elegancia que perdura.
+          </h1>
+          <p class="max-w-xl mx-auto lg:mx-0 text-[15px] sm:text-base text-muted leading-relaxed mb-8">
+            Carteras y accesorios concebidos desde la proporción serena, las siluetas puras y una estética atemporal pensada para acompañar cada etapa sin depender de modas pasajeras.
+          </p>
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
+            <a
+              href="#catalogo"
+              class="inline-flex items-center justify-center px-7 py-3.5 min-h-[44px] rounded-full bg-charcoal text-ivory text-[13px] tracking-[0.08em] uppercase border border-charcoal hover:bg-transparent hover:text-charcoal transition-colors"
+            >
+              Descubrir colección
+            </a>
+            <button
+              type="button"
+              data-open-product="ttc-01"
+              class="inline-flex items-center justify-center px-6 py-3.5 min-h-[44px] rounded-full bg-surface text-charcoal text-[13px] tracking-[0.06em] border border-hairlineStrong hover:border-charcoal transition-colors cursor-pointer"
+            >
+              Explorar pieza insignia
+            </button>
+          </div>
+        </div>
+
+        <!-- Editorial Visual Showcase -->
+        <div class="lg:col-span-6">
+          <div class="grid grid-cols-12 gap-4 items-center">
+            <div class="col-span-7 bg-surface rounded-2xl p-2.5 border border-hairline shadow-sm">
+              <div class="frame-896-1200 rounded-xl" id="hero-showcase-primary"></div>
+            </div>
+            <div class="col-span-5 flex flex-col gap-4">
+              <div class="bg-surface rounded-2xl p-2.5 border border-hairline shadow-sm">
+                <div class="frame-896-1200 rounded-xl" id="hero-showcase-secondary"></div>
+              </div>
+              <div class="bg-surface rounded-2xl p-4 sm:p-5 border border-hairline">
+                <p class="text-[10px] tracking-[0.2em] uppercase text-muted mb-1">CURADURÍA 2026</p>
+                <p class="font-serif text-xl sm:text-2xl leading-snug text-charcoal">
+                  Siluetas limpias y tonos neutros en diálogo.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section id="catalogo" class="catalog" aria-labelledby="catalog-title">
-      <div class="catalog-header">
-        <h2 id="catalog-title">Nuestra colección</h2>
+    <!-- Editorial Collection Strip -->
+    <section id="colecciones" class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 pt-14 sm:pt-16 pb-4" aria-label="Colecciones destacadas">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-hairline">
+        <div>
+          <p class="text-[11px] tracking-[0.22em] uppercase text-muted mb-1.5">CURADURÍA DE ESTILO</p>
+          <h2 class="font-serif text-3xl sm:text-4xl font-normal text-charcoal">Colecciones</h2>
+        </div>
+        <p class="text-sm text-muted max-w-md">
+          Selecciona una línea editorial para filtrar el catálogo o explora todas las piezas disponibles.
+        </p>
+      </div>
 
-        <div class="catalog-filter">
-          <label for="category">Categoría</label>
-          <select id="category" name="category" disabled>
-            <option value="">Todas</option>
-          </select>
+      <div id="collection-tabs" class="mt-6 flex flex-wrap gap-2.5" role="tablist" aria-label="Filtrar por colección">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-collection=""
+          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-charcoal bg-charcoal text-ivory transition-colors cursor-pointer"
+        >
+          Todas las colecciones
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-collection="Esencial"
+          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer"
+        >
+          Línea Esencial
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-collection="Atelier"
+          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer"
+        >
+          Edición Atelier
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-collection="Nocturne"
+          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer"
+        >
+          Serie Nocturne
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Interactive Catalog -->
+    <section id="catalogo" class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14" aria-labelledby="catalog-heading">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-hairline">
+        <div>
+          <h2 id="catalog-heading" class="font-serif text-3xl sm:text-4xl font-normal text-charcoal">
+            Nuestra colección
+          </h2>
+        </div>
+
+        <!-- Controls: Category filter, Search & Sort -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto">
+          <div class="flex flex-col">
+            <label for="category-filter" class="text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
+              Categoría
+            </label>
+            <select
+              id="category-filter"
+              class="min-h-[44px] px-3.5 py-2 rounded-lg border border-hairlineStrong bg-surface text-charcoal text-[13px] cursor-pointer"
+            >
+              <option value="">Todas</option>
+              <option value="Carteras">Carteras</option>
+              <option value="Accesorios">Accesorios</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col">
+            <label for="search-input" class="text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
+              Buscar pieza
+            </label>
+            <input
+              id="search-input"
+              type="search"
+              placeholder="Ej. Tote, Marfil, Tarjetero..."
+              class="min-h-[44px] px-3.5 py-2 rounded-lg border border-hairlineStrong bg-surface text-charcoal placeholder:text-muted/70 text-[13px]"
+            >
+          </div>
+
+          <div class="flex flex-col">
+            <label for="sort-select" class="text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
+              Ordenar por
+            </label>
+            <select
+              id="sort-select"
+              class="min-h-[44px] px-3.5 py-2 rounded-lg border border-hairlineStrong bg-surface text-charcoal text-[13px] cursor-pointer"
+            >
+              <option value="featured">Destacados</option>
+              <option value="price-asc">Precio: menor a mayor</option>
+              <option value="price-desc">Precio: mayor a menor</option>
+              <option value="discount">Mayor descuento</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <p id="status" class="status-message" role="status" aria-live="polite">
-        Vista de diseño del catálogo sin productos cargados.
-      </p>
-
-      <!-- Grilla de productos (los marcadores serán reemplazados dinámicamente) -->
-      <div id="products" class="products">
-        <article class="product">
-          <a href="#" class="product-link" aria-label="Ver detalle del producto">
-            <div class="photo">
-              <span class="photo-placeholder" aria-hidden="true">Fotografía del producto</span>
-            </div>
-            <div class="product-info">
-              <h3>Nombre del producto</h3>
-              <p class="product-price">Precio por definir</p>
-            </div>
-          </a>
-        </article>
-
-        <article class="product">
-          <a href="#" class="product-link" aria-label="Ver detalle del producto">
-            <div class="photo">
-              <span class="photo-placeholder" aria-hidden="true">Fotografía del producto</span>
-            </div>
-            <div class="product-info">
-              <h3>Nombre del producto</h3>
-              <p class="product-price">Precio por definir</p>
-            </div>
-          </a>
-        </article>
-
-        <article class="product">
-          <a href="#" class="product-link" aria-label="Ver detalle del producto">
-            <div class="photo">
-              <span class="photo-placeholder" aria-hidden="true">Fotografía del producto</span>
-            </div>
-            <div class="product-info">
-              <h3>Nombre del producto</h3>
-              <p class="product-price">Precio por definir</p>
-            </div>
-          </a>
-        </article>
+      <!-- Status & Reset row -->
+      <div class="mt-5 mb-7 flex flex-wrap items-center justify-between gap-3">
+        <p id="catalog-status" class="text-[13px] text-muted" role="status" aria-live="polite">
+          Cargando catálogo...
+        </p>
+        <button
+          id="reset-filters-btn"
+          type="button"
+          class="hidden text-[12px] tracking-[0.06em] uppercase underline underline-offset-4 text-charcoal hover:text-muted min-h-[44px] px-2 cursor-pointer"
+        >
+          Limpiar filtros
+        </button>
       </div>
 
-      <nav class="pagination" aria-label="Paginación del catálogo">
-        <button id="previous" type="button" disabled>Anterior</button>
-        <button id="next" type="button" disabled>Siguiente</button>
+      <!-- 3-col desktop / 2-col tablet / 1-col mobile grid -->
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 lg:gap-x-8 gap-y-10"></div>
+
+      <!-- Empty state fallback -->
+      <div id="empty-state" class="hidden text-center py-16 px-6 bg-surface rounded-2xl border border-hairline mt-4">
+        <p class="font-serif text-2xl text-charcoal mb-2">No encontramos piezas con ese criterio</p>
+        <p class="text-sm text-muted mb-6">Prueba ajustando la categoría, la colección o el término de búsqueda.</p>
+        <button
+          id="empty-reset-btn"
+          type="button"
+          class="px-6 py-3 min-h-[44px] rounded-full bg-charcoal text-ivory text-[12px] tracking-[0.08em] uppercase cursor-pointer"
+        >
+          Ver toda la colección
+        </button>
+      </div>
+
+      <!-- Pagination -->
+      <nav id="pagination-nav" class="mt-12 pt-6 border-t border-hairline flex items-center justify-center gap-3" aria-label="Paginación del catálogo">
+        <button
+          id="prev-page-btn"
+          type="button"
+          class="px-5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[13px] hover:border-charcoal disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+        >
+          Anterior
+        </button>
+        <span id="page-indicator" class="px-3 text-[13px] text-muted tabular-nums">
+          Página 1 de 1
+        </span>
+        <button
+          id="next-page-btn"
+          type="button"
+          class="px-5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[13px] hover:border-charcoal disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+        >
+          Siguiente
+        </button>
       </nav>
+    </section>
+
+    <!-- Editorial Brand Ethos Band -->
+    <section id="nosotros" class="bg-beige border-y border-hairline py-16 sm:py-20" aria-labelledby="ethos-heading">
+      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-5">
+          <p class="text-[11px] tracking-[0.24em] uppercase text-muted mb-3">FILOSOFÍA TIMELESS TCO</p>
+          <h2 id="ethos-heading" class="font-serif text-3xl sm:text-5xl font-normal leading-[1.08] text-charcoal">
+            Menos ruido visual, más permanencia.
+          </h2>
+        </div>
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div class="bg-surface rounded-2xl p-6 border border-hairline">
+            <p class="font-serif text-2xl text-charcoal mb-2">01. Proporción</p>
+            <p class="text-sm text-muted leading-relaxed">
+              Estructuras equilibradas y proporciones verticales pensadas para destacar el perfil de cada pieza.
+            </p>
+          </div>
+          <div class="bg-surface rounded-2xl p-6 border border-hairline">
+            <p class="font-serif text-2xl text-charcoal mb-2">02. Neutralidad</p>
+            <p class="text-sm text-muted leading-relaxed">
+              Tonos marfil, negro carbón y beige cálido que combinan con naturalidad en el vestuario cotidiano.
+            </p>
+          </div>
+          <div class="bg-surface rounded-2xl p-6 border border-hairline">
+            <p class="font-serif text-2xl text-charcoal mb-2">03. Cercanía</p>
+            <p class="text-sm text-muted leading-relaxed">
+              Consulta directa por WhatsApp con información clara de medidas, materiales y cuidado de cada modelo.
+            </p>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer id="contacto" class="site-footer">
-    <div class="footer-brand">
-      <span>TIMELESS TCO</span>
+  <!-- 5. Clean Editorial Footer -->
+  <footer id="contacto" class="bg-ivory pt-14 pb-10">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-12 border-b border-hairline">
+        <div class="md:col-span-5">
+          <a href="#top" class="inline-flex flex-col items-start text-charcoal no-underline mb-4">
+            <span class="font-serif text-[36px] leading-[0.82]">tt</span>
+            <span class="text-[10px] tracking-[0.24em] uppercase mt-1.5">TIMELESS TCO</span>
+          </a>
+          <p class="text-sm text-muted max-w-sm leading-relaxed">
+            Carteras y accesorios de diseño atemporal. Una propuesta serena, limpia y enfocada en el valor duradero de cada detalle.
+          </p>
+        </div>
+
+        <div class="md:col-span-3">
+          <h3 class="text-[11px] tracking-[0.2em] uppercase text-muted mb-3">Navegación</h3>
+          <ul class="space-y-1 text-sm">
+            <li><a href="#catalogo" class="inline-flex items-center min-h-[44px] text-charcoal/85 hover:text-charcoal">Colección</a></li>
+            <li><a href="#colecciones" class="inline-flex items-center min-h-[44px] text-charcoal/85 hover:text-charcoal">Colecciones</a></li>
+            <li><a href="#nosotros" class="inline-flex items-center min-h-[44px] text-charcoal/85 hover:text-charcoal">Nosotros</a></li>
+          </ul>
+        </div>
+
+        <div class="md:col-span-4">
+          <h3 class="text-[11px] tracking-[0.2em] uppercase text-muted mb-3">Contacto directo</h3>
+          <p class="text-sm text-muted mb-4">
+            ¿Dudas sobre un modelo, tono o medidas? Escríbenos directamente por WhatsApp.
+          </p>
+          <a
+            id="footer-whatsapp-btn"
+            href="https://wa.me/56900000000?text=Hola%20TIMELESS%20TCO%2C%20quisiera%20consultar%20por%20una%20pieza."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center px-5 py-3 min-h-[44px] rounded-full border border-charcoal text-charcoal text-[12px] tracking-[0.08em] uppercase hover:bg-charcoal hover:text-ivory transition-colors"
+          >
+            Consultar por WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
+        <span>© <span id="current-year">2026</span> TIMELESS TCO · timelesstco.cl</span>
+        <span>Diseño editorial · Precios expresados en CLP</span>
+      </div>
     </div>
-    <div id="contact" class="footer-links"></div>
   </footer>
+
+  <!-- 4. Interactive Product Detail Modal -->
+  <div
+    id="product-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-charcoal/65 backdrop-blur-[2px]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-product-title"
+  >
+    <div class="relative w-full max-w-5xl max-h-[92vh] bg-ivory rounded-2xl border border-hairline shadow-2xl overflow-hidden flex flex-col">
+      <!-- Modal Top Bar -->
+      <div class="flex items-center justify-between px-5 sm:px-7 py-4 border-b border-hairline bg-surface">
+        <div class="flex items-center gap-2.5 text-xs text-muted">
+          <span id="modal-product-code" class="tracking-[0.14em] uppercase font-medium text-charcoal">TTC-01</span>
+          <span>·</span>
+          <span id="modal-product-collection">Línea Esencial</span>
+        </div>
+        <button
+          id="close-modal-btn"
+          type="button"
+          class="inline-flex items-center justify-center w-11 h-11 rounded-full border border-hairlineStrong text-charcoal hover:bg-charcoal hover:text-ivory transition-colors cursor-pointer"
+          aria-label="Cerrar ficha de producto"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="modal-scroll overflow-y-auto p-5 sm:p-7 lg:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <!-- Left: Gallery & Zoom Inspection -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="flex items-center gap-3">
+              <!-- Thumbnails -->
+              <div id="modal-thumbnails" class="flex flex-col gap-2.5 w-16 sm:w-20 shrink-0" role="tablist" aria-label="Ángulos del producto"></div>
+
+              <!-- Zoomable Stage -->
+              <div class="flex-1">
+                <div id="zoom-stage" class="zoom-stage rounded-xl border border-hairline" title="Haz clic o pasa el cursor para ampliar">
+                  <div id="zoom-inner" class="zoom-inner"></div>
+                </div>
+                <div class="mt-2.5 flex items-center justify-between text-[11px] text-muted">
+                  <span id="zoom-hint">Pasa el cursor o haz clic para zoom</span>
+                  <button
+                    id="toggle-zoom-btn"
+                    type="button"
+                    class="underline underline-offset-4 text-charcoal hover:text-muted min-h-[44px] px-2 cursor-pointer"
+                  >
+                    Ampliar detalle
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Details, Pricing, Accordions & Actions -->
+          <div class="lg:col-span-6 flex flex-col">
+            <p id="modal-product-category" class="text-[11px] tracking-[0.2em] uppercase text-muted mb-1">Carteras</p>
+            <h2 id="modal-product-title" class="font-serif text-3xl sm:text-4xl font-normal text-charcoal leading-tight">
+              Nombre del producto
+            </h2>
+            <p id="modal-product-subtitle" class="text-sm text-muted mt-1.5">
+              Subtítulo comercial
+            </p>
+
+            <!-- Price Block -->
+            <div id="modal-price-block" class="mt-5 pb-5 border-b border-hairline flex flex-wrap items-baseline gap-3"></div>
+
+            <p id="modal-product-description" class="mt-4 text-sm text-charcoal/90 leading-relaxed"></p>
+
+            <!-- Variant / Color indicator -->
+            <div class="mt-5 flex items-center justify-between text-sm py-2.5 px-3.5 rounded-xl bg-surface border border-hairline">
+              <span class="text-muted">Color</span>
+              <span id="modal-product-color" class="font-medium text-charcoal">Negro</span>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-6 flex flex-col sm:flex-row gap-3">
+              <a
+                id="modal-whatsapp-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] rounded-full bg-charcoal text-ivory text-[13px] tracking-[0.06em] uppercase hover:bg-charcoal/90 transition-colors"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+                <span>Consultar por WhatsApp</span>
+              </a>
+
+              <button
+                id="modal-add-selection-btn"
+                type="button"
+                class="inline-flex items-center justify-center px-5 py-3.5 min-h-[48px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[13px] tracking-[0.04em] hover:border-charcoal transition-colors cursor-pointer"
+              >
+                Guardar en selección
+              </button>
+            </div>
+
+            <!-- Accordions: Dimensions, Material, Care -->
+            <div id="modal-accordions" class="mt-7 divide-y divide-hairline border-t border-b border-hairline">
+              <div class="accordion-item" data-open="true">
+                <button
+                  type="button"
+                  class="accordion-trigger w-full py-3.5 min-h-[44px] flex items-center justify-between text-left text-[13px] font-medium tracking-[0.04em] uppercase text-charcoal cursor-pointer"
+                  aria-expanded="true"
+                >
+                  <span>Dimensiones</span>
+                  <span class="accordion-chevron text-lg font-light leading-none" aria-hidden="true">+</span>
+                </button>
+                <div class="accordion-panel">
+                  <div class="accordion-content pb-4 text-sm text-muted" id="acc-dimensions"></div>
+                </div>
+              </div>
+
+              <div class="accordion-item" data-open="false">
+                <button
+                  type="button"
+                  class="accordion-trigger w-full py-3.5 min-h-[44px] flex items-center justify-between text-left text-[13px] font-medium tracking-[0.04em] uppercase text-charcoal cursor-pointer"
+                  aria-expanded="false"
+                >
+                  <span>Material y confección</span>
+                  <span class="accordion-chevron text-lg font-light leading-none" aria-hidden="true">+</span>
+                </button>
+                <div class="accordion-panel">
+                  <div class="accordion-content pb-4 text-sm text-muted" id="acc-material"></div>
+                </div>
+              </div>
+
+              <div class="accordion-item" data-open="false">
+                <button
+                  type="button"
+                  class="accordion-trigger w-full py-3.5 min-h-[44px] flex items-center justify-between text-left text-[13px] font-medium tracking-[0.04em] uppercase text-charcoal cursor-pointer"
+                  aria-expanded="false"
+                >
+                  <span>Cuidados</span>
+                  <span class="accordion-chevron text-lg font-light leading-none" aria-hidden="true">+</span>
+                </button>
+                <div class="accordion-panel">
+                  <div class="accordion-content pb-4 text-sm text-muted" id="acc-care"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Related Items -->
+        <div class="mt-10 pt-7 border-t border-hairline">
+          <h3 class="font-serif text-2xl font-normal text-charcoal mb-5">Piezas relacionadas</h3>
+          <div id="related-products" class="grid grid-cols-1 sm:grid-cols-3 gap-5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Selection / Inquiry Drawer -->
+  <div
+    id="selection-drawer"
+    class="fixed inset-0 z-50 hidden justify-end bg-charcoal/55 backdrop-blur-[1px]"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="selection-drawer-title"
+  >
+    <div class="w-full max-w-md bg-ivory h-full border-l border-hairline flex flex-col justify-between p-6 shadow-2xl">
+      <div>
+        <div class="flex items-center justify-between pb-4 border-b border-hairline">
+          <h2 id="selection-drawer-title" class="font-serif text-2xl font-normal text-charcoal">Tu selección</h2>
+          <button
+            id="close-selection-btn"
+            type="button"
+            class="inline-flex items-center justify-center w-11 h-11 rounded-full border border-hairlineStrong text-charcoal hover:bg-charcoal hover:text-ivory transition-colors cursor-pointer"
+            aria-label="Cerrar selección"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <p class="text-xs text-muted mt-3 mb-5">
+          Reúne las piezas de tu interés y envíalas en un solo mensaje directo por WhatsApp.
+        </p>
+
+        <div id="selection-items-list" class="space-y-3 max-h-[56vh] overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="pt-4 border-t border-hairline space-y-3">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-muted">Total estimado</span>
+          <span id="selection-total" class="font-medium text-charcoal tabular-nums">$0</span>
+        </div>
+        <a
+          id="selection-whatsapp-btn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 min-h-[48px] rounded-full bg-charcoal text-ivory text-[13px] tracking-[0.06em] uppercase hover:bg-charcoal/90 transition-colors"
+        >
+          <span>Enviar consulta por WhatsApp</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / Status Banner -->
+  <div
+    id="toast-banner"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden px-5 py-3 rounded-full bg-charcoal text-ivory text-xs tracking-[0.05em] shadow-lg"
+    role="status"
+    aria-live="polite"
+  ></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =======================================================================
+      // Configuration & Catalog Data (CLP currency, 896:1200 vertical frames)
+      // =======================================================================
+      const WHATSAPP_NUMBER = '56900000000';
+      const ITEMS_PER_PAGE = 6;
+
+      const PRODUCTS = [
+        {
+          id: 'ttc-01',
+          code: 'TTC-01',
+          name: 'Elegance Noir Tote',
+          subtitle: 'Estructura vertical de líneas puras',
+          category: 'Carteras',
+          collection: 'Nocturne',
+          price: 49990,
+          salePrice: 34990,
+          color: 'Negro Carbón',
+          palette: { bg: '#E7E2D8', primary: '#24211F', secondary: '#FAF8F3', accent: '#6E675F' },
+          silhouette: 'tote',
+          description: 'Diseño atemporal en tono negro profundo con asas reforzadas y silueta arquitectónica pensada para acompañarte del día a la noche.',
+          dimensions: '28 cm de ancho × 36 cm de alto × 12 cm de profundidad. Caída de asa: 24 cm.',
+          material: 'Acabado liso de alta resistencia con forro interior en tono marfil y costuras reforzadas.',
+          care: 'Limpiar suavemente con un paño seco de microfibra. Evitar exposición prolongada a humedad o calor directo.'
+        },
+        {
+          id: 'ttc-02',
+          code: 'TTC-02',
+          name: 'Atelier Marfil Bag',
+          subtitle: 'Luminosidad neutra y porte sereno',
+          category: 'Carteras',
+          collection: 'Atelier',
+          price: 64990,
+          salePrice: null,
+          color: 'Marfil',
+          palette: { bg: '#ECE6DB', primary: '#FAF8F3', secondary: '#24211F', accent: '#B4ADA3' },
+          silhouette: 'top-handle',
+          description: 'Pieza de asa superior en marfil suave con solapa limpia y cierre discreto. Equilibrio visual entre presencia editorial y ligereza.',
+          dimensions: '26 cm de ancho × 21 cm de alto × 10 cm de profundidad. Correa ajustable incluida.',
+          material: 'Superficie mate en tono marfil con herrajes sobrios en acabado oscuro.',
+          care: 'Guardar en su bolsa protectora alejada de tintes oscuros que puedan transferirse por roce.'
+        },
+        {
+          id: 'ttc-03',
+          code: 'TTC-03',
+          name: 'Tarjetero Clásico Beige',
+          subtitle: 'Formato compacto de bolsillo',
+          category: 'Accesorios',
+          collection: 'Esencial',
+          price: 24990,
+          salePrice: 19990,
+          color: 'Beige Cálido',
+          palette: { bg: '#E5DEC9', primary: '#24211F', secondary: '#ECE6DB', accent: '#6E675F' },
+          silhouette: 'cardholder',
+          description: 'Tarjetero delgado con compartimentos organizados para tarjetas esenciales y documentos diarios sin añadir volumen.',
+          dimensions: '10,5 cm de ancho × 7,5 cm de alto × 0,8 cm de espesor.',
+          material: 'Piel sintética de grano fino en beige cálido con cantos perfilados.',
+          care: 'Pasar un paño seco suave y evitar sobrecargar las ranuras para conservar su perfil delgado.'
+        },
+        {
+          id: 'ttc-04',
+          code: 'TTC-04',
+          name: 'Bandolera Serene Crossbody',
+          subtitle: 'Manos libres con caída equilibrada',
+          category: 'Carteras',
+          collection: 'Esencial',
+          price: 54990,
+          salePrice: 43990,
+          color: 'Negro Carbón',
+          palette: { bg: '#EAE4D9', primary: '#24211F', secondary: '#FFFFFF', accent: '#594C3E' },
+          silhouette: 'crossbody',
+          description: 'Bandolera de proporciones armónicas diseñada para desplazamientos ágiles con acceso cómodo a tus objetos esenciales.',
+          dimensions: '23 cm de ancho × 17 cm de alto × 8 cm de profundidad. Correa regulable hasta 120 cm.',
+          material: 'Tejido y acabado estructurado en negro carbón con interior de fácil acceso.',
+          care: 'Limpiar con paño ligeramente humedecido en agua y secar a la sombra.'
+        },
+        {
+          id: 'ttc-05',
+          code: 'TTC-05',
+          name: 'Estuche Minimal Pouch',
+          subtitle: 'Versatilidad interior o de mano',
+          category: 'Accesorios',
+          collection: 'Atelier',
+          price: 29990,
+          salePrice: null,
+          color: 'Marfil y Negro',
+          palette: { bg: '#ECE6DB', primary: '#24211F', secondary: '#FAF8F3', accent: '#24211F' },
+          silhouette: 'pouch',
+          description: 'Estuche rectangular de líneas rectas ideal para organizar accesorios pequeños dentro de una cartera grande o llevar en mano.',
+          dimensions: '20 cm de ancho × 13 cm de alto × 5 cm de profundidad.',
+          material: 'Acabado marfil con contraste geométrico en negro carbón y cierre superior suave.',
+          care: 'Evitar contacto con líquidos oleosos o perfumes directos.'
+        },
+        {
+          id: 'ttc-06',
+          code: 'TTC-06',
+          name: 'Nocturne Sculpted Mini',
+          subtitle: 'Silueta escultórica para veladas',
+          category: 'Carteras',
+          collection: 'Nocturne',
+          price: 59990,
+          salePrice: 47990,
+          color: 'Negro Carbón',
+          palette: { bg: '#E4DDD0', primary: '#24211F', secondary: '#ECE6DB', accent: '#24211F' },
+          silhouette: 'sculpted',
+          description: 'Cartera compacta de curvas contenidas y carácter sobrio, pensada para cenas, eventos y ocasiones especiales.',
+          dimensions: '21 cm de ancho × 15 cm de alto × 7 cm de profundidad.',
+          material: 'Superficie lisa en negro carbón con forro interior neutro.',
+          care: 'Conservar con relleno suave de papel libre de ácido cuando no esté en uso.'
+        },
+        {
+          id: 'ttc-07',
+          code: 'TTC-07',
+          name: 'Cinturón Línea Sobria',
+          subtitle: 'Precisión en la cintura',
+          category: 'Accesorios',
+          collection: 'Esencial',
+          price: 32990,
+          salePrice: null,
+          color: 'Negro Carbón',
+          palette: { bg: '#EAE4D9', primary: '#24211F', secondary: '#FAF8F3', accent: '#6E675F' },
+          silhouette: 'belt',
+          description: 'Cinturón de ancho contenido con hebilla geométrica discreta para estructurar abrigos, blazers y vestidos.',
+          dimensions: '2,5 cm de ancho · Tallas S / M / L.',
+          material: 'Acabado mate en negro carbón con hebilla metálica pavonada.',
+          care: 'Enrollar suavemente sin doblar en ángulo agudo.'
+        },
+        {
+          id: 'ttc-08',
+          code: 'TTC-08',
+          name: 'Atelier Grand Shopper',
+          subtitle: 'Capacidad generosa sin perder compostura',
+          category: 'Carteras',
+          collection: 'Atelier',
+          price: 72990,
+          salePrice: 58390,
+          color: 'Beige Cálido',
+          palette: { bg: '#ECE6DB', primary: '#24211F', secondary: '#FFFFFF', accent: '#6E675F' },
+          silhouette: 'tote',
+          description: 'Bolso amplio de líneas limpias diseñado para jornadas extensas, portátil o cuadernos de diseño sin perder elegancia.',
+          dimensions: '36 cm de ancho × 38 cm de alto × 14 cm de profundidad.',
+          material: 'Estructura reforzada en beige cálido con base firme.',
+          care: 'No exceder el peso recomendado para mantener la verticalidad de las asas.'
+        }
+      ];
+
+      // =======================================================================
+      // State Management
+      // =======================================================================
+      const state = {
+        category: '',
+        collection: '',
+        search: '',
+        sort: 'featured',
+        page: 1,
+        activeProductId: PRODUCTS[0].id,
+        activeAngleIndex: 0,
+        zoomActive: false,
+        selection: []
+      };
+
+      // =======================================================================
+      // DOM References
+      // =======================================================================
+      const els = {
+        categoryFilter: document.getElementById('category-filter'),
+        searchInput: document.getElementById('search-input'),
+        sortSelect: document.getElementById('sort-select'),
+        collectionTabs: Array.from(document.querySelectorAll('.collection-tab')),
+        resetFiltersBtn: document.getElementById('reset-filters-btn'),
+        emptyResetBtn: document.getElementById('empty-reset-btn'),
+        catalogStatus: document.getElementById('catalog-status'),
+        productsGrid: document.getElementById('products-grid'),
+        emptyState: document.getElementById('empty-state'),
+        paginationNav: document.getElementById('pagination-nav'),
+        prevPageBtn: document.getElementById('prev-page-btn'),
+        nextPageBtn: document.getElementById('next-page-btn'),
+        pageIndicator: document.getElementById('page-indicator'),
+        heroPrimary: document.getElementById('hero-showcase-primary'),
+        heroSecondary: document.getElementById('hero-showcase-secondary'),
+        // Modal
+        modal: document.getElementById('product-modal'),
+        closeModalBtn: document.getElementById('close-modal-btn'),
+        modalCode: document.getElementById('modal-product-code'),
+        modalCollection: document.getElementById('modal-product-collection'),
+        modalCategory: document.getElementById('modal-product-category'),
+        modalTitle: document.getElementById('modal-product-title'),
+        modalSubtitle: document.getElementById('modal-product-subtitle'),
+        modalPriceBlock: document.getElementById('modal-price-block'),
+        modalDescription: document.getElementById('modal-product-description'),
+        modalColor: document.getElementById('modal-product-color'),
+        modalWhatsappLink: document.getElementById('modal-whatsapp-link'),
+        modalAddSelectionBtn: document.getElementById('modal-add-selection-btn'),
+        modalThumbnails: document.getElementById('modal-thumbnails'),
+        zoomStage: document.getElementById('zoom-stage'),
+        zoomInner: document.getElementById('zoom-inner'),
+        zoomHint: document.getElementById('zoom-hint'),
+        toggleZoomBtn: document.getElementById('toggle-zoom-btn'),
+        accDimensions: document.getElementById('acc-dimensions'),
+        accMaterial: document.getElementById('acc-material'),
+        accCare: document.getElementById('acc-care'),
+        relatedProducts: document.getElementById('related-products'),
+        // Selection Drawer
+        openSelectionBtn: document.getElementById('open-selection-drawer'),
+        closeSelectionBtn: document.getElementById('close-selection-btn'),
+        selectionDrawer: document.getElementById('selection-drawer'),
+        selectionCount: document.getElementById('selection-count'),
+        selectionItemsList: document.getElementById('selection-items-list'),
+        selectionTotal: document.getElementById('selection-total'),
+        selectionWhatsappBtn: document.getElementById('selection-whatsapp-btn'),
+        // Toast & Footer
+        toastBanner: document.getElementById('toast-banner'),
+        currentYear: document.getElementById('current-year')
+      };
+
+      // =======================================================================
+      // Formatting & Pricing Helpers (CLP)
+      // =======================================================================
+      const formatCLP = (amount) =>
+        new Intl.NumberFormat('es-CL', {
+          style: 'currency',
+          currency: 'CLP',
+          maximumFractionDigits: 0
+        }).format(amount);
+
+      const hasValidSale = (product) =>
+        typeof product.salePrice === 'number' &&
+        product.salePrice > 0 &&
+        product.salePrice < product.price;
+
+      const getEffectivePrice = (product) =>
+        hasValidSale(product) ? product.salePrice : product.price;
+
+      const getDiscountPercent = (product) => {
+        if (!hasValidSale(product)) return 0;
+        return Math.round(((product.price - product.salePrice) / product.price) * 100);
+      };
+
+      const buildProductWhatsAppUrl = (product) => {
+        const finalPrice = formatCLP(getEffectivePrice(product));
+        const message = `Hola TIMELESS TCO, me gustaría consultar por la pieza "${product.name}" (${product.code} · Color: ${product.color} · ${finalPrice}).`;
+        return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+      };
+
+      const showToast = (text) => {
+        if (!els.toastBanner) return;
+        els.toastBanner.textContent = text;
+        els.toastBanner.classList.remove('hidden');
+        window.clearTimeout(showToast._timer);
+        showToast._timer = window.setTimeout(() => {
+          els.toastBanner.classList.add('hidden');
+        }, 2400);
+      };
+
+      // =======================================================================
+      // Self-Contained 896:1200 Editorial SVG Product Illustrations
+      // Angles: 0 = Frontal, 1 = Perfil / Estructura, 2 = Detalle de acabado
+      // =======================================================================
+      const ANGLE_LABELS = ['Vista frontal', 'Perfil', 'Detalle'];
+
+      const renderProductSVG = (product, angleIndex = 0) => {
+        const { bg, primary, secondary, accent } = product.palette;
+        const safeAngle = angleIndex % 3;
+
+        if (safeAngle === 1) {
+          // Angle 1: Architectural profile / side-angle study
+          return `
+            <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name} — ${ANGLE_LABELS[1]}">
+              <rect width="896" height="1200" fill="${bg}"/>
+              <line x1="110" y1="950" x2="786" y2="950" stroke="${accent}" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.55"/>
+              <path d="M365 360 C365 240, 531 240, 531 360" fill="none" stroke="${primary}" stroke-width="10" stroke-linecap="round"/>
+              <polygon points="330,410 566,375 585,950 311,950" fill="${primary}"/>
+              <polygon points="566,375 585,950 535,950 520,382" fill="${accent}" opacity="0.45"/>
+              <rect x="330" y="410" width="236" height="14" fill="${secondary}" opacity="0.22"/>
+              <text x="110" y="130" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">PERFIL · ${product.code}</text>
+              <text x="110" y="1030" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="38">${product.name}</text>
+            </svg>
+          `;
+        }
+
+        if (safeAngle === 2) {
+          // Angle 2: Macro material & stitch detail study
+          return `
+            <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name} — ${ANGLE_LABELS[2]}">
+              <rect width="896" height="1200" fill="${bg}"/>
+              <rect x="130" y="220" width="636" height="760" rx="48" fill="${primary}"/>
+              <rect x="172" y="262" width="552" height="676" rx="34" fill="none" stroke="${secondary}" stroke-width="2.5" stroke-dasharray="10 8" opacity="0.7"/>
+              <circle cx="448" cy="560" r="96" fill="none" stroke="${secondary}" stroke-width="3" opacity="0.5"/>
+              <line x1="352" y1="560" x2="544" y2="560" stroke="${secondary}" stroke-width="2" opacity="0.45"/>
+              <text x="130" y="130" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">DETALLE · ${product.color.toUpperCase()}</text>
+              <text x="130" y="1050" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="36">${product.subtitle}</text>
+            </svg>
+          `;
+        }
+
+        // Angle 0: Primary editorial silhouette by product type
+        switch (product.silhouette) {
+          case 'cardholder':
+            return `
+              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name}">
+                <rect width="896" height="1200" fill="${bg}"/>
+                <line x1="140" y1="840" x2="756" y2="840" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
+                <rect x="218" y="420" width="460" height="420" rx="26" fill="${primary}"/>
+                <path d="M218 525 H678" stroke="${secondary}" stroke-width="3" opacity="0.55"/>
+                <path d="M218 630 H678" stroke="${secondary}" stroke-width="2.5" opacity="0.35"/>
+                <rect x="242" y="444" width="412" height="372" rx="16" fill="none" stroke="${secondary}" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.4"/>
+                <text x="218" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${product.collection.toUpperCase()}</text>
+                <text x="218" y="920" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${product.name}</text>
+              </svg>
+            `;
+          case 'pouch':
+            return `
+              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name}">
+                <rect width="896" height="1200" fill="${bg}"/>
+                <line x1="140" y1="820" x2="756" y2="820" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
+                <rect x="188" y="450" width="520" height="370" rx="22" fill="${primary}"/>
+                <rect x="448" y="450" width="260" height="370" rx="22" fill="${secondary}" opacity="0.16"/>
+                <line x1="220" y1="505" x2="676" y2="505" stroke="${secondary}" stroke-width="3" opacity="0.5"/>
+                <text x="188" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${product.collection.toUpperCase()}</text>
+                <text x="188" y="905" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${product.name}</text>
+              </svg>
+            `;
+          case 'belt':
+            return `
+              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name}">
+                <rect width="896" height="1200" fill="${bg}"/>
+                <path d="M160 620 C320 460, 576 780, 736 560" fill="none" stroke="${primary}" stroke-width="64" stroke-linecap="round"/>
+                <path d="M160 620 C320 460, 576 780, 736 560" fill="none" stroke="${secondary}" stroke-width="2" stroke-dasharray="8 8" opacity="0.45"/>
+                <rect x="408" y="568" width="96" height="84" rx="12" fill="none" stroke="${primary}" stroke-width="10"/>
+                <text x="160" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${product.collection.toUpperCase()}</text>
+                <text x="160" y="920" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${product.name}</text>
+              </svg>
+            `;
+          case 'top-handle':
+          case 'crossbody':
+          case 'sculpted':
+          case 'tote':
+          default:
+            return `
+              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${product.name}">
+                <rect width="896" height="1200" fill="${bg}"/>
+                <line x1="140" y1="910" x2="756" y2="910" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
+                <path d="M325 410 C325 245, 571 245, 571 410" fill="none" stroke="${primary}" stroke-width="14" stroke-linecap="round"/>
+                <rect x="228" y="410" width="440" height="500" rx="28" fill="${primary}"/>
+                <rect x="256" y="438" width="384" height="444" rx="16" fill="none" stroke="${secondary}" stroke-width="2" opacity="0.35"/>
+                <line x1="228" y1="530" x2="668" y2="530" stroke="${secondary}" stroke-width="2.5" opacity="0.3"/>
+                <text x="228" y="185" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${product.collection.toUpperCase()}</text>
+                <text x="228" y="985" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${product.name}</text>
+              </svg>
+            `;
+        }
+      };
+
+      // =======================================================================
+      // Filtering, Sorting & Pagination Logic
+      // =======================================================================
+      const getFilteredProducts = () => {
+        const query = state.search.trim().toLowerCase();
+
+        const filtered = PRODUCTS.filter((item) => {
+          const matchesCategory = !state.category || item.category === state.category;
+          const matchesCollection = !state.collection || item.collection === state.collection;
+          const matchesQuery =
+            !query ||
+            item.name.toLowerCase().includes(query) ||
+            item.subtitle.toLowerCase().includes(query) ||
+            item.color.toLowerCase().includes(query) ||
+            item.category.toLowerCase().includes(query);
+          return matchesCategory && matchesCollection && matchesQuery;
+        });
+
+        const sorted = [...filtered];
+        switch (state.sort) {
+          case 'price-asc':
+            sorted.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
+            break;
+          case 'price-desc':
+            sorted.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
+            break;
+          case 'discount':
+            sorted.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
+            break;
+          case 'featured':
+          default:
+            break;
+        }
+
+        return sorted;
+      };
+
+      const hasActiveFilters = () =>
+        Boolean(state.category || state.collection || state.search.trim() || state.sort !== 'featured');
+
+      // =======================================================================
+      // Rendering Catalog Cards
+      // =======================================================================
+      const renderPriceHTML = (product) => {
+        if (hasValidSale(product)) {
+          const pct = getDiscountPercent(product);
+          return `
+            <span class="font-medium text-charcoal tabular-nums">${formatCLP(product.salePrice)}</span>
+            <del class="text-xs text-muted line-through tabular-nums">${formatCLP(product.price)}</del>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-beige text-charcoal border border-hairlineStrong tabular-nums">-${pct}%</span>
+          `;
+        }
+        return `<span class="font-medium text-charcoal tabular-nums">${formatCLP(product.price)}</span>`;
+      };
+
+      const renderCatalog = () => {
+        const items = getFilteredProducts();
+        const totalPages = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
+        if (state.page > totalPages) state.page = totalPages;
+
+        const startIdx = (state.page - 1) * ITEMS_PER_PAGE;
+        const pageItems = items.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+        els.productsGrid.innerHTML = '';
+
+        if (pageItems.length === 0) {
+          els.emptyState.classList.remove('hidden');
+          els.paginationNav.classList.add('hidden');
+        } else {
+          els.emptyState.classList.add('hidden');
+          els.paginationNav.classList.remove('hidden');
+
+          const fragment = document.createDocumentFragment();
+          pageItems.forEach((product) => {
+            const card = document.createElement('article');
+            card.className = 'product-card group bg-surface rounded-2xl border border-hairline p-3 flex flex-col justify-between transition-colors hover:border-hairlineStrong';
+
+            const waUrl = buildProductWhatsAppUrl(product);
+            const isSaved = state.selection.some((entry) => entry.id === product.id);
+
+            card.innerHTML = `
+              <div>
+                <button
+                  type="button"
+                  data-open-product="${product.id}"
+                  class="w-full text-left block cursor-pointer rounded-xl overflow-hidden"
+                  aria-label="Ver ficha de ${product.name}"
+                >
+                  <div class="frame-896-1200 rounded-xl">
+                    ${renderProductSVG(product, 0)}
+                  </div>
+                </button>
+
+                <div class="pt-4 px-1">
+                  <div class="flex items-center justify-between gap-2 text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
+                    <span>${product.category}</span>
+                    <span>${product.color}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-open-product="${product.id}"
+                    class="text-left block w-full cursor-pointer"
+                  >
+                    <h3 class="font-serif text-2xl font-normal text-charcoal leading-snug group-hover:underline underline-offset-4">
+                      ${product.name}
+                    </h3>
+                  </button>
+
+                  <p class="text-xs text-muted mt-1 line-clamp-1">${product.subtitle}</p>
+
+                  <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                    ${renderPriceHTML(product)}
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-4 pt-3 px-1 border-t border-hairline/70 flex items-center gap-2">
+                <a
+                  href="${waUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-full bg-charcoal text-ivory text-xs tracking-[0.04em] hover:bg-charcoal/90 transition-colors"
+                >
+                  <span>Consultar por WhatsApp</span>
+                </a>
+                <button
+                  type="button"
+                  data-toggle-selection="${product.id}"
+                  class="inline-flex items-center justify-center px-3.5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-ivory text-charcoal text-xs hover:border-charcoal transition-colors cursor-pointer"
+                  aria-label="${isSaved ? `Quitar ${product.name} de la selección` : `Guardar ${product.name} en la selección`}"
+                >
+                  ${isSaved ? 'Guardado' : '+ Selección'}
+                </button>
+              </div>
+            `;
+
+            fragment.appendChild(card);
+          });
+
+          els.productsGrid.appendChild(fragment);
+        }
+
+        // Update status & pagination controls
+        const filterSummary = [
+          state.category ? `Categoría: ${state.category}` : null,
+          state.collection ? `Colección: ${state.collection}` : null,
+          state.search.trim() ? `Búsqueda: "${state.search.trim()}"` : null
+        ].filter(Boolean);
+
+        els.catalogStatus.textContent =
+          items.length === 0
+            ? '0 piezas coinciden con los filtros seleccionados.'
+            : `Mostrando ${pageItems.length} de ${items.length} ${items.length === 1 ? 'pieza' : 'piezas'}${filterSummary.length ? ` · ${filterSummary.join(' · ')}` : ''}.`;
+
+        els.resetFiltersBtn.classList.toggle('hidden', !hasActiveFilters());
+        els.pageIndicator.textContent = `Página ${state.page} de ${totalPages}`;
+        els.prevPageBtn.disabled = state.page <= 1;
+        els.nextPageBtn.disabled = state.page >= totalPages;
+      };
+
+      // =======================================================================
+      // Product Modal, Gallery, Zoom & Related Items
+      // =======================================================================
+      const updateZoomTransform = (clientX, clientY) => {
+        if (!state.zoomActive) {
+          els.zoomInner.style.setProperty('--zoom-scale', '1');
+          els.zoomInner.style.setProperty('--zoom-x', '50%');
+          els.zoomInner.style.setProperty('--zoom-y', '50%');
+          return;
+        }
+        const rect = els.zoomStage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const xPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
+        els.zoomInner.style.setProperty('--zoom-scale', '1.85');
+        els.zoomInner.style.setProperty('--zoom-x', `${xPct.toFixed(1)}%`);
+        els.zoomInner.style.setProperty('--zoom-y', `${yPct.toFixed(1)}%`);
+      };
+
+      const setZoomState = (active, event = null) => {
+        state.zoomActive = active;
+        els.zoomStage.classList.toggle('is-zoomed', active);
+        els.toggleZoomBtn.textContent = active ? 'Restablecer vista' : 'Ampliar detalle';
+        els.zoomHint.textContent = active
+          ? 'Modo zoom activo (1.85×) · Haz clic para salir'
+          : 'Pasa el cursor o haz clic para zoom';
+
+        if (active && event) {
+          updateZoomTransform(event.clientX, event.clientY);
+        } else if (active) {
+          els.zoomInner.style.setProperty('--zoom-scale', '1.85');
+          els.zoomInner.style.setProperty('--zoom-x', '50%');
+          els.zoomInner.style.setProperty('--zoom-y', '45%');
+        } else {
+          updateZoomTransform(0, 0);
+        }
+      };
+
+      const renderModalGallery = (product) => {
+        els.zoomInner.innerHTML = renderProductSVG(product, state.activeAngleIndex);
+        els.modalThumbnails.innerHTML = '';
+
+        ANGLE_LABELS.forEach((label, idx) => {
+          const isSelected = idx === state.activeAngleIndex;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', String(isSelected));
+          btn.setAttribute('aria-label', `${label} de ${product.name}`);
+          btn.className = `w-full frame-896-1200 rounded-lg border transition-all cursor-pointer ${
+            isSelected ? 'border-charcoal ring-1 ring-charcoal' : 'border-hairline opacity-75 hover:opacity-100'
+          }`;
+          btn.innerHTML = renderProductSVG(product, idx);
+          btn.addEventListener('click', () => {
+            state.activeAngleIndex = idx;
+            setZoomState(false);
+            renderModalGallery(product);
+          });
+          els.modalThumbnails.appendChild(btn);
+        });
+      };
+
+      const renderRelatedProducts = (currentProduct) => {
+        const others = PRODUCTS.filter((p) => p.id !== currentProduct.id);
+        const prioritized = [
+          ...others.filter((p) => p.category === currentProduct.category),
+          ...others.filter((p) => p.category !== currentProduct.category)
+        ].slice(0, 3);
+
+        els.relatedProducts.innerHTML = '';
+        prioritized.forEach((rel) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.dataset.openProduct = rel.id;
+          card.className = 'text-left bg-surface rounded-xl border border-hairline p-2.5 hover:border-hairlineStrong transition-colors cursor-pointer group';
+          card.innerHTML = `
+            <div class="frame-896-1200 rounded-lg mb-2.5">
+              ${renderProductSVG(rel, 0)}
+            </div>
+            <p class="font-serif text-lg text-charcoal group-hover:underline underline-offset-4">${rel.name}</p>
+            <p class="text-xs text-muted mt-0.5 tabular-nums">${formatCLP(getEffectivePrice(rel))}</p>
+          `;
+          els.relatedProducts.appendChild(card);
+        });
+      };
+
+      const openProductModal = (productId) => {
+        const product = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
+        state.activeProductId = product.id;
+        state.activeAngleIndex = 0;
+        setZoomState(false);
+
+        els.modalCode.textContent = product.code;
+        els.modalCollection.textContent = product.collection;
+        els.modalCategory.textContent = product.category;
+        els.modalTitle.textContent = product.name;
+        els.modalSubtitle.textContent = product.subtitle;
+        els.modalDescription.textContent = product.description;
+        els.modalColor.textContent = product.color;
+        els.modalWhatsappLink.href = buildProductWhatsAppUrl(product);
+
+        if (hasValidSale(product)) {
+          const savings = product.price - product.salePrice;
+          const pct = getDiscountPercent(product);
+          els.modalPriceBlock.innerHTML = `
+            <span class="font-serif text-3xl text-charcoal tabular-nums">${formatCLP(product.salePrice)}</span>
+            <del class="text-base text-muted line-through tabular-nums">${formatCLP(product.price)}</del>
+            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-beige text-charcoal border border-hairlineStrong tabular-nums">-${pct}%</span>
+            <span class="w-full text-xs text-muted tabular-nums">Ahorro: ${formatCLP(savings)}</span>
+          `;
+        } else {
+          els.modalPriceBlock.innerHTML = `
+            <span class="font-serif text-3xl text-charcoal tabular-nums">${formatCLP(product.price)}</span>
+          `;
+        }
+
+        const isSaved = state.selection.some((entry) => entry.id === product.id);
+        els.modalAddSelectionBtn.textContent = isSaved ? 'Guardado en selección' : 'Guardar en selección';
+
+        els.accDimensions.textContent = product.dimensions;
+        els.accMaterial.textContent = product.material;
+        els.accCare.textContent = product.care;
+
+        renderModalGallery(product);
+        renderRelatedProducts(product);
+
+        els.modal.classList.remove('hidden');
+        els.modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        els.closeModalBtn.focus();
+      };
+
+      const closeProductModal = () => {
+        setZoomState(false);
+        els.modal.classList.add('hidden');
+        els.modal.classList.remove('flex');
+        if (els.selectionDrawer.classList.contains('hidden')) {
+          document.body.style.overflow = '';
+        }
+      };
+
+      // =======================================================================
+      // Selection Drawer Logic
+      // =======================================================================
+      const toggleSelectionItem = (productId) => {
+        const product = PRODUCTS.find((p) => p.id === productId);
+        if (!product) return;
+
+        const existsIndex = state.selection.findIndex((item) => item.id === product.id);
+        if (existsIndex >= 0) {
+          state.selection.splice(existsIndex, 1);
+          showToast(`"${product.name}" quitado de tu selección.`);
+        } else {
+          state.selection.push(product);
+          showToast(`"${product.name}" guardado en tu selección.`);
+        }
+
+        renderSelectionDrawer();
+        renderCatalog();
+
+        if (state.activeProductId === product.id) {
+          const isSaved = state.selection.some((entry) => entry.id === product.id);
+          els.modalAddSelectionBtn.textContent = isSaved ? 'Guardado en selección' : 'Guardar en selección';
+        }
+      };
+
+      const renderSelectionDrawer = () => {
+        els.selectionCount.textContent = String(state.selection.length);
+
+        if (state.selection.length === 0) {
+          els.selectionItemsList.innerHTML = `
+            <div class="p-6 rounded-xl bg-surface border border-hairline text-center text-sm text-muted">
+              Aún no has guardado piezas en tu selección.
+            </div>
+          `;
+          els.selectionTotal.textContent = formatCLP(0);
+          els.selectionWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hola TIMELESS TCO, me gustaría consultar por su catálogo.')}`;
+          return;
+        }
+
+        const total = state.selection.reduce((acc, item) => acc + getEffectivePrice(item), 0);
+        els.selectionTotal.textContent = formatCLP(total);
+
+        els.selectionItemsList.innerHTML = state.selection
+          .map(
+            (item) => `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface border border-hairline">
+              <div class="min-w-0">
+                <p class="font-serif text-lg text-charcoal truncate">${item.name}</p>
+                <p class="text-xs text-muted tabular-nums">${item.code} · ${item.color} · ${formatCLP(getEffectivePrice(item))}</p>
+              </div>
+              <button
+                type="button"
+                data-remove-selection="${item.id}"
+                class="text-xs underline underline-offset-4 text-muted hover:text-charcoal min-h-[44px] px-2 cursor-pointer shrink-0"
+              >
+                Quitar
+              </button>
+            </div>
+          `
+          )
+          .join('');
+
+        const lines = state.selection.map(
+          (item) => `- ${item.name} (${item.code}, ${item.color}): ${formatCLP(getEffectivePrice(item))}`
+        );
+        const message = `Hola TIMELESS TCO, me gustaría consultar por estas piezas:\n${lines.join('\n')}\nTotal estimado: ${formatCLP(total)}`;
+        els.selectionWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+      };
+
+      const openSelectionDrawer = () => {
+        renderSelectionDrawer();
+        els.selectionDrawer.classList.remove('hidden');
+        els.selectionDrawer.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      };
+
+      const closeSelectionDrawer = () => {
+        els.selectionDrawer.classList.add('hidden');
+        els.selectionDrawer.classList.remove('flex');
+        if (els.modal.classList.contains('hidden')) {
+          document.body.style.overflow = '';
+        }
+      };
+
+      // =======================================================================
+      // Event Listeners
+      // =======================================================================
+      els.categoryFilter.addEventListener('change', (e) => {
+        state.category = e.target.value;
+        state.page = 1;
+        renderCatalog();
+      });
+
+      els.searchInput.addEventListener('input', (e) => {
+        state.search = e.target.value;
+        state.page = 1;
+        renderCatalog();
+      });
+
+      els.sortSelect.addEventListener('change', (e) => {
+        state.sort = e.target.value;
+        state.page = 1;
+        renderCatalog();
+      });
+
+      els.collectionTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const selectedCollection = tab.dataset.collection || '';
+          state.collection = selectedCollection;
+          state.page = 1;
+
+          els.collectionTabs.forEach((t) => {
+            const isActive = (t.dataset.collection || '') === selectedCollection;
+            t.setAttribute('aria-selected', String(isActive));
+            t.className = isActive
+              ? 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-charcoal bg-charcoal text-ivory transition-colors cursor-pointer'
+              : 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer';
+          });
+
+          renderCatalog();
+        });
+      });
+
+      const resetAllFilters = () => {
+        state.category = '';
+        state.collection = '';
+        state.search = '';
+        state.sort = 'featured';
+        state.page = 1;
+        els.categoryFilter.value = '';
+        els.searchInput.value = '';
+        els.sortSelect.value = 'featured';
+
+        els.collectionTabs.forEach((t) => {
+          const isAll = (t.dataset.collection || '') === '';
+          t.setAttribute('aria-selected', String(isAll));
+          t.className = isAll
+            ? 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-charcoal bg-charcoal text-ivory transition-colors cursor-pointer'
+            : 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer';
+        });
+
+        renderCatalog();
+      };
+
+      els.resetFiltersBtn.addEventListener('click', resetAllFilters);
+      els.emptyResetBtn.addEventListener('click', resetAllFilters);
+
+      els.prevPageBtn.addEventListener('click', () => {
+        if (state.page > 1) {
+          state.page -= 1;
+          renderCatalog();
+          document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      els.nextPageBtn.addEventListener('click', () => {
+        state.page += 1;
+        renderCatalog();
+        document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // Delegated clicks for product modal & selection toggle
+      document.addEventListener('click', (e) => {
+        const openTrigger = e.target.closest('[data-open-product]');
+        if (openTrigger) {
+          openProductModal(openTrigger.dataset.openProduct);
+          return;
+        }
+
+        const selectionTrigger = e.target.closest('[data-toggle-selection]');
+        if (selectionTrigger) {
+          toggleSelectionItem(selectionTrigger.dataset.toggleSelection);
+          return;
+        }
+
+        const removeTrigger = e.target.closest('[data-remove-selection]');
+        if (removeTrigger) {
+          toggleSelectionItem(removeTrigger.dataset.removeSelection);
+        }
+      });
+
+      // Modal close & backdrop interactions
+      els.closeModalBtn.addEventListener('click', closeProductModal);
+      els.modal.addEventListener('click', (e) => {
+        if (e.target === els.modal) closeProductModal();
+      });
+
+      els.modalAddSelectionBtn.addEventListener('click', () => {
+        toggleSelectionItem(state.activeProductId);
+      });
+
+      // Zoom stage interactions (hover & click/touch)
+      els.zoomStage.addEventListener('click', (e) => {
+        setZoomState(!state.zoomActive, e);
+      });
+
+      els.zoomStage.addEventListener('mousemove', (e) => {
+        if (state.zoomActive) {
+          updateZoomTransform(e.clientX, e.clientY);
+        }
+      });
+
+      els.zoomStage.addEventListener('mouseleave', () => {
+        if (state.zoomActive) {
+          setZoomState(false);
+        }
+      });
+
+      els.toggleZoomBtn.addEventListener('click', () => {
+        setZoomState(!state.zoomActive);
+      });
+
+      // Accordion toggles inside modal
+      document.querySelectorAll('.accordion-trigger').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          const item = trigger.closest('.accordion-item');
+          const nextOpen = item.dataset.open !== 'true';
+          item.dataset.open = String(nextOpen);
+          trigger.setAttribute('aria-expanded', String(nextOpen));
+        });
+      });
+
+      // Selection drawer events
+      els.openSelectionBtn.addEventListener('click', openSelectionDrawer);
+      els.closeSelectionBtn.addEventListener('click', closeSelectionDrawer);
+      els.selectionDrawer.addEventListener('click', (e) => {
+        if (e.target === els.selectionDrawer) closeSelectionDrawer();
+      });
+
+      // Escape key closes active modal or drawer
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!els.modal.classList.contains('hidden')) {
+            closeProductModal();
+          } else if (!els.selectionDrawer.classList.contains('hidden')) {
+            closeSelectionDrawer();
+          }
+        }
+      });
+
+      // =======================================================================
+      // Initial Boot
+      // =======================================================================
+      if (els.currentYear) {
+        els.currentYear.textContent = String(new Date().getFullYear());
+      }
+      if (els.heroPrimary) {
+        els.heroPrimary.innerHTML = renderProductSVG(PRODUCTS[0], 0);
+      }
+      if (els.heroSecondary) {
+        els.heroSecondary.innerHTML = renderProductSVG(PRODUCTS[1], 0);
+      }
+
+      renderSelectionDrawer();
+      renderCatalog();
+    })();
+  </script>
 </body>
 </html>
