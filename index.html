@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Control de indexación (cambiar a "index, follow" al pasar a producción) -->
+  <meta name="robots" content="noindex, nofollow">
+
+  <title>TIMELESS TCO | Carteras y Accesorios de Diseño Atemporal</title>
+  <meta name="description" content="Descubre la colección de carteras y accesorios de TIMELESS TCO. Diseño atemporal, materiales seleccionados y elegancia que perdura.">
+  <link rel="canonical" href="https://timelesstco.cl/">
+
+  <!-- Metadatos sociales (Open Graph / WhatsApp) -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_CL">
+  <meta property="og:site_name" content="TIMELESS TCO">
+  <meta property="og:title" content="TIMELESS TCO | Carteras y Accesorios">
+  <meta property="og:description" content="Elegancia que perdura. Explora nuestra colección exclusiva de carteras y accesorios.">
+  <meta property="og:url" content="https://timelesstco.cl/">
+  <meta property="og:image" content="https://timelesstco.cl/assets/og-cover.webp">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Precarga de hoja de estilos principal -->
+  <link rel="preload" href="store.css" as="style">
+  <link rel="stylesheet" href="store.css">
+
+  <!-- Datos estructurados (Schema.org) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Brand",
+    "name": "TIMELESS TCO",
+    "url": "https://timelesstco.cl/",
+    "description": "Comercialización de carteras y accesorios de diseño atemporal."
+  }
+  </script>
+</head>
+<body>
+  <div class="notice" role="region" aria-label="Aviso del sitio">
+    VISTA DE DISEÑO NO COMERCIAL
+  </div>
+
+  <header class="site-header">
+    <a href="/" class="brand" aria-label="TIMELESS TCO — Inicio">
+      <span class="brand-monogram" aria-hidden="true">tt</span>
+      <span class="brand-name">TIMELESS TCO</span>
+    </a>
+
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="#catalogo">Colección</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+  </header>
+
+  <main id="contenido-principal">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero-eyebrow">COLECCIÓN TIMELESS</p>
+      <h1 id="hero-title">Elegancia que perdura.</h1>
+      <a href="#catalogo" class="btn-outline">Descubrir colección</a>
+    </section>
+
+    <section id="catalogo" class="catalog" aria-labelledby="catalog-title">
+      <div class="catalog-header">
+        <h2 id="catalog-title">Nuestra colección</h2>
+
+        <div class="catalog-filter">
+          <label for="category">Categoría</label>
+          <select id="category" name="category" disabled>
+            <option value="">Todas</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="status" class="status-message" role="status" aria-live="polite">
+        Vista de diseño del catálogo sin productos cargados.
+      </p>
+
+      <!-- Grilla de productos (los marcadores serán reemplazados dinámicamente) -->
+      <div id="products" class="products">
+        <article class="product">
+          <a href="#" class="product-link" aria-label="Ver detalle del producto">
+            <div class="photo">
+              <span class="photo-placeholder" aria-hidden="true">Fotografía del producto</span>
+            </div>
+            <div class="product-info">
+              <h3>Nombre del producto</h3>
+              <p class="product-price">Precio por definir</p>
+            </div>
+          </a>
+        </article>
+
+        <article class="product">
+          <a href="#" class="product-link" aria-label="Ver detalle del producto">
+            <div class="photo">
+              <span class="photo-placeholder" aria-hidden="true">Fotografía del producto</span>
+            </div>
+            <div class="product-info">
+              <h3>Nombre del producto</h3>
+              <p class="product-price">Precio por definir</p>
+            </div>
+          </a>
+        </article>
+
+        <article class="product">
+          <a href="#" class="product-link" aria-label="Ver detalle del producto">
+            <div class="photo">
+              <span class="photo-placeholder" aria-hidden="true">Fotografía del producto</span>
+            </div>
+            <div class="product-info">
+              <h3>Nombre del producto</h3>
+              <p class="product-price">Precio por definir</p>
+            </div>
+          </a>
+        </article>
+      </div>
+
+      <nav class="pagination" aria-label="Paginación del catálogo">
+        <button id="previous" type="button" disabled>Anterior</button>
+        <button id="next" type="button" disabled>Siguiente</button>
+      </nav>
+    </section>
+  </main>
+
+  <footer id="contacto" class="site-footer">
+    <div class="footer-brand">
+      <span>TIMELESS TCO</span>
+    </div>
+    <div id="contact" class="footer-links"></div>
+  </footer>
+</body>
+</html>
