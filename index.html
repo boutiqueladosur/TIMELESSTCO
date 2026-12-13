@@ -2,6 +2,7 @@
 <html lang="es-CL">
 <head>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TIMELESS TCO | Carteras y Accesorios de Diseño Atemporal</title>
   <meta name="description" content="Rediseño editorial para TIMELESS TCO. Carteras y accesorios de diseño atemporal, líneas arquitectónicas, materiales seleccionados y elegancia que perdura.">
@@ -23,11 +24,11 @@
       theme: {
         extend: {
           colors: {
-            ivory: '#FAF8F3',
-            charcoal: '#24211F',
-            beige: '#ECE6DB',
+            ivory: '#F8F6F2',
+            charcoal: '#201E1C',
+            beige: '#E9E3DA',
             surface: '#FFFFFF',
-            hairline: '#DFD9CE',
+            hairline: '#DED8CF',
             hairlineStrong: '#B4ADA3',
             muted: '#6E675F',
             focusRing: '#594C3E'
@@ -44,14 +45,14 @@
   <style>
     /* =========================================================================
        TIMELESS TCO — Editorial Stylesheet
-       Design tokens: Ivory #FAF8F3, Charcoal #24211F, Beige #ECE6DB, White #FFFFFF
+       Design tokens: Ivory #F8F6F2, Charcoal #201E1C, Beige #E9E3DA, White #FFFFFF
        ========================================================================= */
     :root {
-      --bg-ivory: #FAF8F3;
-      --ink-charcoal: #24211F;
-      --surface-beige: #ECE6DB;
+      --bg-ivory: #F8F6F2;
+      --ink-charcoal: #201E1C;
+      --surface-beige: #E9E3DA;
       --surface-white: #FFFFFF;
-      --border-hairline: #DFD9CE;
+      --border-hairline: #DED8CF;
       --border-strong: #B4ADA3;
       --ink-muted: #6E675F;
       --focus-accent: #594C3E;
@@ -186,13 +187,40 @@
       background: var(--border-strong);
       border-radius: 9999px;
     }
+    /* Premium editorial storefront */
+    #editorial-hero { background: linear-gradient(110deg,#f8f6f2,#e9e3da); }
+    #editorial-hero .editorial-enter { animation: none; }
+    #editorial-hero .frame-896-1200, .product-card .frame-896-1200, .product-card button, .zoom-stage { border-radius: 0; }
+    .product-card { min-width: 0; }
+    .product-card h3 { overflow-wrap: anywhere; }
+    .product-card .card-actions button { letter-spacing: .06em; }
+    .product-card .card-actions button:hover { opacity: .84; }
+    .product-card .card-actions button[aria-pressed="true"] { background: #534a43; }
+    .product-card .pt-4 > div:first-child { flex-wrap: wrap; gap: 4px; letter-spacing: .08em; }
+    #catalogo, #colecciones, #nosotros, #contacto { scroll-margin-top: 140px; }
+    #catalog-heading { font-size: clamp(2.25rem,4vw,3.5rem); line-height: 1; }
+    #top a[aria-label="TIMELESS TCO — Inicio"] > span:first-child { font-size:44px; font-weight:500; letter-spacing:-.12em; padding-right:.12em; }
+    .detail-actions #modal-add-selection-btn { order:-1; background:var(--ink-charcoal); color:var(--bg-ivory); border-radius:0; }
+    .detail-actions #modal-whatsapp-link { background:transparent; color:var(--ink-charcoal); border:1px solid var(--border-strong); border-radius:0; }
+    #category-filter,#search-input,#sort-select,.collection-tab { border-radius:0; }
+    #contacto { background:#eeeae3; }
+    @media(max-width:639px) {
+      #top > div:first-child { gap:4px; height:70px; }
+      #header-whatsapp-btn > span,#open-selection-drawer > span:not(#selection-count) { display:none; }
+      #header-whatsapp-btn,#open-selection-drawer { min-width:44px; justify-content:center; padding-inline:10px; }
+      #modal-thumbnails { width:48px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      html { scroll-behavior:auto; }
+      *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
+    }
   </style>
 </head>
 <body class="bg-ivory text-charcoal font-sans antialiased selection:bg-charcoal selection:text-ivory">
 
   <!-- Top Editorial Notice -->
   <div class="w-full bg-charcoal text-ivory text-center py-2.5 px-4 text-[11px] tracking-[0.16em] uppercase font-normal">
-    Rediseño editorial · Envíos a todo Chile · Atención directa por WhatsApp
+    TIMELESS TCO · Vista previa de diseño · Catálogo ilustrativo
   </div>
 
   <!-- 1. Clean Editorial Header -->
@@ -215,7 +243,7 @@
       <!-- Quick WhatsApp / Bag Action -->
       <div class="flex items-center gap-2 sm:gap-3">
         <a
-          id="header-whatsapp-btn"
+          id="header-whatsapp-btn" aria-label="WhatsApp (demostración)"
           href="https://wa.me/56900000000?text=Hola%20TIMELESS%20TCO%2C%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa%20sobre%20su%20colecci%C3%B3n."
           target="_blank"
           rel="noopener noreferrer"
@@ -254,8 +282,8 @@
 
   <main>
     <!-- 2. Full-Bleed Luxury Hero Section -->
-    <section class="relative bg-beige border-b border-hairline overflow-hidden" aria-labelledby="hero-heading">
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <section id="editorial-hero" class="relative bg-beige border-b border-hairline overflow-hidden" aria-labelledby="hero-heading">
+      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
         <!-- Editorial Copy -->
         <div class="lg:col-span-6 text-center lg:text-left editorial-enter">
           <p class="text-[11px] sm:text-xs tracking-[0.26em] uppercase text-muted font-normal mb-5">
@@ -265,7 +293,7 @@
             Elegancia que perdura.
           </h1>
           <p class="max-w-xl mx-auto lg:mx-0 text-[15px] sm:text-base text-muted leading-relaxed mb-8">
-            Carteras y accesorios concebidos desde la proporción serena, las siluetas puras y una estética atemporal pensada para acompañar cada etapa sin depender de modas pasajeras.
+            Carteras y accesorios de líneas puras. Una expresión de estilo que trasciende las temporadas.
           </p>
           <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
             <a
@@ -287,11 +315,11 @@
         <!-- Editorial Visual Showcase -->
         <div class="lg:col-span-6">
           <div class="grid grid-cols-12 gap-4 items-center">
-            <div class="col-span-7 bg-surface rounded-2xl p-2.5 border border-hairline shadow-sm">
+            <div class="col-span-7 bg-surface overflow-hidden">
               <div class="frame-896-1200 rounded-xl" id="hero-showcase-primary"></div>
             </div>
             <div class="col-span-5 flex flex-col gap-4">
-              <div class="bg-surface rounded-2xl p-2.5 border border-hairline shadow-sm">
+              <div class="bg-surface overflow-hidden">
                 <div class="frame-896-1200 rounded-xl" id="hero-showcase-secondary"></div>
               </div>
               <div class="bg-surface rounded-2xl p-4 sm:p-5 border border-hairline">
@@ -431,7 +459,7 @@
       </div>
 
       <!-- 3-col desktop / 2-col tablet / 1-col mobile grid -->
-      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 lg:gap-x-8 gap-y-10"></div>
+      <div id="products-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-6 lg:gap-x-8 gap-y-9"></div>
 
       <!-- Empty state fallback -->
       <div id="empty-state" class="hidden text-center py-16 px-6 bg-surface rounded-2xl border border-hairline mt-4">
@@ -556,7 +584,7 @@
     aria-modal="true"
     aria-labelledby="modal-product-title"
   >
-    <div class="relative w-full max-w-5xl max-h-[92vh] bg-ivory rounded-2xl border border-hairline shadow-2xl overflow-hidden flex flex-col">
+    <div class="relative w-full max-w-6xl max-h-[92vh] bg-ivory border border-hairline overflow-hidden flex flex-col">
       <!-- Modal Top Bar -->
       <div class="flex items-center justify-between px-5 sm:px-7 py-4 border-b border-hairline bg-surface">
         <div class="flex items-center gap-2.5 text-xs text-muted">
@@ -613,7 +641,7 @@
           <!-- Right: Details, Pricing, Accordions & Actions -->
           <div class="lg:col-span-6 flex flex-col">
             <p id="modal-product-category" class="text-[11px] tracking-[0.2em] uppercase text-muted mb-1">Carteras</p>
-            <h2 id="modal-product-title" class="font-serif text-3xl sm:text-4xl font-normal text-charcoal leading-tight">
+            <h2 id="modal-product-title" class="font-serif text-4xl sm:text-5xl font-normal text-charcoal leading-tight">
               Nombre del producto
             </h2>
             <p id="modal-product-subtitle" class="text-sm text-muted mt-1.5">
@@ -632,7 +660,7 @@
             </div>
 
             <!-- Action Buttons -->
-            <div class="mt-6 flex flex-col sm:flex-row gap-3">
+            <div class="detail-actions mt-6 flex flex-col gap-3">
               <a
                 id="modal-whatsapp-link"
                 href="#"
@@ -651,7 +679,7 @@
                 type="button"
                 class="inline-flex items-center justify-center px-5 py-3.5 min-h-[48px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[13px] tracking-[0.04em] hover:border-charcoal transition-colors cursor-pointer"
               >
-                Guardar en selección
+                Agregar a selección
               </button>
             </div>
 
@@ -1257,7 +1285,7 @@
                 data-open-product="${safeId}"
                 class="text-left block w-full cursor-pointer"
               >
-                <h3 class="font-serif text-2xl font-normal text-charcoal leading-snug group-hover:underline underline-offset-4">
+                <h3 class="font-serif text-xl sm:text-3xl font-medium text-charcoal leading-tight group-hover:underline underline-offset-4">
                   ${safeName}
                 </h3>
               </button>
@@ -1270,23 +1298,11 @@
             </div>
           </div>
 
-          <div class="mt-4 pt-3 px-1 border-t border-hairline/70 flex items-center gap-2">
-            <a
-              href="${waUrl}"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-full bg-charcoal text-ivory text-xs tracking-[0.04em] hover:bg-charcoal/90 transition-colors"
-            >
-              <span>Consultar por WhatsApp</span>
-            </a>
-            <button
-              type="button"
-              data-toggle-selection="${safeId}"
-              class="inline-flex items-center justify-center px-3.5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-ivory text-charcoal text-xs hover:border-charcoal transition-colors cursor-pointer"
-              aria-label="${isSaved ? `Quitar ${safeName} de la selección` : `Guardar ${safeName} en la selección`}"
-            >
-              ${isSaved ? 'Guardado' : '+ Selección'}
+          <div class="card-actions mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" data-toggle-selection="${safeId}" aria-pressed="${isSaved}" class="inline-flex items-center justify-center px-3 py-2.5 min-h-[44px] bg-charcoal text-ivory text-xs cursor-pointer" aria-label="${isSaved ? `Quitar ${safeName} de la selección` : `Agregar ${safeName} a la selección`}">
+              ${isSaved ? '✓ Agregado' : 'Agregar'}
             </button>
+            <button type="button" data-open-product="${safeId}" class="inline-flex items-center justify-center px-3 py-2.5 min-h-[44px] border border-hairlineStrong text-charcoal text-xs cursor-pointer">Ver detalles</button>
           </div>
         `;
       };
@@ -1326,7 +1342,7 @@
             if (!card) {
               card = document.createElement('article');
               card.dataset.productId = product.id;
-              card.className = 'product-card group bg-surface rounded-2xl border border-hairline p-3 flex flex-col justify-between transition-colors hover:border-hairlineStrong';
+              card.className = 'product-card group flex flex-col justify-between';
               card.innerHTML = html;
             } else if (card.dataset.savedState !== String(isSaved)) {
               card.innerHTML = html;
@@ -1484,7 +1500,7 @@
         }
 
         const isSaved = state.selection.some((entry) => entry.id === product.id);
-        els.modalAddSelectionBtn.textContent = isSaved ? 'Guardado en selección' : 'Guardar en selección';
+        els.modalAddSelectionBtn.textContent = isSaved ? 'Agregado a selección' : 'Agregar a selección';
 
         els.accDimensions.textContent = product.dimensions;
         els.accMaterial.textContent = product.material;
@@ -1534,7 +1550,7 @@
 
         if (state.activeProductId === product.id) {
           const isSaved = state.selection.some((entry) => entry.id === product.id);
-          els.modalAddSelectionBtn.textContent = isSaved ? 'Guardado en selección' : 'Guardar en selección';
+          els.modalAddSelectionBtn.textContent = isSaved ? 'Agregado a selección' : 'Agregar a selección';
         }
       };
 
@@ -1673,7 +1689,14 @@
         els.categoryFilter.value = '';
         els.searchInput.value = '';
         els.sortSelect.value = 'featured';
-        syncCollectionTabStyles('');
+        document.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href]");
+        if (link && link.href.startsWith("https://wa.me/56900000000")) {
+          event.preventDefault();
+          window.alert("Vista previa: el WhatsApp comercial todavía no está configurado.");
+        }
+      }, true);
+      syncCollectionTabStyles('');
         renderCatalog();
       };
 
