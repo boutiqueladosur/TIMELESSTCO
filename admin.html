@@ -74,6 +74,7 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 @media(max-width:1050px){main:has(>nav){grid-template-columns:205px minmax(0,1fr);gap:16px;padding:18px}#page{padding:18px}.row{grid-template-columns:1fr auto}.row>div:last-child{grid-column:1/-1}.ve-grid{grid-template-columns:1fr}}
 @media(max-width:700px){header{padding:14px 16px}header h1{font-size:17px}#who{max-width:160px;overflow-wrap:anywhere}main{padding:16px}main:has(>nav){display:block;padding:12px}main>nav{position:static;min-height:0;flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding:8px;margin-bottom:14px}nav:before{display:none}nav button{white-space:nowrap;flex:none;min-height:44px}#page{padding:16px}main>.box{padding:24px;margin:28px auto}.row{grid-template-columns:1fr}.row>div:last-child{grid-column:auto}h2{font-size:25px}}
 
+.row.product-list-row{grid-template-columns:minmax(0,1fr) auto}.row.product-list-row>div:last-child{grid-column:auto;display:flex;gap:8px;flex-wrap:wrap}@media(max-width:700px){.row.product-list-row{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="visual-editor.css?v=20261213-2">
 </head>
@@ -277,22 +278,13 @@ const lookups = async () => ({
 /* ===== Productos y stock ===== */
 async function productsView(page) {
   const list = await run(db.from('products').select('id,sku,name,stock,price_clp,sale_price_clp,status,updated_at').order('created_at',{ascending:false}));
-  page.innerHTML = `<div class="page-heading"><span class="eyebrow">CATÁLOGO</span><h2>Productos</h2><p>Administra precios, stock y disponibilidad de tus carteras.</p></div><button class="primary" id="new">+ Nuevo producto</button>` + (list.map(p => `<div class="row" data-id="${p.id}" data-stock="${p.stock}" data-revision="${esc(p.updated_at)}">
-    <div><b>${esc(p.name)}</b><small>${esc(p.sku)}, $${(p.sale_price_clp ?? p.price_clp).toLocaleString('es-CL')}, ${STATUS[p.status]}</small></div>
-    <div class="stock"><input type="number" min="0" step="1" value="${p.stock}" aria-label="Stock de ${esc(p.name)}"><button data-save>Guardar stock</button></div>
+  page.innerHTML = `<div class="page-heading"><span class="eyebrow">CATÁLOGO</span><h2>Productos</h2><p>Administra precios, stock y disponibilidad de tus carteras.</p></div><button class="primary" id="new">+ Nuevo producto</button>` + (list.map(p => `<div class="row product-list-row" data-id="${p.id}" data-revision="${esc(p.updated_at)}">
+    <div><b>${esc(p.name)}</b><small>${esc(p.sku)}, $${(p.sale_price_clp ?? p.price_clp).toLocaleString('es-CL')}, ${STATUS[p.status]} · Stock: ${p.stock}</small></div>
     <div><button data-edit>Editar</button>${isAdmin()?'<button data-delete>Eliminar</button>':''}</div></div>`).join('') || '<p>Aún no hay productos. Crea primero una categoría.</p>');
   $('#new').onclick = guard(() => productForm(page, null));
   $$('.row', page).forEach(row => {
     $('[data-edit]', row).onclick = guard(() => productForm(page, row.dataset.id));
     const del=$('[data-delete]',row); if(del)del.onclick=guard(async()=>{if(!confirm('¿Eliminar definitivamente este producto? Sus fotos quedarán disponibles para limpieza diferida.'))return;const r=await run(db.from('products').delete().eq('id',row.dataset.id).eq('updated_at',row.dataset.revision).select('id'));if(!r.length)throw Error('El producto cambió o no tienes permiso.');await view();say('Producto eliminado');});
-    $('[data-save]', row).onclick = guard(async () => {
-      const value = $('input', row).value, stock = Number(value);
-      if (value === '' || !Number.isInteger(stock) || stock < 0) return say('El stock debe ser un número entero de 0 o más.', true);
-      // Solo guarda si nadie cambió el stock desde que se cargó la lista.
-      const done = await run(db.from('products').update({stock}).eq('id', row.dataset.id).eq('updated_at', row.dataset.revision).select('id'));
-      say(done.length ? 'Stock actualizado' : 'El stock cambió en otra sesión. Revisa el valor actual.', !done.length);
-      await view();
-    });
   });
 }
 
