@@ -1,1818 +1,713 @@
 <!doctype html>
 <html lang="es-CL">
 <head>
-  <meta charset="utf-8">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TIMELESS TCO | Carteras y Accesorios de Diseño Atemporal</title>
-  <meta name="description" content="Rediseño editorial para TIMELESS TCO. Carteras y accesorios de diseño atemporal, líneas arquitectónicas, materiales seleccionados y elegancia que perdura.">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="es_CL">
-  <meta property="og:site_name" content="TIMELESS TCO">
-  <meta property="og:title" content="TIMELESS TCO | Elegancia que perdura.">
-  <meta property="og:description" content="Explora nuestra colección de carteras y accesorios de diseño atemporal.">
-  <meta property="og:url" content="https://timelesstco.cl/">
-  <meta property="og:image" content="https://timelesstco.cl/assets/og-timeless-tco.jpg">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIMELESS TCO | Carteras y accesorios de diseño atemporal</title>
+<meta name="description" content="TIMELESS TCO. Carteras y accesorios de diseño atemporal, líneas arquitectónicas, materiales seleccionados y elegancia que perdura.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CL">
+<meta property="og:site_name" content="TIMELESS TCO">
+<meta property="og:title" content="TIMELESS TCO | Elegancia que perdura.">
+<meta property="og:description" content="Explora nuestra colección de carteras y accesorios de diseño atemporal.">
+<meta property="og:url" content="https://timelesstco.cl/">
+<meta property="og:image" content="https://timelesstco.cl/assets/og-timeless-tco.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --porcelain:#f6f3ee;
+  --stone:#e6e0d7;
+  --ink:#191310;
+  --muted:#6b625a;
+  --bordeaux:#3d1519;
+  --brass:#b39561;
+  --line:rgba(25,19,16,.16);
+  --display:"Bodoni Moda","Bodoni 72",Didot,"Playfair Display",Georgia,serif;
+  --ui:"Jost",Futura,"Century Gothic",system-ui,sans-serif;
+  --gutter:clamp(18px,4vw,60px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--porcelain);color:var(--ink);font:300 16px/1.65 var(--ui);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:var(--display);font-weight:400;font-optical-sizing:auto;line-height:1.08}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+svg{display:block}
+:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:1440px;margin:0 auto;padding-inline:var(--gutter)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:12px;top:-80px;z-index:50;background:#fff;padding:10px 16px}
+.skip:focus{top:12px}
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+/* Botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 30px;border:1px solid var(--ink);font-weight:400;font-size:14px;letter-spacing:.06em;transition:background-color .25s,color .25s,border-color .25s}
+.btn-solid{background:var(--ink);color:var(--porcelain)}
+.btn-solid:hover{background:var(--bordeaux);border-color:var(--bordeaux)}
+.btn-line:hover{background:var(--ink);color:var(--porcelain)}
+.btn-light{background:var(--porcelain);border-color:var(--porcelain);color:var(--ink)}
+.btn-light:hover{background:transparent;color:var(--porcelain)}
+.link{display:inline-flex;align-items:center;min-height:44px;background:linear-gradient(currentColor,currentColor) left calc(100% - 9px)/100% 1px no-repeat;font-size:14px}
+.link:hover{color:var(--bordeaux)}
 
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ivory: '#F8F6F2',
-            charcoal: '#201E1C',
-            beige: '#E9E3DA',
-            surface: '#FFFFFF',
-            hairline: '#DED8CF',
-            hairlineStrong: '#B4ADA3',
-            muted: '#6E675F',
-            focusRing: '#594C3E'
-          },
-          fontFamily: {
-            serif: ['"Cormorant Garamond"', '"Palatino Linotype"', 'Palatino', 'Georgia', 'serif'],
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif']
-          }
-        }
-      }
-    };
-  </script>
+/* Encabezado */
+.notice{background:var(--ink);color:var(--stone);text-align:center;font-size:12.5px;padding:8px 16px;letter-spacing:.04em}
+header{position:sticky;top:0;z-index:30;background:rgba(246,243,238,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:82px}
+.nav{display:flex;gap:34px;font-size:14px;font-weight:400}
+.nav a{padding:10px 0;background:linear-gradient(currentColor,currentColor) left bottom 6px/0 1px no-repeat;transition:background-size .3s}
+.nav a:hover{background-size:100% 1px}
+.brand{grid-column:2;text-align:center;font-family:var(--display);font-size:clamp(17px,2.1vw,25px);letter-spacing:.3em;padding-left:.3em;white-space:nowrap}
+.tools{grid-column:3;justify-self:end;display:flex;gap:22px;font-size:14px;font-weight:400}
+.tools a,.tools button{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.tools svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3}
+#selection-count{min-width:20px;height:20px;border-radius:20px;background:var(--bordeaux);color:#fff;font-size:11px;display:grid;place-items:center}
+.nav-m{display:none}
 
-  <style>
-    /* =========================================================================
-       TIMELESS TCO — Editorial Stylesheet
-       Design tokens: Ivory #F8F6F2, Charcoal #201E1C, Beige #E9E3DA, White #FFFFFF
-       ========================================================================= */
-    :root {
-      --bg-ivory: #F8F6F2;
-      --ink-charcoal: #201E1C;
-      --surface-beige: #E9E3DA;
-      --surface-white: #FFFFFF;
-      --border-hairline: #DED8CF;
-      --border-strong: #B4ADA3;
-      --ink-muted: #6E675F;
-      --focus-accent: #594C3E;
-      --font-editorial: "Cormorant Garamond", "Palatino Linotype", Palatino, Georgia, serif;
-      --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
+/* Portada */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);min-height:min(780px,calc(100svh - 118px))}
+.hero-copy{background:var(--bordeaux);color:var(--porcelain);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(48px,6vw,104px) var(--gutter)}
+.hero h1{font-size:clamp(3rem,6.4vw,6.6rem);line-height:.98;letter-spacing:-.02em;max-width:7.5ch}
+.hero-copy p{max-width:36ch;margin:30px 0 40px;color:#e3d5cf;font-size:18px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:22px;align-items:center}
+.hero-actions .link{color:var(--porcelain)}
+.hero-stage{position:relative;overflow:hidden;background:#cfc5b6;min-height:520px}
+.hero-stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero-caption{position:absolute;right:0;bottom:0;background:var(--porcelain);padding:18px 26px;display:flex;gap:30px;align-items:center}
+.hero-caption strong{display:block;font:400 20px var(--display)}
+.hero-caption span{font-size:14px;color:var(--muted)}
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+/* Líneas */
+.section{padding-block:clamp(72px,9vw,140px)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:32px;flex-wrap:wrap;margin-bottom:44px}
+.head h2{font-size:clamp(2.3rem,4.6vw,4.2rem);letter-spacing:-.015em}
+.head p{max-width:40ch;color:var(--muted)}
+.lines{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.line-tile{position:relative;text-align:left;aspect-ratio:4/5;overflow:hidden;background:var(--stone)}
+.line-tile .art{position:absolute;inset:0;transition:transform 1s cubic-bezier(.2,.7,.2,1)}
+.line-tile:hover .art{transform:scale(1.045)}
+.line-tile .label{position:absolute;left:0;right:0;bottom:0;padding:70px 26px 24px;color:#fff;background:linear-gradient(transparent,rgba(20,12,9,.78))}
+.line-tile strong{display:block;font:400 clamp(24px,2.6vw,36px) var(--display)}
+.line-tile span span{font-size:14px;opacity:.88}
 
-    html {
-      scroll-behavior: smooth;
-      -webkit-text-size-adjust: 100%;
-    }
+/* Catálogo */
+#catalogo{border-top:1px solid var(--line)}
+.toolbar{display:flex;flex-wrap:wrap;gap:16px 36px;align-items:center;justify-content:space-between;border-block:1px solid var(--line);padding-block:8px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 28px}
+.tabs button{min-height:48px;font-size:14px;color:var(--muted);border-bottom:1px solid transparent}
+.tabs button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+.fields{display:flex;flex-wrap:wrap;gap:10px 22px}
+.fields input,.fields select{height:44px;border:0;border-bottom:1px solid var(--line);background:transparent;border-radius:0;font-size:14px;min-width:0}
+.fields input{width:210px}
+.status{display:flex;justify-content:space-between;align-items:center;min-height:68px;font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:64px 18px}
+.card{display:flex;flex-direction:column;min-width:0}
+.shot{position:relative;display:block;width:100%;aspect-ratio:896/1200;overflow:hidden;background:var(--stone)}
+.shot>span{position:absolute;inset:0;transition:opacity .5s}
+.shot .alt{opacity:0}
+.shot:hover .alt,.shot:focus-visible .alt{opacity:1}
+.art svg,.shot svg,.art img,.shot img{width:100%;height:100%;object-fit:cover}
+.media{position:relative}
+.save{position:absolute;right:12px;top:12px;width:44px;height:44px;background:var(--porcelain);display:grid;place-items:center}
+.save svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4}
+.save[aria-pressed="true"]{background:var(--bordeaux);color:#fff}
+.info{padding-top:18px}
+.info .price{margin-top:8px}
+.info h3{font-size:clamp(17px,1.8vw,23px);overflow-wrap:anywhere}
+.info h3 button{text-align:left}
+.info p{font-size:14px;color:var(--muted)}
+.price{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;font-variant-numeric:tabular-nums;font-weight:400}
+.price del{color:var(--muted);font-weight:300;font-size:.88em}
+.price em{font-style:normal;color:#8b2c31;font-size:.85em}
+.empty{text-align:center;padding:90px 20px;background:var(--stone)}
+.empty h3{font-size:30px;margin-bottom:10px}
+.empty p{margin-bottom:28px;color:var(--muted)}
+.pager{display:flex;justify-content:center;align-items:center;gap:28px;margin-top:72px;font-size:14px}
+.pager button{min-height:48px;padding:0 26px;border:1px solid var(--line)}
+.pager button:hover:not(:disabled){border-color:var(--ink)}
+.pager button:disabled{opacity:.35;cursor:default}
 
-    body {
-      margin: 0;
-      background-color: var(--bg-ivory);
-      color: var(--ink-charcoal);
-      font-family: var(--font-ui);
-      line-height: 1.55;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
+/* Nosotros */
+#nosotros{background:var(--ink);color:var(--porcelain)}
+.ethos{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,8vw,140px)}
+.ethos h2{font-size:clamp(2.6rem,5vw,4.8rem);max-width:10ch}
+.ethos dl{margin:0}
+.ethos dl div{padding:28px 0;border-top:1px solid rgba(246,243,238,.2)}
+.ethos dt{font:400 27px var(--display);color:#d9c196;margin-bottom:6px}
+.ethos dd{margin:0;color:#cfc6bc;max-width:46ch}
 
-    /* Enforced 896:1200 vertical aspect ratio frame for catalog & gallery */
-    .frame-896-1200 {
-      aspect-ratio: 896 / 1200;
-      width: 100%;
-      position: relative;
-      overflow: hidden;
-      background-color: var(--surface-beige);
-    }
+/* Pie */
+footer{padding:80px 0 34px}
+.foot{display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:40px}
+.foot h3{font-size:22px;margin-bottom:14px}
+.foot p{color:var(--muted);max-width:38ch}
+.foot ul{list-style:none;margin:0;padding:0}
+.foot .btn{margin-top:20px}
+.wordmark{margin-top:64px;width:100%;fill:var(--ink)}
+.wordmark text{font-family:var(--display)}
+.legal{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);padding-top:22px;margin-top:24px;font-size:13px;color:var(--muted)}
 
-    .frame-896-1200 svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+/* Diálogos */
+dialog{border:0;padding:0;background:var(--porcelain);color:var(--ink)}
+dialog::backdrop{background:rgba(20,12,9,.66);backdrop-filter:blur(3px)}
+#product-modal{width:min(1240px,calc(100% - 28px));max-height:94dvh;overflow:auto}
+.close{width:48px;height:48px;display:grid;place-items:center;background:var(--porcelain)}
+.close svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.3;fill:none}
+#close-modal-btn{position:sticky;top:12px;float:right;margin:12px 12px -60px 0;z-index:3}
+.pdp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.gallery{background:var(--stone);align-self:start}
+.zoom{display:block;width:100%;aspect-ratio:896/1200;overflow:hidden;cursor:zoom-in}
+.zoom.on{cursor:zoom-out;touch-action:none}
+.zoom>span{display:block;width:100%;height:100%;transition:transform .3s}
+.zoom.on>span{transform:scale(1.9)}
+.zoom svg,.zoom img{width:100%;height:100%;object-fit:cover}
+.thumbs{display:flex;gap:10px;padding:10px;align-items:center}
+.thumbs button{width:62px;aspect-ratio:896/1200;border:1px solid transparent;opacity:.6}
+.thumbs button[aria-pressed="true"]{border-color:var(--ink);opacity:1}
+.thumbs svg,.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs #zoom-btn{width:auto;aspect-ratio:auto;opacity:1;margin-left:auto;border:0}
+.detail{padding:clamp(28px,4.5vw,64px)}
+.detail h2{font-size:clamp(2.1rem,3.8vw,3.4rem);margin-bottom:8px}
+.muted{color:var(--muted)}
+.detail .price{font-size:22px;margin:24px 0;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.detail .price small{width:100%;font-size:13px;color:var(--muted)}
+.color-row{display:flex;align-items:center;gap:12px;margin-top:24px;font-size:14px}
+.swatch{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.actions{display:grid;gap:10px;margin:28px 0 36px}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:56px;cursor:pointer;font-weight:400}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;font-weight:300}
+details[open] summary::after{content:"−"}
+details p{padding-bottom:20px;color:var(--muted);font-size:15px}
+.related{padding:48px clamp(20px,4vw,48px);border-top:1px solid var(--line)}
+.related h3{font-size:28px;margin-bottom:24px}
+.related-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.related button{text-align:left}
+.related strong{display:block;font:400 18px var(--display);margin-top:10px;line-height:1.3}
 
-    .product-card:hover .frame-896-1200 svg {
-      transform: scale(1.035);
-    }
+#selection-drawer{margin:0 0 0 auto;width:min(460px,100%);height:100dvh;max-height:100dvh}
+#selection-drawer[open]{display:flex;flex-direction:column}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:18px 18px 18px 30px;border-bottom:1px solid var(--line)}
+.drawer-head h2{font-size:28px}
+.drawer-body{flex:1;overflow:auto;padding:12px 30px}
+.item{display:grid;grid-template-columns:72px 1fr;gap:18px;padding:18px 0;border-bottom:1px solid var(--line)}
+.item .art{aspect-ratio:896/1200}
+.item strong{display:block;font:400 18px var(--display)}
+.item p{font-size:13px;color:var(--muted)}
+.drawer-foot{padding:24px 30px 30px;border-top:1px solid var(--line);display:grid;gap:16px}
+.total{display:flex;justify-content:space-between;font-size:18px}
 
-    /* Interactive zoom lens in product detail modal */
-    .zoom-stage {
-      aspect-ratio: 896 / 1200;
-      width: 100%;
-      position: relative;
-      overflow: hidden;
-      background-color: var(--surface-beige);
-      cursor: zoom-in;
-      user-select: none;
-    }
+#toast{position:fixed;inset:auto auto 24px 50%;transform:translateX(-50%);margin:0;border:0;padding:13px 24px;background:var(--ink);color:var(--porcelain);font-size:14px;width:max-content;max-width:calc(100% - 32px)}
 
-    .zoom-stage.is-zoomed {
-      cursor: zoom-out;
-    }
-
-    .zoom-inner {
-      width: 100%;
-      height: 100%;
-      transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
-      transform: scale(var(--zoom-scale, 1));
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .zoom-inner svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    /* Subtle editorial reveal */
-    @keyframes fadeUpSubtle {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .editorial-enter {
-      animation: fadeUpSubtle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    /* Accessible focus outlines across interactive controls */
-    a:focus-visible,
-    button:focus-visible,
-    select:focus-visible,
-    input:focus-visible {
-      outline: 2px solid var(--focus-accent);
-      outline-offset: 3px;
-    }
-
-    /* Accordion smooth transition */
-    .accordion-panel {
-      display: grid;
-      grid-template-rows: 0fr;
-      transition: grid-template-rows 0.28s ease;
-    }
-
-    .accordion-item[data-open="true"] .accordion-panel {
-      grid-template-rows: 1fr;
-    }
-
-    .accordion-content {
-      overflow: hidden;
-    }
-
-    .accordion-chevron {
-      transition: transform 0.24s ease;
-    }
-
-    .accordion-item[data-open="true"] .accordion-chevron {
-      transform: rotate(45deg);
-    }
-
-    /* Custom scrollbar for modal on desktop */
-    .modal-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .modal-scroll::-webkit-scrollbar-track {
-      background: var(--bg-ivory);
-    }
-    .modal-scroll::-webkit-scrollbar-thumb {
-      background: var(--border-strong);
-      border-radius: 9999px;
-    }
-    /* Premium editorial storefront */
-    #editorial-hero { background: linear-gradient(110deg,#f8f6f2,#e9e3da); }
-    #editorial-hero .editorial-enter { animation: none; }
-    #editorial-hero .frame-896-1200, .product-card .frame-896-1200, .product-card button, .zoom-stage { border-radius: 0; }
-    .product-card { min-width: 0; }
-    .product-card h3 { overflow-wrap: anywhere; }
-    .product-card .card-actions button { letter-spacing: .06em; }
-    .product-card .card-actions button:hover { opacity: .84; }
-    .product-card .card-actions button[aria-pressed="true"] { background: #534a43; }
-    .product-card .pt-4 > div:first-child { flex-wrap: wrap; gap: 4px; letter-spacing: .08em; }
-    #catalogo, #colecciones, #nosotros, #contacto { scroll-margin-top: 140px; }
-    #catalog-heading { font-size: clamp(2.25rem,4vw,3.5rem); line-height: 1; }
-    #top a[aria-label="TIMELESS TCO — Inicio"] > span:first-child { font-size:44px; font-weight:500; letter-spacing:-.12em; padding-right:.12em; }
-    .detail-actions #modal-add-selection-btn { order:-1; background:var(--ink-charcoal); color:var(--bg-ivory); border-radius:0; }
-    .detail-actions #modal-whatsapp-link { background:transparent; color:var(--ink-charcoal); border:1px solid var(--border-strong); border-radius:0; }
-    #category-filter,#search-input,#sort-select,.collection-tab { border-radius:0; }
-    #contacto { background:#eeeae3; }
-    @media(max-width:639px) {
-      #top > div:first-child { gap:4px; height:70px; }
-      #header-whatsapp-btn > span,#open-selection-drawer > span:not(#selection-count) { display:none; }
-      #header-whatsapp-btn,#open-selection-drawer { min-width:44px; justify-content:center; padding-inline:10px; }
-      #modal-thumbnails { width:48px; }
-    }
-    @media(prefers-reduced-motion:reduce) {
-      html { scroll-behavior:auto; }
-      *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; }
-    }
-  </style>
+@media(max-width:1000px){
+  .nav{display:none}
+  .nav-m{display:flex;justify-content:space-around;border-top:1px solid var(--line);font-size:14px}
+  .nav-m a{padding:11px 4px}
+  .hero{grid-template-columns:1fr;min-height:0}
+  .hero-stage{min-height:0;aspect-ratio:4/5;max-height:760px;width:100%}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 12px}
+  .ethos,.pdp{grid-template-columns:1fr}
+  .foot{grid-template-columns:1fr 1fr}
+  section[id],footer[id]{scroll-margin-top:140px}
+}
+@media(max-width:640px){
+  .bar{display:flex;justify-content:space-between;min-height:68px;gap:8px}
+  .brand{letter-spacing:.2em;padding:0}
+  .tools{gap:6px}
+  .tools .txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .tools a,.tools button{min-width:40px;justify-content:center}
+  .lines{grid-template-columns:1fr}
+  .foot{grid-template-columns:1fr}
+  .fields{width:100%}
+  .fields input{width:100%}
+  .fields select{flex:1}
+  .hero-caption{left:0;justify-content:space-between;gap:12px;padding:14px var(--gutter)}
+  .related-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+</style>
 </head>
-<body class="bg-ivory text-charcoal font-sans antialiased selection:bg-charcoal selection:text-ivory">
+<body id="top">
+<a class="skip" href="#catalogo">Saltar al catálogo</a>
+<div class="notice">Vista previa de diseño con catálogo ilustrativo</div>
 
-  <!-- Top Editorial Notice -->
-  <div class="w-full bg-charcoal text-ivory text-center py-2.5 px-4 text-[11px] tracking-[0.16em] uppercase font-normal">
-    TIMELESS TCO · Vista previa de diseño · Catálogo ilustrativo
-  </div>
-
-  <!-- 1. Clean Editorial Header -->
-  <header id="top" class="sticky top-0 z-30 bg-ivory/95 backdrop-blur-sm border-b border-hairline">
-    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 h-20 flex items-center justify-between gap-4">
-      <!-- Brand Mark: tt TIMELESS TCO -->
-      <a href="#top" class="group inline-flex flex-col items-center justify-center text-charcoal no-underline py-1 px-2 rounded-sm min-h-[44px]" aria-label="TIMELESS TCO — Inicio">
-        <span class="font-serif text-[34px] sm:text-[38px] leading-[0.82] font-normal tracking-tight transition-transform duration-300 group-hover:scale-[1.03]">tt</span>
-        <span class="font-sans text-[10px] tracking-[0.24em] uppercase mt-1.5 text-charcoal/90">TIMELESS TCO</span>
+<header>
+  <div class="wrap bar">
+    <nav class="nav" aria-label="Principal"><a href="#catalogo">Colección</a><a href="#colecciones">Colecciones</a><a href="#nosotros">Nosotros</a><a href="#contacto">Contacto</a></nav>
+    <a class="brand" href="#top" aria-label="TIMELESS TCO, inicio">TIMELESS TCO</a>
+    <div class="tools">
+      <a data-wa="Hola TIMELESS TCO, me gustaría recibir asesoría sobre su colección." href="#" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.500z"/></svg><span class="txt">WhatsApp</span>
       </a>
-
-      <!-- Primary Navigation -->
-      <nav class="hidden md:flex items-center gap-8 text-[13px] tracking-[0.04em]" aria-label="Navegación principal">
-        <a href="#catalogo" class="py-2 text-charcoal/85 hover:text-charcoal transition-colors">Colección</a>
-        <a href="#colecciones" class="py-2 text-charcoal/85 hover:text-charcoal transition-colors">Colecciones</a>
-        <a href="#nosotros" class="py-2 text-charcoal/85 hover:text-charcoal transition-colors">Nosotros</a>
-        <a href="#contacto" class="py-2 text-charcoal/85 hover:text-charcoal transition-colors">Contacto</a>
-      </nav>
-
-      <!-- Quick WhatsApp / Bag Action -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <a
-          id="header-whatsapp-btn" aria-label="WhatsApp (demostración)"
-          href="https://wa.me/56900000000?text=Hola%20TIMELESS%20TCO%2C%20me%20gustar%C3%ADa%20recibir%20asesor%C3%ADa%20sobre%20su%20colecci%C3%B3n."
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 min-h-[44px] rounded-full border border-charcoal bg-charcoal text-ivory text-[12px] tracking-[0.06em] uppercase hover:bg-transparent hover:text-charcoal transition-colors"
-        >
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-          </svg>
-          <span>WhatsApp</span>
-        </a>
-
-        <button
-          id="open-selection-drawer"
-          type="button"
-          class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[12px] tracking-[0.04em] hover:border-charcoal transition-colors cursor-pointer"
-          aria-label="Abrir selección de piezas"
-        >
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-            <path d="M6 7h12l-1 13H7L6 7z"/>
-            <path d="M9 7V5a3 3 0 0 1 6 0v2"/>
-          </svg>
-          <span>Selección</span>
-          <span id="selection-count" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-beige text-charcoal text-[11px] font-medium">0</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Compact Mobile Secondary Nav -->
-    <div class="flex md:hidden items-center justify-around border-t border-hairline/70 bg-ivory px-2 py-1 text-[12px]">
-      <a href="#catalogo" class="py-2 px-2 text-charcoal/85 hover:text-charcoal">Colección</a>
-      <a href="#colecciones" class="py-2 px-2 text-charcoal/85 hover:text-charcoal">Colecciones</a>
-      <a href="#nosotros" class="py-2 px-2 text-charcoal/85 hover:text-charcoal">Nosotros</a>
-      <a href="#contacto" class="py-2 px-2 text-charcoal/85 hover:text-charcoal">Contacto</a>
-    </div>
-  </header>
-
-  <main>
-    <!-- 2. Full-Bleed Luxury Hero Section -->
-    <section id="editorial-hero" class="relative bg-beige border-b border-hairline overflow-hidden" aria-labelledby="hero-heading">
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
-        <!-- Editorial Copy -->
-        <div class="lg:col-span-6 text-center lg:text-left editorial-enter">
-          <p class="text-[11px] sm:text-xs tracking-[0.26em] uppercase text-muted font-normal mb-5">
-            COLECCIÓN TIMELESS
-          </p>
-          <h1 id="hero-heading" class="font-serif text-[44px] sm:text-[62px] lg:text-[74px] leading-[1.02] font-normal tracking-[-0.015em] text-charcoal mb-6">
-            Elegancia que perdura.
-          </h1>
-          <p class="max-w-xl mx-auto lg:mx-0 text-[15px] sm:text-base text-muted leading-relaxed mb-8">
-            Carteras y accesorios de líneas puras. Una expresión de estilo que trasciende las temporadas.
-          </p>
-          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
-            <a
-              href="#catalogo"
-              class="inline-flex items-center justify-center px-7 py-3.5 min-h-[44px] rounded-full bg-charcoal text-ivory text-[13px] tracking-[0.08em] uppercase border border-charcoal hover:bg-transparent hover:text-charcoal transition-colors"
-            >
-              Descubrir colección
-            </a>
-            <button
-              type="button"
-              data-open-product="ttc-01"
-              class="inline-flex items-center justify-center px-6 py-3.5 min-h-[44px] rounded-full bg-surface text-charcoal text-[13px] tracking-[0.06em] border border-hairlineStrong hover:border-charcoal transition-colors cursor-pointer"
-            >
-              Explorar pieza insignia
-            </button>
-          </div>
-        </div>
-
-        <!-- Editorial Visual Showcase -->
-        <div class="lg:col-span-6">
-          <div class="grid grid-cols-12 gap-4 items-center">
-            <div class="col-span-7 bg-surface overflow-hidden">
-              <div class="frame-896-1200 rounded-xl" id="hero-showcase-primary"></div>
-            </div>
-            <div class="col-span-5 flex flex-col gap-4">
-              <div class="bg-surface overflow-hidden">
-                <div class="frame-896-1200 rounded-xl" id="hero-showcase-secondary"></div>
-              </div>
-              <div class="bg-surface rounded-2xl p-4 sm:p-5 border border-hairline">
-                <p class="text-[10px] tracking-[0.2em] uppercase text-muted mb-1">CURADURÍA 2026</p>
-                <p class="font-serif text-xl sm:text-2xl leading-snug text-charcoal">
-                  Siluetas limpias y tonos neutros en diálogo.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Editorial Collection Strip -->
-    <section id="colecciones" class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 pt-14 sm:pt-16 pb-4" aria-label="Colecciones destacadas">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-hairline">
-        <div>
-          <p class="text-[11px] tracking-[0.22em] uppercase text-muted mb-1.5">CURADURÍA DE ESTILO</p>
-          <h2 class="font-serif text-3xl sm:text-4xl font-normal text-charcoal">Colecciones</h2>
-        </div>
-        <p class="text-sm text-muted max-w-md">
-          Selecciona una línea editorial para filtrar el catálogo o explora todas las piezas disponibles.
-        </p>
-      </div>
-
-      <div id="collection-tabs" class="mt-6 flex flex-wrap gap-2.5" role="tablist" aria-label="Filtrar por colección">
-        <button
-          type="button"
-          role="tab"
-          aria-selected="true"
-          aria-controls="catalogo"
-          data-collection=""
-          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border transition-colors cursor-pointer"
-        >
-          Todas las colecciones
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected="false"
-          aria-controls="catalogo"
-          data-collection="Esencial"
-          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border transition-colors cursor-pointer"
-        >
-          Línea Esencial
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected="false"
-          aria-controls="catalogo"
-          data-collection="Atelier"
-          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border transition-colors cursor-pointer"
-        >
-          Edición Atelier
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected="false"
-          aria-controls="catalogo"
-          data-collection="Nocturne"
-          class="collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border transition-colors cursor-pointer"
-        >
-          Serie Nocturne
-        </button>
-      </div>
-    </section>
-
-    <!-- 3. Interactive Catalog -->
-    <section id="catalogo" class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14" aria-labelledby="catalog-heading">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-hairline">
-        <div>
-          <h2 id="catalog-heading" class="font-serif text-3xl sm:text-4xl font-normal text-charcoal">
-            Nuestra colección
-          </h2>
-        </div>
-
-        <!-- Controls: Category filter, Search & Sort -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto">
-          <div class="flex flex-col">
-            <label for="category-filter" class="text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
-              Categoría
-            </label>
-            <select
-              id="category-filter"
-              class="min-h-[44px] px-3.5 py-2 rounded-lg border border-hairlineStrong bg-surface text-charcoal text-[13px] cursor-pointer"
-            >
-              <option value="">Todas</option>
-              <option value="Carteras">Carteras</option>
-              <option value="Accesorios">Accesorios</option>
-            </select>
-          </div>
-
-          <div class="flex flex-col">
-            <label for="search-input" class="text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
-              Buscar pieza
-            </label>
-            <input
-              id="search-input"
-              type="search"
-              placeholder="Ej. Tote, Marfil, Tarjetero..."
-              class="min-h-[44px] px-3.5 py-2 rounded-lg border border-hairlineStrong bg-surface text-charcoal placeholder:text-muted/70 text-[13px]"
-            >
-          </div>
-
-          <div class="flex flex-col">
-            <label for="sort-select" class="text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
-              Ordenar por
-            </label>
-            <select
-              id="sort-select"
-              class="min-h-[44px] px-3.5 py-2 rounded-lg border border-hairlineStrong bg-surface text-charcoal text-[13px] cursor-pointer"
-            >
-              <option value="featured">Destacados</option>
-              <option value="price-asc">Precio: menor a mayor</option>
-              <option value="price-desc">Precio: mayor a menor</option>
-              <option value="discount">Mayor descuento</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- Status & Reset row -->
-      <div class="mt-5 mb-7 flex flex-wrap items-center justify-between gap-3">
-        <p id="catalog-status" class="text-[13px] text-muted" role="status" aria-live="polite">
-          Cargando catálogo...
-        </p>
-        <button
-          id="reset-filters-btn"
-          type="button"
-          class="hidden text-[12px] tracking-[0.06em] uppercase underline underline-offset-4 text-charcoal hover:text-muted min-h-[44px] px-2 cursor-pointer"
-        >
-          Limpiar filtros
-        </button>
-      </div>
-
-      <!-- 3-col desktop / 2-col tablet / 1-col mobile grid -->
-      <div id="products-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-x-3 sm:gap-x-6 lg:gap-x-8 gap-y-9"></div>
-
-      <!-- Empty state fallback -->
-      <div id="empty-state" class="hidden text-center py-16 px-6 bg-surface rounded-2xl border border-hairline mt-4">
-        <p class="font-serif text-2xl text-charcoal mb-2">No encontramos piezas con ese criterio</p>
-        <p class="text-sm text-muted mb-6">Prueba ajustando la categoría, la colección o el término de búsqueda.</p>
-        <button
-          id="empty-reset-btn"
-          type="button"
-          class="px-6 py-3 min-h-[44px] rounded-full bg-charcoal text-ivory text-[12px] tracking-[0.08em] uppercase cursor-pointer"
-        >
-          Ver toda la colección
-        </button>
-      </div>
-
-      <!-- Pagination -->
-      <nav id="pagination-nav" class="mt-12 pt-6 border-t border-hairline flex items-center justify-center gap-3" aria-label="Paginación del catálogo">
-        <button
-          id="prev-page-btn"
-          type="button"
-          class="px-5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[13px] hover:border-charcoal disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-        >
-          Anterior
-        </button>
-        <span id="page-indicator" class="px-3 text-[13px] text-muted tabular-nums">
-          Página 1 de 1
-        </span>
-        <button
-          id="next-page-btn"
-          type="button"
-          class="px-5 py-2.5 min-h-[44px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[13px] hover:border-charcoal disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
-        >
-          Siguiente
-        </button>
-      </nav>
-    </section>
-
-    <!-- Editorial Brand Ethos Band -->
-    <section id="nosotros" class="bg-beige border-y border-hairline py-16 sm:py-20" aria-labelledby="ethos-heading">
-      <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        <div class="lg:col-span-5">
-          <p class="text-[11px] tracking-[0.24em] uppercase text-muted mb-3">FILOSOFÍA TIMELESS TCO</p>
-          <h2 id="ethos-heading" class="font-serif text-3xl sm:text-5xl font-normal leading-[1.08] text-charcoal">
-            Menos ruido visual, más permanencia.
-          </h2>
-        </div>
-        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <div class="bg-surface rounded-2xl p-6 border border-hairline">
-            <p class="font-serif text-2xl text-charcoal mb-2">01. Proporción</p>
-            <p class="text-sm text-muted leading-relaxed">
-              Estructuras equilibradas y proporciones verticales pensadas para destacar el perfil de cada pieza.
-            </p>
-          </div>
-          <div class="bg-surface rounded-2xl p-6 border border-hairline">
-            <p class="font-serif text-2xl text-charcoal mb-2">02. Neutralidad</p>
-            <p class="text-sm text-muted leading-relaxed">
-              Tonos marfil, negro carbón y beige cálido que combinan con naturalidad en el vestuario cotidiano.
-            </p>
-          </div>
-          <div class="bg-surface rounded-2xl p-6 border border-hairline">
-            <p class="font-serif text-2xl text-charcoal mb-2">03. Cercanía</p>
-            <p class="text-sm text-muted leading-relaxed">
-              Consulta directa por WhatsApp con información clara de medidas, materiales y cuidado de cada modelo.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- 5. Clean Editorial Footer -->
-  <footer id="contacto" class="bg-ivory pt-14 pb-10">
-    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-12 border-b border-hairline">
-        <div class="md:col-span-5">
-          <a href="#top" class="inline-flex flex-col items-start text-charcoal no-underline mb-4">
-            <span class="font-serif text-[36px] leading-[0.82]">tt</span>
-            <span class="text-[10px] tracking-[0.24em] uppercase mt-1.5">TIMELESS TCO</span>
-          </a>
-          <p class="text-sm text-muted max-w-sm leading-relaxed">
-            Carteras y accesorios de diseño atemporal. Una propuesta serena, limpia y enfocada en el valor duradero de cada detalle.
-          </p>
-        </div>
-
-        <div class="md:col-span-3">
-          <h3 class="text-[11px] tracking-[0.2em] uppercase text-muted mb-3">Navegación</h3>
-          <ul class="space-y-1 text-sm">
-            <li><a href="#catalogo" class="inline-flex items-center min-h-[44px] text-charcoal/85 hover:text-charcoal">Colección</a></li>
-            <li><a href="#colecciones" class="inline-flex items-center min-h-[44px] text-charcoal/85 hover:text-charcoal">Colecciones</a></li>
-            <li><a href="#nosotros" class="inline-flex items-center min-h-[44px] text-charcoal/85 hover:text-charcoal">Nosotros</a></li>
-          </ul>
-        </div>
-
-        <div class="md:col-span-4">
-          <h3 class="text-[11px] tracking-[0.2em] uppercase text-muted mb-3">Contacto directo</h3>
-          <p class="text-sm text-muted mb-4">
-            ¿Dudas sobre un modelo, tono o medidas? Escríbenos directamente por WhatsApp.
-          </p>
-          <a
-            id="footer-whatsapp-btn"
-            href="https://wa.me/56900000000?text=Hola%20TIMELESS%20TCO%2C%20quisiera%20consultar%20por%20una%20pieza."
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center justify-center px-5 py-3 min-h-[44px] rounded-full border border-charcoal text-charcoal text-[12px] tracking-[0.08em] uppercase hover:bg-charcoal hover:text-ivory transition-colors"
-          >
-            Consultar por WhatsApp
-          </a>
-        </div>
-      </div>
-
-      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
-        <span>© <span id="current-year">2026</span> TIMELESS TCO · timelesstco.cl</span>
-        <span>Diseño editorial · Precios expresados en CLP</span>
-      </div>
-    </div>
-  </footer>
-
-  <!-- 4. Interactive Product Detail Modal -->
-  <div
-    id="product-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-charcoal/65 backdrop-blur-[2px]"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="modal-product-title"
-  >
-    <div class="relative w-full max-w-6xl max-h-[92vh] bg-ivory border border-hairline overflow-hidden flex flex-col">
-      <!-- Modal Top Bar -->
-      <div class="flex items-center justify-between px-5 sm:px-7 py-4 border-b border-hairline bg-surface">
-        <div class="flex items-center gap-2.5 text-xs text-muted">
-          <span id="modal-product-code" class="tracking-[0.14em] uppercase font-medium text-charcoal">TTC-01</span>
-          <span>·</span>
-          <span id="modal-product-collection">Línea Esencial</span>
-        </div>
-        <button
-          id="close-modal-btn"
-          type="button"
-          class="inline-flex items-center justify-center w-11 h-11 rounded-full border border-hairlineStrong text-charcoal hover:bg-charcoal hover:text-ivory transition-colors cursor-pointer"
-          aria-label="Cerrar ficha de producto"
-        >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="M18 6L6 18M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Modal Scrollable Body -->
-      <div class="modal-scroll overflow-y-auto p-5 sm:p-7 lg:p-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <!-- Left: Gallery & Zoom Inspection -->
-          <div class="lg:col-span-6 space-y-4">
-            <div class="flex items-center gap-3">
-              <!-- Thumbnails -->
-              <div id="modal-thumbnails" class="flex flex-col gap-2.5 w-16 sm:w-20 shrink-0" role="tablist" aria-label="Ángulos del producto"></div>
-
-              <!-- Zoomable Stage -->
-              <div class="flex-1">
-                <div
-                  id="zoom-stage"
-                  role="tabpanel"
-                  aria-labelledby="modal-product-title"
-                  class="zoom-stage rounded-xl border border-hairline"
-                  title="Haz clic o pasa el cursor para ampliar"
-                >
-                  <div id="zoom-inner" class="zoom-inner"></div>
-                </div>
-                <div class="mt-2.5 flex items-center justify-between text-[11px] text-muted">
-                  <span id="zoom-hint">Pasa el cursor o haz clic para zoom</span>
-                  <button
-                    id="toggle-zoom-btn"
-                    type="button"
-                    class="underline underline-offset-4 text-charcoal hover:text-muted min-h-[44px] px-2 cursor-pointer"
-                  >
-                    Ampliar detalle
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right: Details, Pricing, Accordions & Actions -->
-          <div class="lg:col-span-6 flex flex-col">
-            <p id="modal-product-category" class="text-[11px] tracking-[0.2em] uppercase text-muted mb-1">Carteras</p>
-            <h2 id="modal-product-title" class="font-serif text-4xl sm:text-5xl font-normal text-charcoal leading-tight">
-              Nombre del producto
-            </h2>
-            <p id="modal-product-subtitle" class="text-sm text-muted mt-1.5">
-              Subtítulo comercial
-            </p>
-
-            <!-- Price Block -->
-            <div id="modal-price-block" class="mt-5 pb-5 border-b border-hairline flex flex-wrap items-baseline gap-3"></div>
-
-            <p id="modal-product-description" class="mt-4 text-sm text-charcoal/90 leading-relaxed"></p>
-
-            <!-- Variant / Color indicator -->
-            <div class="mt-5 flex items-center justify-between text-sm py-2.5 px-3.5 rounded-xl bg-surface border border-hairline">
-              <span class="text-muted">Color</span>
-              <span id="modal-product-color" class="font-medium text-charcoal">Negro</span>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="detail-actions mt-6 flex flex-col gap-3">
-              <a
-                id="modal-whatsapp-link"
-                href="#"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] rounded-full bg-charcoal text-ivory text-[13px] tracking-[0.06em] uppercase hover:bg-charcoal/90 transition-colors"
-              >
-                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                </svg>
-                <span>Consultar por WhatsApp</span>
-              </a>
-
-              <button
-                id="modal-add-selection-btn"
-                type="button"
-                class="inline-flex items-center justify-center px-5 py-3.5 min-h-[48px] rounded-full border border-hairlineStrong bg-surface text-charcoal text-[13px] tracking-[0.04em] hover:border-charcoal transition-colors cursor-pointer"
-              >
-                Agregar a selección
-              </button>
-            </div>
-
-            <!-- Accordions: Dimensions, Material, Care -->
-            <div id="modal-accordions" class="mt-7 divide-y divide-hairline border-t border-b border-hairline">
-              <div class="accordion-item" data-open="true">
-                <button
-                  type="button"
-                  class="accordion-trigger w-full py-3.5 min-h-[44px] flex items-center justify-between text-left text-[13px] font-medium tracking-[0.04em] uppercase text-charcoal cursor-pointer"
-                  aria-expanded="true"
-                >
-                  <span>Dimensiones</span>
-                  <span class="accordion-chevron text-lg font-light leading-none" aria-hidden="true">+</span>
-                </button>
-                <div class="accordion-panel">
-                  <div class="accordion-content pb-4 text-sm text-muted" id="acc-dimensions"></div>
-                </div>
-              </div>
-
-              <div class="accordion-item" data-open="false">
-                <button
-                  type="button"
-                  class="accordion-trigger w-full py-3.5 min-h-[44px] flex items-center justify-between text-left text-[13px] font-medium tracking-[0.04em] uppercase text-charcoal cursor-pointer"
-                  aria-expanded="false"
-                >
-                  <span>Material y confección</span>
-                  <span class="accordion-chevron text-lg font-light leading-none" aria-hidden="true">+</span>
-                </button>
-                <div class="accordion-panel">
-                  <div class="accordion-content pb-4 text-sm text-muted" id="acc-material"></div>
-                </div>
-              </div>
-
-              <div class="accordion-item" data-open="false">
-                <button
-                  type="button"
-                  class="accordion-trigger w-full py-3.5 min-h-[44px] flex items-center justify-between text-left text-[13px] font-medium tracking-[0.04em] uppercase text-charcoal cursor-pointer"
-                  aria-expanded="false"
-                >
-                  <span>Cuidados</span>
-                  <span class="accordion-chevron text-lg font-light leading-none" aria-hidden="true">+</span>
-                </button>
-                <div class="accordion-panel">
-                  <div class="accordion-content pb-4 text-sm text-muted" id="acc-care"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Related Items -->
-        <div class="mt-10 pt-7 border-t border-hairline">
-          <h3 class="font-serif text-2xl font-normal text-charcoal mb-5">Piezas relacionadas</h3>
-          <div id="related-products" class="grid grid-cols-1 sm:grid-cols-3 gap-5"></div>
-        </div>
-      </div>
+      <button type="button" id="open-selection">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="txt">Selección</span><span id="selection-count">0</span>
+      </button>
     </div>
   </div>
+  <nav class="wrap nav-m" aria-label="Principal móvil"><a href="#catalogo">Colección</a><a href="#colecciones">Colecciones</a><a href="#nosotros">Nosotros</a><a href="#contacto">Contacto</a></nav>
+</header>
 
-  <!-- Selection / Inquiry Drawer -->
-  <div
-    id="selection-drawer"
-    class="fixed inset-0 z-50 hidden justify-end bg-charcoal/55 backdrop-blur-[1px]"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="selection-drawer-title"
-  >
-    <div class="w-full max-w-md bg-ivory h-full border-l border-hairline flex flex-col justify-between p-6 shadow-2xl">
-      <div>
-        <div class="flex items-center justify-between pb-4 border-b border-hairline">
-          <h2 id="selection-drawer-title" class="font-serif text-2xl font-normal text-charcoal">Tu selección</h2>
-          <button
-            id="close-selection-btn"
-            type="button"
-            class="inline-flex items-center justify-center w-11 h-11 rounded-full border border-hairlineStrong text-charcoal hover:bg-charcoal hover:text-ivory transition-colors cursor-pointer"
-            aria-label="Cerrar selección"
-          >
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-              <path d="M18 6L6 18M6 6l12 12"/>
-            </svg>
-          </button>
-        </div>
-
-        <p class="text-xs text-muted mt-3 mb-5">
-          Reúne las piezas de tu interés y envíalas en un solo mensaje directo por WhatsApp.
-        </p>
-
-        <div id="selection-items-list" class="space-y-3 max-h-[56vh] overflow-y-auto pr-1"></div>
-      </div>
-
-      <div class="pt-4 border-t border-hairline space-y-3">
-        <div class="flex items-center justify-between text-sm">
-          <span class="text-muted">Total estimado</span>
-          <span id="selection-total" class="font-medium text-charcoal tabular-nums">$0</span>
-        </div>
-        <a
-          id="selection-whatsapp-btn"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 min-h-[48px] rounded-full bg-charcoal text-ivory text-[13px] tracking-[0.06em] uppercase hover:bg-charcoal/90 transition-colors"
-        >
-          <span>Enviar consulta por WhatsApp</span>
-        </a>
+<main>
+  <section class="hero" aria-labelledby="hero-heading">
+    <div class="hero-copy">
+      <h1 id="hero-heading">Elegancia que perdura.</h1>
+      <p>Carteras y accesorios de líneas puras. Una expresión de estilo que trasciende las temporadas.</p>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="#catalogo">Descubrir la colección</a>
+        <button type="button" class="link" data-open="ttc-01">Explorar pieza insignia</button>
       </div>
     </div>
+    <div class="hero-stage">
+      <div id="hero-art"></div>
+      <div class="hero-caption">
+        <div><strong>Elegance Noir Tote</strong><span id="hero-price"></span></div>
+        <button type="button" class="link" data-open="ttc-01">Ver ficha</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="colecciones" class="section wrap" aria-labelledby="lines-heading">
+    <div class="head">
+      <h2 id="lines-heading">Tres líneas, un mismo trazo</h2>
+      <p>Siluetas limpias y tonos neutros en diálogo. Elige una línea para verla en el catálogo.</p>
+    </div>
+    <div class="lines" id="line-tiles"></div>
+  </section>
+
+  <section id="catalogo" class="section wrap" aria-labelledby="catalog-heading">
+    <div class="head">
+      <h2 id="catalog-heading">Nuestra colección</h2>
+      <p>Precios en pesos chilenos. Consulta medidas, material y cuidados en cada ficha.</p>
+    </div>
+    <div class="toolbar">
+      <div class="tabs" id="collection-tabs" role="group" aria-label="Filtrar por línea">
+        <button type="button" data-collection="" aria-pressed="true">Todas</button>
+        <button type="button" data-collection="Esencial" aria-pressed="false">Línea Esencial</button>
+        <button type="button" data-collection="Atelier" aria-pressed="false">Edición Atelier</button>
+        <button type="button" data-collection="Nocturne" aria-pressed="false">Serie Nocturne</button>
+      </div>
+      <div class="fields">
+        <label><span class="sr">Buscar pieza</span><input id="search" type="search" placeholder="Buscar: tote, marfil…"></label>
+        <label><span class="sr">Categoría</span><select id="category"><option value="">Toda categoría</option><option>Carteras</option><option>Accesorios</option></select></label>
+        <label><span class="sr">Ordenar por</span><select id="sort"><option value="featured">Destacados</option><option value="price-asc">Precio: menor a mayor</option><option value="price-desc">Precio: mayor a menor</option><option value="discount">Mayor descuento</option></select></label>
+      </div>
+    </div>
+    <div class="status">
+      <span id="status" role="status"></span>
+      <button type="button" class="link" id="reset" hidden>Limpiar filtros</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="empty" hidden>
+      <h3>No hay piezas con esos filtros</h3>
+      <p>Cambia la línea, la categoría o la búsqueda.</p>
+      <button type="button" class="btn btn-solid" id="empty-reset">Ver toda la colección</button>
+    </div>
+    <nav class="pager" id="pager" aria-label="Páginas del catálogo">
+      <button type="button" id="prev">Anterior</button>
+      <span id="page"></span>
+      <button type="button" id="next">Siguiente</button>
+    </nav>
+  </section>
+
+  <section id="nosotros" class="section" aria-labelledby="ethos-heading">
+    <div class="wrap ethos">
+      <h2 id="ethos-heading">Menos ruido visual, más permanencia.</h2>
+      <dl>
+        <div><dt>Proporción</dt><dd>Estructuras equilibradas y proporciones verticales pensadas para destacar el perfil de cada pieza.</dd></div>
+        <div><dt>Neutralidad</dt><dd>Tonos marfil, negro carbón y beige cálido que combinan con naturalidad en el vestuario cotidiano.</dd></div>
+        <div><dt>Cercanía</dt><dd>Consulta directa por WhatsApp con información clara de medidas, materiales y cuidado de cada modelo.</dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<footer id="contacto">
+  <div class="wrap">
+    <div class="foot">
+      <div><h3>TIMELESS TCO</h3><p>Carteras y accesorios de diseño atemporal. Una propuesta serena, limpia y enfocada en el valor duradero de cada detalle.</p></div>
+      <div><h3>Explorar</h3><ul><li><a class="link" href="#catalogo">Colección</a></li><li><a class="link" href="#colecciones">Colecciones</a></li><li><a class="link" href="#nosotros">Nosotros</a></li></ul></div>
+      <div><h3>Contacto directo</h3><p>¿Dudas sobre un modelo, tono o medida? Escríbenos.</p>
+        <a class="btn btn-line" data-wa="Hola TIMELESS TCO, quisiera consultar por una pieza." href="#" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a></div>
+    </div>
+    <svg class="wordmark" viewBox="0 0 1000 96" aria-hidden="true"><text x="0" y="86" font-size="112" textLength="1000" lengthAdjust="spacingAndGlyphs">TIMELESS TCO</text></svg>
+    <div class="legal"><span>© <span id="year">2026</span> TIMELESS TCO, timelesstco.cl</span><span>Diseño editorial. Precios expresados en CLP</span></div>
   </div>
-
-  <!-- Toast / Status Banner -->
-  <div
-    id="toast-banner"
-    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden px-5 py-3 rounded-full bg-charcoal text-ivory text-xs tracking-[0.05em] shadow-lg"
-    role="status"
-    aria-live="polite"
-  ></div>
-
-  <script>
-    (() => {
-      'use strict';
-
-      // =======================================================================
-      // Configuration & Catalog Data (CLP currency, 896:1200 vertical frames)
-      // =======================================================================
-      const WHATSAPP_NUMBER = '56900000000';
-      const ITEMS_PER_PAGE = 6;
-      const STORAGE_KEY = 'timeless_tco_selection_v1';
-
-      const ACTIVE_TAB_CLASSES = 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-charcoal bg-charcoal text-ivory transition-colors cursor-pointer';
-      const INACTIVE_TAB_CLASSES = 'collection-tab px-4 py-2.5 min-h-[44px] rounded-full text-[13px] border border-hairlineStrong bg-surface text-charcoal hover:border-charcoal transition-colors cursor-pointer';
-
-      const PRODUCTS = [
-        {
-          id: 'ttc-01',
-          code: 'TTC-01',
-          name: 'Elegance Noir Tote',
-          subtitle: 'Estructura vertical de líneas puras',
-          category: 'Carteras',
-          collection: 'Nocturne',
-          price: 49990,
-          salePrice: 34990,
-          color: 'Negro Carbón',
-          palette: { bg: '#E7E2D8', primary: '#24211F', secondary: '#FAF8F3', accent: '#6E675F' },
-          silhouette: 'tote',
-          description: 'Diseño atemporal en tono negro profundo con asas reforzadas y silueta arquitectónica pensada para acompañarte del día a la noche.',
-          dimensions: '28 cm de ancho × 36 cm de alto × 12 cm de profundidad. Caída de asa: 24 cm.',
-          material: 'Acabado liso de alta resistencia con forro interior en tono marfil y costuras reforzadas.',
-          care: 'Limpiar suavemente con un paño seco de microfibra. Evitar exposición prolongada a humedad o calor directo.'
-        },
-        {
-          id: 'ttc-02',
-          code: 'TTC-02',
-          name: 'Atelier Marfil Bag',
-          subtitle: 'Luminosidad neutra y porte sereno',
-          category: 'Carteras',
-          collection: 'Atelier',
-          price: 64990,
-          salePrice: null,
-          color: 'Marfil',
-          palette: { bg: '#ECE6DB', primary: '#FAF8F3', secondary: '#24211F', accent: '#B4ADA3' },
-          silhouette: 'top-handle',
-          description: 'Pieza de asa superior en marfil suave con solapa limpia y cierre discreto. Equilibrio visual entre presencia editorial y ligereza.',
-          dimensions: '26 cm de ancho × 21 cm de alto × 10 cm de profundidad. Correa ajustable incluida.',
-          material: 'Superficie mate en tono marfil con herrajes sobrios en acabado oscuro.',
-          care: 'Guardar en su bolsa protectora alejada de tintes oscuros que puedan transferirse por roce.'
-        },
-        {
-          id: 'ttc-03',
-          code: 'TTC-03',
-          name: 'Tarjetero Clásico Beige',
-          subtitle: 'Formato compacto de bolsillo',
-          category: 'Accesorios',
-          collection: 'Esencial',
-          price: 24990,
-          salePrice: 19990,
-          color: 'Beige Cálido',
-          palette: { bg: '#E5DEC9', primary: '#24211F', secondary: '#ECE6DB', accent: '#6E675F' },
-          silhouette: 'cardholder',
-          description: 'Tarjetero delgado con compartimentos organizados para tarjetas esenciales y documentos diarios sin añadir volumen.',
-          dimensions: '10,5 cm de ancho × 7,5 cm de alto × 0,8 cm de espesor.',
-          material: 'Piel sintética de grano fino en beige cálido con cantos perfilados.',
-          care: 'Pasar un paño seco suave y evitar sobrecargar las ranuras para conservar su perfil delgado.'
-        },
-        {
-          id: 'ttc-04',
-          code: 'TTC-04',
-          name: 'Bandolera Serene Crossbody',
-          subtitle: 'Manos libres con caída equilibrada',
-          category: 'Carteras',
-          collection: 'Esencial',
-          price: 54990,
-          salePrice: 43990,
-          color: 'Negro Carbón',
-          palette: { bg: '#EAE4D9', primary: '#24211F', secondary: '#FFFFFF', accent: '#594C3E' },
-          silhouette: 'crossbody',
-          description: 'Bandolera de proporciones armónicas diseñada para desplazamientos ágiles con acceso cómodo a tus objetos esenciales.',
-          dimensions: '23 cm de ancho × 17 cm de alto × 8 cm de profundidad. Correa regulable hasta 120 cm.',
-          material: 'Tejido y acabado estructurado en negro carbón con interior de fácil acceso.',
-          care: 'Limpiar con paño ligeramente humedecido en agua y secar a la sombra.'
-        },
-        {
-          id: 'ttc-05',
-          code: 'TTC-05',
-          name: 'Estuche Minimal Pouch',
-          subtitle: 'Versatilidad interior o de mano',
-          category: 'Accesorios',
-          collection: 'Atelier',
-          price: 29990,
-          salePrice: null,
-          color: 'Marfil y Negro',
-          palette: { bg: '#ECE6DB', primary: '#24211F', secondary: '#FAF8F3', accent: '#24211F' },
-          silhouette: 'pouch',
-          description: 'Estuche rectangular de líneas rectas ideal para organizar accesorios pequeños dentro de una cartera grande o llevar en mano.',
-          dimensions: '20 cm de ancho × 13 cm de alto × 5 cm de profundidad.',
-          material: 'Acabado marfil con contraste geométrico en negro carbón y cierre superior suave.',
-          care: 'Evitar contacto con líquidos oleosos o perfumes directos.'
-        },
-        {
-          id: 'ttc-06',
-          code: 'TTC-06',
-          name: 'Nocturne Sculpted Mini',
-          subtitle: 'Silueta escultórica para veladas',
-          category: 'Carteras',
-          collection: 'Nocturne',
-          price: 59990,
-          salePrice: 47990,
-          color: 'Negro Carbón',
-          palette: { bg: '#E4DDD0', primary: '#24211F', secondary: '#ECE6DB', accent: '#24211F' },
-          silhouette: 'sculpted',
-          description: 'Cartera compacta de curvas contenidas y carácter sobrio, pensada para cenas, eventos y ocasiones especiales.',
-          dimensions: '21 cm de ancho × 15 cm de alto × 7 cm de profundidad.',
-          material: 'Superficie lisa en negro carbón con forro interior neutro.',
-          care: 'Conservar con relleno suave de papel libre de ácido cuando no esté en uso.'
-        },
-        {
-          id: 'ttc-07',
-          code: 'TTC-07',
-          name: 'Cinturón Línea Sobria',
-          subtitle: 'Precisión en la cintura',
-          category: 'Accesorios',
-          collection: 'Esencial',
-          price: 32990,
-          salePrice: null,
-          color: 'Negro Carbón',
-          palette: { bg: '#EAE4D9', primary: '#24211F', secondary: '#FAF8F3', accent: '#6E675F' },
-          silhouette: 'belt',
-          description: 'Cinturón de ancho contenido con hebilla geométrica discreta para estructurar abrigos, blazers y vestidos.',
-          dimensions: '2,5 cm de ancho · Tallas S / M / L.',
-          material: 'Acabado mate en negro carbón con hebilla metálica pavonada.',
-          care: 'Enrollar suavemente sin doblar en ángulo agudo.'
-        },
-        {
-          id: 'ttc-08',
-          code: 'TTC-08',
-          name: 'Atelier Grand Shopper',
-          subtitle: 'Capacidad generosa sin perder compostura',
-          category: 'Carteras',
-          collection: 'Atelier',
-          price: 72990,
-          salePrice: 58390,
-          color: 'Beige Cálido',
-          palette: { bg: '#ECE6DB', primary: '#24211F', secondary: '#FFFFFF', accent: '#6E675F' },
-          silhouette: 'tote',
-          description: 'Bolso amplio de líneas limpias diseñado para jornadas extensas, portátil o cuadernos de diseño sin perder elegancia.',
-          dimensions: '36 cm de ancho × 38 cm de alto × 14 cm de profundidad.',
-          material: 'Estructura reforzada en beige cálido con base firme.',
-          care: 'No exceder el peso recomendado para mantener la verticalidad de las asas.'
-        }
-      ];
-
-      // =======================================================================
-      // Safe Storage & State Management
-      // =======================================================================
-      const loadSavedSelection = () => {
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) return [];
-          const parsedIds = JSON.parse(raw);
-          if (!Array.isArray(parsedIds)) return [];
-          const allowedIds = new Set(parsedIds);
-          return PRODUCTS.filter((p) => allowedIds.has(p.id));
-        } catch {
-          return [];
-        }
-      };
-
-      const persistSelection = (selection) => {
-        try {
-          const ids = selection.map((item) => item.id);
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-        } catch {
-          // Ignore storage quota or private-mode restrictions
-        }
-      };
-
-      const state = {
-        category: '',
-        collection: '',
-        search: '',
-        sort: 'featured',
-        page: 1,
-        activeProductId: PRODUCTS[0].id,
-        activeAngleIndex: 0,
-        zoomActive: false,
-        selection: loadSavedSelection(),
-        lastTriggerEl: null
-      };
-
-      // =======================================================================
-      // DOM References
-      // =======================================================================
-      const els = {
-        categoryFilter: document.getElementById('category-filter'),
-        searchInput: document.getElementById('search-input'),
-        sortSelect: document.getElementById('sort-select'),
-        collectionTabs: Array.from(document.querySelectorAll('.collection-tab')),
-        resetFiltersBtn: document.getElementById('reset-filters-btn'),
-        emptyResetBtn: document.getElementById('empty-reset-btn'),
-        catalogStatus: document.getElementById('catalog-status'),
-        productsGrid: document.getElementById('products-grid'),
-        emptyState: document.getElementById('empty-state'),
-        paginationNav: document.getElementById('pagination-nav'),
-        prevPageBtn: document.getElementById('prev-page-btn'),
-        nextPageBtn: document.getElementById('next-page-btn'),
-        pageIndicator: document.getElementById('page-indicator'),
-        heroPrimary: document.getElementById('hero-showcase-primary'),
-        heroSecondary: document.getElementById('hero-showcase-secondary'),
-        // Modal
-        modal: document.getElementById('product-modal'),
-        closeModalBtn: document.getElementById('close-modal-btn'),
-        modalCode: document.getElementById('modal-product-code'),
-        modalCollection: document.getElementById('modal-product-collection'),
-        modalCategory: document.getElementById('modal-product-category'),
-        modalTitle: document.getElementById('modal-product-title'),
-        modalSubtitle: document.getElementById('modal-product-subtitle'),
-        modalPriceBlock: document.getElementById('modal-price-block'),
-        modalDescription: document.getElementById('modal-product-description'),
-        modalColor: document.getElementById('modal-product-color'),
-        modalWhatsappLink: document.getElementById('modal-whatsapp-link'),
-        modalAddSelectionBtn: document.getElementById('modal-add-selection-btn'),
-        modalThumbnails: document.getElementById('modal-thumbnails'),
-        zoomStage: document.getElementById('zoom-stage'),
-        zoomInner: document.getElementById('zoom-inner'),
-        zoomHint: document.getElementById('zoom-hint'),
-        toggleZoomBtn: document.getElementById('toggle-zoom-btn'),
-        accDimensions: document.getElementById('acc-dimensions'),
-        accMaterial: document.getElementById('acc-material'),
-        accCare: document.getElementById('acc-care'),
-        relatedProducts: document.getElementById('related-products'),
-        // Selection Drawer
-        openSelectionBtn: document.getElementById('open-selection-drawer'),
-        closeSelectionBtn: document.getElementById('close-selection-btn'),
-        selectionDrawer: document.getElementById('selection-drawer'),
-        selectionCount: document.getElementById('selection-count'),
-        selectionItemsList: document.getElementById('selection-items-list'),
-        selectionTotal: document.getElementById('selection-total'),
-        selectionWhatsappBtn: document.getElementById('selection-whatsapp-btn'),
-        // Toast & Footer
-        toastBanner: document.getElementById('toast-banner'),
-        currentYear: document.getElementById('current-year')
-      };
-
-      // =======================================================================
-      // Formatting & Pricing Helpers (CLP)
-      // =======================================================================
-      const escapeHTML = (value) =>
-        String(value ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-
-      const formatCLP = (amount) =>
-        new Intl.NumberFormat('es-CL', {
-          style: 'currency',
-          currency: 'CLP',
-          maximumFractionDigits: 0
-        }).format(amount);
-
-      const hasValidSale = (product) =>
-        typeof product.salePrice === 'number' &&
-        product.salePrice > 0 &&
-        product.salePrice < product.price;
-
-      const getEffectivePrice = (product) =>
-        hasValidSale(product) ? product.salePrice : product.price;
-
-      const getDiscountPercent = (product) => {
-        if (!hasValidSale(product)) return 0;
-        return Math.round(((product.price - product.salePrice) / product.price) * 100);
-      };
-
-      const buildProductWhatsAppUrl = (product) => {
-        const finalPrice = formatCLP(getEffectivePrice(product));
-        const message = `Hola TIMELESS TCO, me gustaría consultar por la pieza "${product.name}" (${product.code} · Color: ${product.color} · ${finalPrice}).`;
-        return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-      };
-
-      const showToast = (text) => {
-        if (!els.toastBanner) return;
-        els.toastBanner.textContent = text;
-        els.toastBanner.classList.remove('hidden');
-        window.clearTimeout(showToast._timer);
-        showToast._timer = window.setTimeout(() => {
-          els.toastBanner.classList.add('hidden');
-        }, 2400);
-      };
-
-      const syncCollectionTabStyles = (selectedCollection) => {
-        els.collectionTabs.forEach((tab) => {
-          const isActive = (tab.dataset.collection || '') === selectedCollection;
-          tab.setAttribute('aria-selected', String(isActive));
-          tab.tabIndex = isActive ? 0 : -1;
-          tab.className = isActive ? ACTIVE_TAB_CLASSES : INACTIVE_TAB_CLASSES;
-        });
-      };
-
-      // =======================================================================
-      // Self-Contained 896:1200 Editorial SVG Product Illustrations
-      // Angles: 0 = Frontal, 1 = Perfil / Estructura, 2 = Detalle de acabado
-      // =======================================================================
-      const ANGLE_LABELS = ['Vista frontal', 'Perfil', 'Detalle'];
-
-      const renderProductSVG = (product, angleIndex = 0) => {
-        const { bg, primary, secondary, accent } = product.palette;
-        const safeAngle = angleIndex % 3;
-        const safeName = escapeHTML(product.name);
-        const safeCode = escapeHTML(product.code);
-        const safeColor = escapeHTML(product.color);
-        const safeSubtitle = escapeHTML(product.subtitle);
-        const safeCollection = escapeHTML(product.collection);
-
-        if (safeAngle === 1) {
-          return `
-            <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName} — ${ANGLE_LABELS[1]}">
-              <rect width="896" height="1200" fill="${bg}"/>
-              <line x1="110" y1="950" x2="786" y2="950" stroke="${accent}" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.55"/>
-              <path d="M365 360 C365 240, 531 240, 531 360" fill="none" stroke="${primary}" stroke-width="10" stroke-linecap="round"/>
-              <polygon points="330,410 566,375 585,950 311,950" fill="${primary}"/>
-              <polygon points="566,375 585,950 535,950 520,382" fill="${accent}" opacity="0.45"/>
-              <rect x="330" y="410" width="236" height="14" fill="${secondary}" opacity="0.22"/>
-              <text x="110" y="130" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">PERFIL · ${safeCode}</text>
-              <text x="110" y="1030" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="38">${safeName}</text>
-            </svg>
-          `;
-        }
-
-        if (safeAngle === 2) {
-          return `
-            <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName} — ${ANGLE_LABELS[2]}">
-              <rect width="896" height="1200" fill="${bg}"/>
-              <rect x="130" y="220" width="636" height="760" rx="48" fill="${primary}"/>
-              <rect x="172" y="262" width="552" height="676" rx="34" fill="none" stroke="${secondary}" stroke-width="2.5" stroke-dasharray="10 8" opacity="0.7"/>
-              <circle cx="448" cy="560" r="96" fill="none" stroke="${secondary}" stroke-width="3" opacity="0.5"/>
-              <line x1="352" y1="560" x2="544" y2="560" stroke="${secondary}" stroke-width="2" opacity="0.45"/>
-              <text x="130" y="130" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">DETALLE · ${safeColor.toUpperCase()}</text>
-              <text x="130" y="1050" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="36">${safeSubtitle}</text>
-            </svg>
-          `;
-        }
-
-        switch (product.silhouette) {
-          case 'cardholder':
-            return `
-              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName}">
-                <rect width="896" height="1200" fill="${bg}"/>
-                <line x1="140" y1="840" x2="756" y2="840" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
-                <rect x="218" y="420" width="460" height="420" rx="26" fill="${primary}"/>
-                <path d="M218 525 H678" stroke="${secondary}" stroke-width="3" opacity="0.55"/>
-                <path d="M218 630 H678" stroke="${secondary}" stroke-width="2.5" opacity="0.35"/>
-                <rect x="242" y="444" width="412" height="372" rx="16" fill="none" stroke="${secondary}" stroke-width="1.5" stroke-dasharray="8 8" opacity="0.4"/>
-                <text x="218" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${safeCollection.toUpperCase()}</text>
-                <text x="218" y="920" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${safeName}</text>
-              </svg>
-            `;
-          case 'pouch':
-            return `
-              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName}">
-                <rect width="896" height="1200" fill="${bg}"/>
-                <line x1="140" y1="820" x2="756" y2="820" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
-                <rect x="188" y="450" width="520" height="370" rx="22" fill="${primary}"/>
-                <rect x="448" y="450" width="260" height="370" rx="22" fill="${secondary}" opacity="0.16"/>
-                <line x1="220" y1="505" x2="676" y2="505" stroke="${secondary}" stroke-width="3" opacity="0.5"/>
-                <text x="188" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${safeCollection.toUpperCase()}</text>
-                <text x="188" y="905" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${safeName}</text>
-              </svg>
-            `;
-          case 'belt':
-            return `
-              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName}">
-                <rect width="896" height="1200" fill="${bg}"/>
-                <path d="M160 620 C320 460, 576 780, 736 560" fill="none" stroke="${primary}" stroke-width="64" stroke-linecap="round"/>
-                <path d="M160 620 C320 460, 576 780, 736 560" fill="none" stroke="${secondary}" stroke-width="2" stroke-dasharray="8 8" opacity="0.45"/>
-                <rect x="408" y="568" width="96" height="84" rx="12" fill="none" stroke="${primary}" stroke-width="10"/>
-                <text x="160" y="210" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${safeCollection.toUpperCase()}</text>
-                <text x="160" y="920" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${safeName}</text>
-              </svg>
-            `;
-          case 'top-handle':
-          case 'crossbody':
-          case 'sculpted':
-          case 'tote':
-          default:
-            return `
-              <svg viewBox="0 0 896 1200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${safeName}">
-                <rect width="896" height="1200" fill="${bg}"/>
-                <line x1="140" y1="910" x2="756" y2="910" stroke="${accent}" stroke-width="1.5" opacity="0.45"/>
-                <path d="M325 410 C325 245, 571 245, 571 410" fill="none" stroke="${primary}" stroke-width="14" stroke-linecap="round"/>
-                <rect x="228" y="410" width="440" height="500" rx="28" fill="${primary}"/>
-                <rect x="256" y="438" width="384" height="444" rx="16" fill="none" stroke="${secondary}" stroke-width="2" opacity="0.35"/>
-                <line x1="228" y1="530" x2="668" y2="530" stroke="${secondary}" stroke-width="2.5" opacity="0.3"/>
-                <text x="228" y="185" fill="${accent}" font-family="Inter, sans-serif" font-size="18" letter-spacing="5">${safeCollection.toUpperCase()}</text>
-                <text x="228" y="985" fill="${primary}" font-family="Cormorant Garamond, Georgia, serif" font-size="42">${safeName}</text>
-              </svg>
-            `;
-        }
-      };
-
-      // =======================================================================
-      // Filtering, Sorting & Pagination Logic
-      // =======================================================================
-      const getFilteredProducts = () => {
-        const query = state.search.trim().toLowerCase();
-
-        const filtered = PRODUCTS.filter((item) => {
-          const matchesCategory = !state.category || item.category === state.category;
-          const matchesCollection = !state.collection || item.collection === state.collection;
-          const matchesQuery =
-            !query ||
-            item.name.toLowerCase().includes(query) ||
-            item.subtitle.toLowerCase().includes(query) ||
-            item.color.toLowerCase().includes(query) ||
-            item.category.toLowerCase().includes(query);
-          return matchesCategory && matchesCollection && matchesQuery;
-        });
-
-        const sorted = [...filtered];
-        switch (state.sort) {
-          case 'price-asc':
-            sorted.sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b));
-            break;
-          case 'price-desc':
-            sorted.sort((a, b) => getEffectivePrice(b) - getEffectivePrice(a));
-            break;
-          case 'discount':
-            sorted.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
-            break;
-          case 'featured':
-          default:
-            break;
-        }
-
-        return sorted;
-      };
-
-      const hasActiveFilters = () =>
-        Boolean(state.category || state.collection || state.search.trim() || state.sort !== 'featured');
-
-      // =======================================================================
-      // Rendering Catalog Cards (Incremental DOM updates)
-      // =======================================================================
-      const renderPriceHTML = (product) => {
-        if (hasValidSale(product)) {
-          const pct = getDiscountPercent(product);
-          return `
-            <span class="font-medium text-charcoal tabular-nums">${formatCLP(product.salePrice)}</span>
-            <del class="text-xs text-muted line-through tabular-nums">${formatCLP(product.price)}</del>
-            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-beige text-charcoal border border-hairlineStrong tabular-nums">-${pct}%</span>
-          `;
-        }
-        return `<span class="font-medium text-charcoal tabular-nums">${formatCLP(product.price)}</span>`;
-      };
-
-      const buildCardInnerHTML = (product, isSaved) => {
-        const safeId = escapeHTML(product.id);
-        const safeName = escapeHTML(product.name);
-        const safeCategory = escapeHTML(product.category);
-        const safeColor = escapeHTML(product.color);
-        const safeSubtitle = escapeHTML(product.subtitle);
-        const waUrl = escapeHTML(buildProductWhatsAppUrl(product));
-
-        return `
-          <div>
-            <button
-              type="button"
-              data-open-product="${safeId}"
-              class="w-full text-left block cursor-pointer rounded-xl overflow-hidden"
-              aria-label="Ver ficha de ${safeName}"
-            >
-              <div class="frame-896-1200 rounded-xl">
-                ${renderProductSVG(product, 0)}
-              </div>
-            </button>
-
-            <div class="pt-4 px-1">
-              <div class="flex items-center justify-between gap-2 text-[11px] tracking-[0.14em] uppercase text-muted mb-1">
-                <span>${safeCategory}</span>
-                <span>${safeColor}</span>
-              </div>
-
-              <button
-                type="button"
-                data-open-product="${safeId}"
-                class="text-left block w-full cursor-pointer"
-              >
-                <h3 class="font-serif text-xl sm:text-3xl font-medium text-charcoal leading-tight group-hover:underline underline-offset-4">
-                  ${safeName}
-                </h3>
-              </button>
-
-              <p class="text-xs text-muted mt-1 line-clamp-1">${safeSubtitle}</p>
-
-              <div class="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                ${renderPriceHTML(product)}
-              </div>
-            </div>
-          </div>
-
-          <div class="card-actions mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button type="button" data-toggle-selection="${safeId}" aria-pressed="${isSaved}" class="inline-flex items-center justify-center px-3 py-2.5 min-h-[44px] bg-charcoal text-ivory text-xs cursor-pointer" aria-label="${isSaved ? `Quitar ${safeName} de la selección` : `Agregar ${safeName} a la selección`}">
-              ${isSaved ? '✓ Agregado' : 'Agregar'}
-            </button>
-            <button type="button" data-open-product="${safeId}" class="inline-flex items-center justify-center px-3 py-2.5 min-h-[44px] border border-hairlineStrong text-charcoal text-xs cursor-pointer">Ver detalles</button>
-          </div>
-        `;
-      };
-
-      const renderCatalog = () => {
-        const items = getFilteredProducts();
-        const totalPages = Math.max(1, Math.ceil(items.length / ITEMS_PER_PAGE));
-        if (state.page > totalPages) state.page = totalPages;
-
-        const startIdx = (state.page - 1) * ITEMS_PER_PAGE;
-        const pageItems = items.slice(startIdx, startIdx + ITEMS_PER_PAGE);
-
-        if (pageItems.length === 0) {
-          els.productsGrid.innerHTML = '';
-          els.emptyState.classList.remove('hidden');
-          els.paginationNav.classList.add('hidden');
-        } else {
-          els.emptyState.classList.add('hidden');
-          els.paginationNav.classList.remove('hidden');
-
-          const existingCards = new Map(
-            Array.from(els.productsGrid.children)
-              .filter((el) => el.dataset.productId)
-              .map((el) => [el.dataset.productId, el])
-          );
-
-          const targetIds = new Set(pageItems.map((p) => p.id));
-          existingCards.forEach((node, id) => {
-            if (!targetIds.has(id)) node.remove();
-          });
-
-          pageItems.forEach((product) => {
-            const isSaved = state.selection.some((entry) => entry.id === product.id);
-            const html = buildCardInnerHTML(product, isSaved);
-            let card = existingCards.get(product.id);
-
-            if (!card) {
-              card = document.createElement('article');
-              card.dataset.productId = product.id;
-              card.className = 'product-card group flex flex-col justify-between';
-              card.innerHTML = html;
-            } else if (card.dataset.savedState !== String(isSaved)) {
-              card.innerHTML = html;
-            }
-
-            card.dataset.savedState = String(isSaved);
-            els.productsGrid.appendChild(card);
-          });
-        }
-
-        // Update status & pagination controls
-        const filterSummary = [
-          state.category ? `Categoría: ${state.category}` : null,
-          state.collection ? `Colección: ${state.collection}` : null,
-          state.search.trim() ? `Búsqueda: "${state.search.trim()}"` : null
-        ].filter(Boolean);
-
-        els.catalogStatus.textContent =
-          items.length === 0
-            ? '0 piezas coinciden con los filtros seleccionados.'
-            : `Mostrando ${pageItems.length} de ${items.length} ${items.length === 1 ? 'pieza' : 'piezas'}${filterSummary.length ? ` · ${filterSummary.join(' · ')}` : ''}.`;
-
-        els.resetFiltersBtn.classList.toggle('hidden', !hasActiveFilters());
-        els.pageIndicator.textContent = `Página ${state.page} de ${totalPages}`;
-        els.prevPageBtn.disabled = state.page <= 1;
-        els.nextPageBtn.disabled = state.page >= totalPages;
-      };
-
-      // =======================================================================
-      // Product Modal, Gallery, Zoom & Related Items
-      // =======================================================================
-      const updateZoomTransform = (clientX, clientY) => {
-        if (!state.zoomActive) {
-          els.zoomInner.style.setProperty('--zoom-scale', '1');
-          els.zoomInner.style.setProperty('--zoom-x', '50%');
-          els.zoomInner.style.setProperty('--zoom-y', '50%');
-          return;
-        }
-        const rect = els.zoomStage.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const xPct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
-        const yPct = Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100));
-        els.zoomInner.style.setProperty('--zoom-scale', '1.85');
-        els.zoomInner.style.setProperty('--zoom-x', `${xPct.toFixed(1)}%`);
-        els.zoomInner.style.setProperty('--zoom-y', `${yPct.toFixed(1)}%`);
-      };
-
-      const setZoomState = (active, event = null) => {
-        state.zoomActive = active;
-        els.zoomStage.classList.toggle('is-zoomed', active);
-        els.toggleZoomBtn.textContent = active ? 'Restablecer vista' : 'Ampliar detalle';
-        els.zoomHint.textContent = active
-          ? 'Modo zoom activo (1.85×) · Haz clic para salir'
-          : 'Pasa el cursor o haz clic para zoom';
-
-        if (active && event) {
-          updateZoomTransform(event.clientX, event.clientY);
-        } else if (active) {
-          els.zoomInner.style.setProperty('--zoom-scale', '1.85');
-          els.zoomInner.style.setProperty('--zoom-x', '50%');
-          els.zoomInner.style.setProperty('--zoom-y', '45%');
-        } else {
-          updateZoomTransform(0, 0);
-        }
-      };
-
-      const renderModalGallery = (product, focusIndex = null) => {
-        els.zoomInner.innerHTML = renderProductSVG(product, state.activeAngleIndex);
-        els.modalThumbnails.innerHTML = '';
-
-        const tabButtons = [];
-        ANGLE_LABELS.forEach((label, idx) => {
-          const isSelected = idx === state.activeAngleIndex;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.id = `angle-tab-${idx}`;
-          btn.setAttribute('role', 'tab');
-          btn.setAttribute('aria-selected', String(isSelected));
-          btn.setAttribute('aria-controls', 'zoom-stage');
-          btn.tabIndex = isSelected ? 0 : -1;
-          btn.setAttribute('aria-label', `${label} de ${product.name}`);
-          btn.className = `w-full frame-896-1200 rounded-lg border transition-all cursor-pointer ${
-            isSelected ? 'border-charcoal ring-1 ring-charcoal' : 'border-hairline opacity-75 hover:opacity-100'
-          }`;
-          btn.innerHTML = renderProductSVG(product, idx);
-          btn.addEventListener('click', () => {
-            state.activeAngleIndex = idx;
-            setZoomState(false);
-            renderModalGallery(product);
-          });
-          tabButtons.push(btn);
-          els.modalThumbnails.appendChild(btn);
-        });
-
-        if (typeof focusIndex === 'number' && tabButtons[focusIndex]) {
-          tabButtons[focusIndex].focus();
-        }
-      };
-
-      const renderRelatedProducts = (currentProduct) => {
-        const others = PRODUCTS.filter((p) => p.id !== currentProduct.id);
-        const prioritized = [
-          ...others.filter((p) => p.category === currentProduct.category),
-          ...others.filter((p) => p.category !== currentProduct.category)
-        ].slice(0, 3);
-
-        els.relatedProducts.innerHTML = '';
-        prioritized.forEach((rel) => {
-          const card = document.createElement('button');
-          card.type = 'button';
-          card.dataset.openProduct = rel.id;
-          card.className = 'text-left bg-surface rounded-xl border border-hairline p-2.5 hover:border-hairlineStrong transition-colors cursor-pointer group';
-          card.innerHTML = `
-            <div class="frame-896-1200 rounded-lg mb-2.5">
-              ${renderProductSVG(rel, 0)}
-            </div>
-            <p class="font-serif text-lg text-charcoal group-hover:underline underline-offset-4">${escapeHTML(rel.name)}</p>
-            <p class="text-xs text-muted mt-0.5 tabular-nums">${formatCLP(getEffectivePrice(rel))}</p>
-          `;
-          els.relatedProducts.appendChild(card);
-        });
-      };
-
-      const openProductModal = (productId, triggerEl = null) => {
-        const product = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
-        if (triggerEl && !els.modal.contains(triggerEl)) {
-          state.lastTriggerEl = triggerEl;
-        }
-        state.activeProductId = product.id;
-        state.activeAngleIndex = 0;
-        setZoomState(false);
-
-        els.modalCode.textContent = product.code;
-        els.modalCollection.textContent = product.collection;
-        els.modalCategory.textContent = product.category;
-        els.modalTitle.textContent = product.name;
-        els.modalSubtitle.textContent = product.subtitle;
-        els.modalDescription.textContent = product.description;
-        els.modalColor.textContent = product.color;
-        els.modalWhatsappLink.href = buildProductWhatsAppUrl(product);
-
-        if (hasValidSale(product)) {
-          const savings = product.price - product.salePrice;
-          const pct = getDiscountPercent(product);
-          els.modalPriceBlock.innerHTML = `
-            <span class="font-serif text-3xl text-charcoal tabular-nums">${formatCLP(product.salePrice)}</span>
-            <del class="text-base text-muted line-through tabular-nums">${formatCLP(product.price)}</del>
-            <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-beige text-charcoal border border-hairlineStrong tabular-nums">-${pct}%</span>
-            <span class="w-full text-xs text-muted tabular-nums">Ahorro: ${formatCLP(savings)}</span>
-          `;
-        } else {
-          els.modalPriceBlock.innerHTML = `
-            <span class="font-serif text-3xl text-charcoal tabular-nums">${formatCLP(product.price)}</span>
-          `;
-        }
-
-        const isSaved = state.selection.some((entry) => entry.id === product.id);
-        els.modalAddSelectionBtn.textContent = isSaved ? 'Agregado a selección' : 'Agregar a selección';
-
-        els.accDimensions.textContent = product.dimensions;
-        els.accMaterial.textContent = product.material;
-        els.accCare.textContent = product.care;
-
-        renderModalGallery(product);
-        renderRelatedProducts(product);
-
-        els.modal.classList.remove('hidden');
-        els.modal.classList.add('flex');
-        document.body.style.overflow = 'hidden';
-        els.closeModalBtn.focus();
-      };
-
-      const closeProductModal = () => {
-        setZoomState(false);
-        els.modal.classList.add('hidden');
-        els.modal.classList.remove('flex');
-        if (els.selectionDrawer.classList.contains('hidden')) {
-          document.body.style.overflow = '';
-          if (state.lastTriggerEl && document.body.contains(state.lastTriggerEl)) {
-            state.lastTriggerEl.focus();
-            state.lastTriggerEl = null;
-          }
-        }
-      };
-
-      // =======================================================================
-      // Selection Drawer Logic
-      // =======================================================================
-      const toggleSelectionItem = (productId) => {
-        const product = PRODUCTS.find((p) => p.id === productId);
-        if (!product) return;
-
-        const existsIndex = state.selection.findIndex((item) => item.id === product.id);
-        if (existsIndex >= 0) {
-          state.selection.splice(existsIndex, 1);
-          showToast(`"${product.name}" quitado de tu selección.`);
-        } else {
-          state.selection.push(product);
-          showToast(`"${product.name}" guardado en tu selección.`);
-        }
-
-        persistSelection(state.selection);
-        renderSelectionDrawer();
-        renderCatalog();
-
-        if (state.activeProductId === product.id) {
-          const isSaved = state.selection.some((entry) => entry.id === product.id);
-          els.modalAddSelectionBtn.textContent = isSaved ? 'Agregado a selección' : 'Agregar a selección';
-        }
-      };
-
-      const renderSelectionDrawer = () => {
-        els.selectionCount.textContent = String(state.selection.length);
-
-        if (state.selection.length === 0) {
-          els.selectionItemsList.innerHTML = `
-            <div class="p-6 rounded-xl bg-surface border border-hairline text-center text-sm text-muted">
-              Aún no has guardado piezas en tu selección.
-            </div>
-          `;
-          els.selectionTotal.textContent = formatCLP(0);
-          els.selectionWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hola TIMELESS TCO, me gustaría consultar por su catálogo.')}`;
-          return;
-        }
-
-        const total = state.selection.reduce((acc, item) => acc + getEffectivePrice(item), 0);
-        els.selectionTotal.textContent = formatCLP(total);
-
-        els.selectionItemsList.innerHTML = state.selection
-          .map(
-            (item) => `
-            <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface border border-hairline">
-              <div class="min-w-0">
-                <p class="font-serif text-lg text-charcoal truncate">${escapeHTML(item.name)}</p>
-                <p class="text-xs text-muted tabular-nums">${escapeHTML(item.code)} · ${escapeHTML(item.color)} · ${formatCLP(getEffectivePrice(item))}</p>
-              </div>
-              <button
-                type="button"
-                data-remove-selection="${escapeHTML(item.id)}"
-                class="text-xs underline underline-offset-4 text-muted hover:text-charcoal min-h-[44px] px-2 cursor-pointer shrink-0"
-              >
-                Quitar
-              </button>
-            </div>
-          `
-          )
-          .join('');
-
-        const lines = state.selection.map(
-          (item) => `- ${item.name} (${item.code}, ${item.color}): ${formatCLP(getEffectivePrice(item))}`
-        );
-        const message = `Hola TIMELESS TCO, me gustaría consultar por estas piezas:\n${lines.join('\n')}\nTotal estimado: ${formatCLP(total)}`;
-        els.selectionWhatsappBtn.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-      };
-
-      const openSelectionDrawer = (triggerEl = null) => {
-        if (triggerEl && !els.selectionDrawer.contains(triggerEl)) {
-          state.lastTriggerEl = triggerEl;
-        }
-        renderSelectionDrawer();
-        els.selectionDrawer.classList.remove('hidden');
-        els.selectionDrawer.classList.add('flex');
-        document.body.style.overflow = 'hidden';
-        els.closeSelectionBtn.focus();
-      };
-
-      const closeSelectionDrawer = () => {
-        els.selectionDrawer.classList.add('hidden');
-        els.selectionDrawer.classList.remove('flex');
-        if (els.modal.classList.contains('hidden')) {
-          document.body.style.overflow = '';
-          if (state.lastTriggerEl && document.body.contains(state.lastTriggerEl)) {
-            state.lastTriggerEl.focus();
-            state.lastTriggerEl = null;
-          }
-        }
-      };
-
-      // =======================================================================
-      // Event Listeners
-      // =======================================================================
-      els.categoryFilter.addEventListener('change', (e) => {
-        state.category = e.target.value;
-        state.page = 1;
-        renderCatalog();
-      });
-
-      els.searchInput.addEventListener('input', (e) => {
-        state.search = e.target.value;
-        state.page = 1;
-        renderCatalog();
-      });
-
-      els.sortSelect.addEventListener('change', (e) => {
-        state.sort = e.target.value;
-        state.page = 1;
-        renderCatalog();
-      });
-
-      const selectCollection = (selectedCollection, focusTab = false) => {
-        state.collection = selectedCollection;
-        state.page = 1;
-        syncCollectionTabStyles(selectedCollection);
-        renderCatalog();
-        if (focusTab) {
-          const activeTab = els.collectionTabs.find((t) => (t.dataset.collection || '') === selectedCollection);
-          if (activeTab) activeTab.focus();
-        }
-      };
-
-      els.collectionTabs.forEach((tab, idx) => {
-        tab.addEventListener('click', () => {
-          selectCollection(tab.dataset.collection || '', false);
-        });
-
-        tab.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-            e.preventDefault();
-            const delta = e.key === 'ArrowRight' ? 1 : -1;
-            const nextIdx = (idx + delta + els.collectionTabs.length) % els.collectionTabs.length;
-            const nextTab = els.collectionTabs[nextIdx];
-            selectCollection(nextTab.dataset.collection || '', true);
-          }
-        });
-      });
-
-      els.modalThumbnails.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-        e.preventDefault();
-        const product = PRODUCTS.find((p) => p.id === state.activeProductId) || PRODUCTS[0];
-        const delta = e.key === 'ArrowDown' ? 1 : -1;
-        const nextIdx = (state.activeAngleIndex + delta + ANGLE_LABELS.length) % ANGLE_LABELS.length;
-        state.activeAngleIndex = nextIdx;
-        setZoomState(false);
-        renderModalGallery(product, nextIdx);
-      });
-
-      const resetAllFilters = () => {
-        state.category = '';
-        state.collection = '';
-        state.search = '';
-        state.sort = 'featured';
-        state.page = 1;
-        els.categoryFilter.value = '';
-        els.searchInput.value = '';
-        els.sortSelect.value = 'featured';
-        document.addEventListener("click", (event) => {
-        const link = event.target.closest("a[href]");
-        if (link && link.href.startsWith("https://wa.me/56900000000")) {
-          event.preventDefault();
-          window.alert("Vista previa: el WhatsApp comercial todavía no está configurado.");
-        }
-      }, true);
-      syncCollectionTabStyles('');
-        renderCatalog();
-      };
-
-      els.resetFiltersBtn.addEventListener('click', resetAllFilters);
-      els.emptyResetBtn.addEventListener('click', resetAllFilters);
-
-      els.prevPageBtn.addEventListener('click', () => {
-        if (state.page > 1) {
-          state.page -= 1;
-          renderCatalog();
-          document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
-
-      els.nextPageBtn.addEventListener('click', () => {
-        state.page += 1;
-        renderCatalog();
-        document.getElementById('catalogo').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-
-      // Delegated clicks for product modal & selection toggle
-      document.addEventListener('click', (e) => {
-        const openTrigger = e.target.closest('[data-open-product]');
-        if (openTrigger) {
-          openProductModal(openTrigger.dataset.openProduct, openTrigger);
-          return;
-        }
-
-        const selectionTrigger = e.target.closest('[data-toggle-selection]');
-        if (selectionTrigger) {
-          toggleSelectionItem(selectionTrigger.dataset.toggleSelection);
-          return;
-        }
-
-        const removeTrigger = e.target.closest('[data-remove-selection]');
-        if (removeTrigger) {
-          toggleSelectionItem(removeTrigger.dataset.removeSelection);
-        }
-      });
-
-      // Modal close & backdrop interactions
-      els.closeModalBtn.addEventListener('click', closeProductModal);
-      els.modal.addEventListener('click', (e) => {
-        if (e.target === els.modal) closeProductModal();
-      });
-
-      els.modalAddSelectionBtn.addEventListener('click', () => {
-        toggleSelectionItem(state.activeProductId);
-      });
-
-      // Zoom stage interactions (hover & click/touch)
-      els.zoomStage.addEventListener('click', (e) => {
-        setZoomState(!state.zoomActive, e);
-      });
-
-      els.zoomStage.addEventListener('mousemove', (e) => {
-        if (state.zoomActive) {
-          updateZoomTransform(e.clientX, e.clientY);
-        }
-      });
-
-      els.zoomStage.addEventListener('mouseleave', () => {
-        if (state.zoomActive) {
-          setZoomState(false);
-        }
-      });
-
-      els.toggleZoomBtn.addEventListener('click', () => {
-        setZoomState(!state.zoomActive);
-      });
-
-      // Accordion toggles inside modal
-      document.querySelectorAll('.accordion-trigger').forEach((trigger) => {
-        trigger.addEventListener('click', () => {
-          const item = trigger.closest('.accordion-item');
-          const nextOpen = item.dataset.open !== 'true';
-          item.dataset.open = String(nextOpen);
-          trigger.setAttribute('aria-expanded', String(nextOpen));
-        });
-      });
-
-      // Selection drawer events
-      els.openSelectionBtn.addEventListener('click', (e) => openSelectionDrawer(e.currentTarget));
-      els.closeSelectionBtn.addEventListener('click', closeSelectionDrawer);
-      els.selectionDrawer.addEventListener('click', (e) => {
-        if (e.target === els.selectionDrawer) closeSelectionDrawer();
-      });
-
-      // Escape key closes active modal or drawer
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          if (!els.modal.classList.contains('hidden')) {
-            closeProductModal();
-          } else if (!els.selectionDrawer.classList.contains('hidden')) {
-            closeSelectionDrawer();
-          }
-        }
-      });
-
-      // =======================================================================
-      // Initial Boot
-      // =======================================================================
-      if (els.currentYear) {
-        els.currentYear.textContent = String(new Date().getFullYear());
-      }
-      if (els.heroPrimary) {
-        els.heroPrimary.innerHTML = renderProductSVG(PRODUCTS[0], 0);
-      }
-      if (els.heroSecondary) {
-        els.heroSecondary.innerHTML = renderProductSVG(PRODUCTS[1], 0);
-      }
-
-      syncCollectionTabStyles('');
-      renderSelectionDrawer();
-      renderCatalog();
-    })();
-  </script>
+</footer>
+
+<dialog id="product-modal" aria-labelledby="m-title">
+  <button type="button" class="close" id="close-modal-btn" aria-label="Cerrar ficha"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  <div class="pdp">
+    <div class="gallery">
+      <button type="button" class="zoom" id="zoom" aria-pressed="false" aria-label="Ampliar imagen"><span id="zoom-inner"></span></button>
+      <div class="thumbs"><div id="thumbs" style="display:contents"></div><small id="zoom-hint" hidden></small><button type="button" class="link" id="zoom-btn">Ampliar detalle</button></div>
+    </div>
+    <div class="detail">
+      <h2 id="m-title"></h2>
+      <p class="muted" id="m-subtitle"></p>
+      <div class="price" id="m-price"></div>
+      <p id="m-description"></p>
+      <div class="color-row"><span class="swatch" id="m-swatch"></span><span id="m-color"></span></div>
+      <div class="actions">
+        <button type="button" class="btn btn-solid" id="m-add"></button>
+        <a class="btn btn-line" id="m-wa" href="#" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+      </div>
+      <details open><summary>Dimensiones</summary><p id="m-dimensions"></p></details>
+      <details><summary>Material y confección</summary><p id="m-material"></p></details>
+      <details><summary>Cuidados</summary><p id="m-care"></p></details>
+      <p class="muted" style="font-size:13px;margin-top:20px">Referencia <span id="m-code"></span>, <span id="m-line"></span></p>
+    </div>
+  </div>
+  <div class="related"><h3>También te puede interesar</h3><div class="related-grid" id="related"></div></div>
+</dialog>
+
+<dialog id="selection-drawer" aria-labelledby="drawer-title">
+  <div class="drawer-head"><h2 id="drawer-title">Tu selección</h2><button type="button" class="close" id="close-drawer" aria-label="Cerrar selección"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="drawer-body" id="selection-list"></div>
+  <div class="drawer-foot">
+    <div class="total"><span>Total estimado</span><span id="selection-total"></span></div>
+    <a class="btn btn-solid" id="selection-wa" href="#" target="_blank" rel="noopener noreferrer">Enviar consulta por WhatsApp</a>
+  </div>
+</dialog>
+
+<div id="toast" popover="manual" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ===== Configuración ===== */
+const WHATSAPP_NUMBER = '56900000000';   // Reemplazar por el número real
+const PER_PAGE = 6;
+const STORAGE_KEY = 'timeless_tco_selection_v1';
+
+/* Fotografías reales: agrega images:['assets/a.jpg','assets/b.jpg'] a un producto
+   (proporción 896×1200) y reemplazan automáticamente a las ilustraciones. */
+const P = (id,name,subtitle,category,collection,price,salePrice,color,tone,shape,bg,description,dimensions,material,care) =>
+  ({id,code:id.toUpperCase(),name,subtitle,category,collection,price,salePrice,color,tone,shape,bg,description,dimensions,material,care,images:[]});
+
+const PRODUCTS = [
+ P('ttc-01','Elegance Noir Tote','Estructura vertical de líneas puras','Carteras','Nocturne',49990,34990,'Negro Carbón','noir','tote','sand',
+   'Diseño atemporal en tono negro profundo con asas reforzadas y silueta arquitectónica pensada para acompañarte del día a la noche.',
+   '28 cm de ancho × 36 cm de alto × 12 cm de profundidad. Caída de asa: 24 cm.','Acabado liso de alta resistencia con forro interior en tono marfil y costuras reforzadas.','Limpiar suavemente con un paño seco de microfibra. Evitar exposición prolongada a humedad o calor directo.'),
+ P('ttc-02','Atelier Marfil Bag','Luminosidad neutra y porte sereno','Carteras','Atelier',64990,null,'Marfil','ivory','handle','wine',
+   'Pieza de asa superior en marfil suave con solapa limpia y cierre discreto. Equilibrio visual entre presencia editorial y ligereza.',
+   '26 cm de ancho × 21 cm de alto × 10 cm de profundidad. Correa ajustable incluida.','Superficie mate en tono marfil con herrajes sobrios en acabado oscuro.','Guardar en su bolsa protectora alejada de tintes oscuros que puedan transferirse por roce.'),
+ P('ttc-03','Tarjetero Clásico Beige','Formato compacto de bolsillo','Accesorios','Esencial',24990,19990,'Beige Cálido','beige','card','stone',
+   'Tarjetero delgado con compartimentos organizados para tarjetas esenciales y documentos diarios sin añadir volumen.',
+   '10,5 cm de ancho × 7,5 cm de alto × 0,8 cm de espesor.','Piel sintética de grano fino en beige cálido con cantos perfilados.','Pasar un paño seco suave y evitar sobrecargar las ranuras para conservar su perfil delgado.'),
+ P('ttc-04','Bandolera Serene Crossbody','Manos libres con caída equilibrada','Carteras','Esencial',54990,43990,'Negro Carbón','noir','cross','stone',
+   'Bandolera de proporciones armónicas diseñada para desplazamientos ágiles con acceso cómodo a tus objetos esenciales.',
+   '23 cm de ancho × 17 cm de alto × 8 cm de profundidad. Correa regulable hasta 120 cm.','Tejido y acabado estructurado en negro carbón con interior de fácil acceso.','Limpiar con paño ligeramente humedecido en agua y secar a la sombra.'),
+ P('ttc-05','Estuche Minimal Pouch','Versatilidad interior o de mano','Accesorios','Atelier',29990,null,'Marfil y Negro','duo','pouch','sand',
+   'Estuche rectangular de líneas rectas ideal para organizar accesorios pequeños dentro de una cartera grande o llevar en mano.',
+   '20 cm de ancho × 13 cm de alto × 5 cm de profundidad.','Acabado marfil con contraste geométrico en negro carbón y cierre superior suave.','Evitar contacto con líquidos oleosos o perfumes directos.'),
+ P('ttc-06','Nocturne Sculpted Mini','Silueta escultórica para veladas','Carteras','Nocturne',59990,47990,'Negro Carbón','noir','mini','wine',
+   'Cartera compacta de curvas contenidas y carácter sobrio, pensada para cenas, eventos y ocasiones especiales.',
+   '21 cm de ancho × 15 cm de alto × 7 cm de profundidad.','Superficie lisa en negro carbón con forro interior neutro.','Conservar con relleno suave de papel libre de ácido cuando no esté en uso.'),
+ P('ttc-07','Cinturón Línea Sobria','Precisión en la cintura','Accesorios','Esencial',32990,null,'Negro Carbón','noir','belt','sand',
+   'Cinturón de ancho contenido con hebilla geométrica discreta para estructurar abrigos, blazers y vestidos.',
+   '2,5 cm de ancho. Tallas S / M / L.','Acabado mate en negro carbón con hebilla metálica pavonada.','Enrollar suavemente sin doblar en ángulo agudo.'),
+ P('ttc-08','Atelier Grand Shopper','Capacidad generosa sin perder compostura','Carteras','Atelier',72990,58390,'Beige Cálido','beige','shopper','stone',
+   'Bolso amplio de líneas limpias diseñado para jornadas extensas, portátil o cuadernos de diseño sin perder elegancia.',
+   '36 cm de ancho × 38 cm de alto × 14 cm de profundidad.','Estructura reforzada en beige cálido con base firme.','No exceder el peso recomendado para mantener la verticalidad de las asas.')
+];
+
+/* ===== Ilustraciones de estudio ===== */
+const TONES = {                       // luz, base, sombra, costura
+  noir:['#4a423d','#1f1a18','#0b0908','#8d8178'],
+  ivory:['#fdf9f0','#e9e0cf','#c3b59d','#9c8c70'],
+  beige:['#d6bd99','#b7956c','#85663f','#efdfc3'],
+  duo:['#fdf9f0','#e9e0cf','#c3b59d','#9c8c70']
+};
+const BACKS = { sand:['#e9e2d6','#c4b7a4'], stone:['#eeebe6','#c9c3ba'], wine:['#6a2b31','#2a0d11'] };
+let uid = 0;
+
+const shapeSVG = (kind, g, t) => {
+  const leather = `url(#l${g})`, metal = `url(#m${g})`;
+  const stitch = d => `<path d="${d}" fill="none" stroke="${t[3]}" stroke-width="2" stroke-dasharray="7 6" opacity=".55"/>`;
+  const strap = (d,w=20) => `<path d="${d}" fill="none" stroke="${t[2]}" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${t[0]}" stroke-width="${w*.3}" stroke-linecap="round" opacity=".55"/>`;
+  const body = d => `<path d="${d}" fill="${leather}"/><path d="${d}" fill="${leather}" filter="url(#g${g})" opacity=".13"/>`;
+  const rivet = (x,y) => `<circle cx="${x}" cy="${y}" r="10" fill="${metal}"/>`;
+  switch (kind) {
+    case 'tote': return strap('M330 500C322 230 574 230 566 500')
+      + body('M232 462H664L690 930Q690 950 670 950H226Q206 950 206 930Z')
+      + stitch('M250 482H646L669 928H227Z') + rivet(330,505) + rivet(566,505)
+      + `<rect x="418" y="548" width="60" height="5" fill="${metal}"/>`;
+    case 'shopper': return strap('M300 450C286 130 470 130 456 450',17) + strap('M440 450C426 130 610 130 596 450',17)
+      + body('M160 425H736L702 940Q700 950 688 950H208Q196 950 194 940Z')
+      + `<path d="M160 425H736L732 480H164Z" fill="${t[2]}" opacity=".35"/>`
+      + stitch('M186 500H710M222 520L240 925M674 520L656 925') + rivet(300,462) + rivet(456,462) + rivet(440,462) + rivet(596,462);
+    case 'handle': return strap('M350 590C345 420 551 420 546 590',30)
+      + body('M222 580Q224 560 244 560H652Q672 560 674 580L696 928Q696 950 674 950H222Q200 950 200 928Z')
+      + `<path d="M222 572H674L682 740Q448 815 214 740Z" fill="${leather}" stroke="${t[2]}" stroke-width="3"/>`
+      + stitch('M238 590H658L664 726Q448 792 232 726Z')
+      + `<rect x="418" y="748" width="60" height="44" rx="6" fill="#2c2724"/><circle cx="448" cy="770" r="8" fill="#6d645d"/>`
+      + rivet(350,592) + rivet(546,592);
+    case 'cross': return strap('M236 640C150 -20 746 -20 660 640',14)
+      + body('M216 624Q216 600 240 600H656Q680 600 680 624V922Q680 950 652 950H244Q216 950 216 922Z')
+      + `<path d="M216 618Q448 590 680 618V770Q680 790 660 794L448 832L236 794Q216 790 216 770Z" fill="${leather}" stroke="${t[2]}" stroke-width="3"/>`
+      + stitch('M236 636Q448 612 660 636V772L448 810L236 772Z')
+      + `<rect x="420" y="796" width="56" height="62" rx="8" fill="${metal}"/>` + rivet(236,640) + rivet(660,640);
+    case 'mini': return strap('M352 690C340 470 556 470 544 690',22)
+      + body('M250 700C262 640 340 650 448 650S634 640 646 700L690 872C706 930 670 950 620 950H276C226 950 190 930 206 872Z')
+      + stitch('M268 712C292 672 360 674 448 674S604 672 628 712L668 874C678 912 654 928 616 928H280C242 928 218 912 228 874Z')
+      + `<path d="M262 700Q448 770 634 700" fill="none" stroke="${metal}" stroke-width="9" stroke-linecap="round"/><circle cx="448" cy="736" r="17" fill="${metal}"/>`;
+    case 'card': return `<g transform="rotate(-7 448 790)">`
+      + `<rect x="300" y="580" width="300" height="120" rx="14" fill="#efe9dc"/><rect x="330" y="560" width="300" height="120" rx="14" fill="#3d1519"/>`
+      + body('M236 652Q236 630 258 630H638Q660 630 660 652V908Q660 930 638 930H258Q236 930 236 908Z')
+      + stitch('M256 650H640V910H256Z')
+      + `<path d="M236 724H660M236 802H660" stroke="${t[2]}" stroke-width="5" opacity=".65" fill="none"/></g>`;
+    case 'pouch': return body('M178 640Q178 620 198 620H698Q718 620 718 640L704 930Q702 950 682 950H214Q194 950 192 930Z')
+      + `<path d="M470 620H698Q718 620 718 640L704 930Q702 950 682 950H470Z" fill="#1f1a18"/>`
+      + `<path d="M192 674H704" stroke="${metal}" stroke-width="8" fill="none"/>`
+      + `<path d="M652 674l34 74" stroke="#1f1a18" stroke-width="13" stroke-linecap="round" fill="none"/>`
+      + stitch('M204 700H450V928H216Z');
+    case 'belt': return `<g fill="none"><ellipse cx="448" cy="805" rx="270" ry="120" stroke="${t[2]}" stroke-width="54"/>`
+      + `<ellipse cx="462" cy="795" rx="190" ry="76" stroke="${leather}" stroke-width="50"/>`
+      + `<ellipse cx="448" cy="805" rx="270" ry="120" stroke="${t[3]}" stroke-width="2" stroke-dasharray="7 6" opacity=".5"/>`
+      + `<rect x="385" y="878" width="126" height="92" rx="10" stroke="#57534f" stroke-width="15"/><path d="M448 882v82" stroke="#8b8580" stroke-width="9"/></g>`;
+  }
+};
+
+const defs = (g, t, back) => `<defs>
+  <radialGradient id="b${g}" cx=".32" cy=".3" r=".95"><stop offset="0" stop-color="${back[0]}"/><stop offset="1" stop-color="${back[1]}"/></radialGradient>
+  <linearGradient id="l${g}" x1="0" y1="0" x2="1" y2=".9"><stop offset="0" stop-color="${t[0]}"/><stop offset=".45" stop-color="${t[1]}"/><stop offset="1" stop-color="${t[2]}"/></linearGradient>
+  <linearGradient id="m${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1dcae"/><stop offset=".5" stop-color="#a8864e"/><stop offset="1" stop-color="#d9bd85"/></linearGradient>
+  <radialGradient id="s${g}"><stop offset="0" stop-color="#140c08" stop-opacity=".55"/><stop offset="1" stop-color="#140c08" stop-opacity="0"/></radialGradient>
+  <filter id="g${g}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+</defs>`;
+
+const render = (p, angle = 0) => {
+  if (p.images.length) return `<img src="${esc(p.images[angle % p.images.length])}" alt="${esc(p.name)}" loading="lazy">`;
+  const g = ++uid, t = TONES[p.tone], back = BACKS[p.bg];
+  const art = shapeSVG(p.shape, g, t);
+  const scene = `<rect width="896" height="1200" fill="url(#b${g})"/>
+    <rect y="945" width="896" height="255" fill="#000" opacity=".07"/>
+    <ellipse cx="458" cy="952" rx="330" ry="34" fill="url(#s${g})"/>`;
+  let subject = art;
+  if (angle === 1) subject = `<g transform="translate(448 950) skewY(-4) scale(.62 1) translate(-448 -950)">
+      <g transform="translate(52 0)" style="filter:brightness(.55)">${art}</g>${art}</g>`;
+  if (angle === 2) subject = `<g transform="translate(448 650) scale(2.15) translate(-448 -760)">${art}</g>`;
+  return `<svg viewBox="0 0 896 1200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(p.name)}, ${LABELS[angle].toLowerCase()}">${defs(g,t,back)}${scene}${subject}</svg>`;
+};
+
+/* Escena de portada: nicho arqueado con luz lateral */
+const heroScene = p => {
+  const g = ++uid;
+  return `<svg viewBox="0 0 896 1100" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(p.name)} sobre un plinto">
+    ${defs(g, TONES[p.tone], ['#e6dccb','#bfae95'])}
+    <rect width="896" height="1100" fill="#cbbfae"/>
+    <path d="M108 940V430a340 340 0 0 1 680 0V940Z" fill="url(#b${g})"/>
+    <path d="M108 940V430a340 340 0 0 1 250-328C245 165 190 290 190 430V940Z" fill="#6c5942" opacity=".2"/>
+    <rect x="0" y="940" width="896" height="160" fill="#a9977e"/>
+    <rect x="150" y="875" width="596" height="34" fill="#efe8db"/><rect x="150" y="909" width="596" height="191" fill="#d8ccb8"/>
+    <ellipse cx="490" cy="882" rx="330" ry="30" fill="url(#s${g})"/>
+    <g transform="translate(0 -70)">${shapeSVG(p.shape, g, TONES[p.tone])}</g>
+  </svg>`;
+};
+
+/* ===== Utilidades ===== */
+const $ = id => document.getElementById(id);
+const LABELS = ['Vista frontal','Perfil','Detalle'];
+function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const clp = n => new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
+const onSale = p => typeof p.salePrice === 'number' && p.salePrice > 0 && p.salePrice < p.price;
+const priceOf = p => onSale(p) ? p.salePrice : p.price;
+const discount = p => onSale(p) ? Math.round((p.price - p.salePrice) / p.price * 100) : 0;
+const priceHTML = p => onSale(p)
+  ? `<span>${clp(p.salePrice)}</span><del><span class="sr">Antes </span>${clp(p.price)}</del><em>-${discount(p)}%</em>`
+  : `<span>${clp(p.price)}</span>`;
+const waURL = text => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+const byId = id => PRODUCTS.find(p => p.id === id);
+
+const loadSelection = () => {
+  try {
+    const ids = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return Array.isArray(ids) ? ids.filter((id,i) => byId(id) && ids.indexOf(id) === i) : [];
+  } catch { return []; }
+};
+
+const state = { category:'', collection:'', search:'', sort:'featured', page:1, active:PRODUCTS[0], angle:0, selection:loadSelection() };
+
+let toastTimer;
+const toast = text => {
+  const el = $('toast');
+  el.textContent = text;
+  if (el.showPopover) { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); }
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.hidePopover && el.hidePopover(), 2600);
+};
+
+/* ===== Catálogo ===== */
+const filtered = () => {
+  const q = state.search.trim().toLowerCase();
+  const list = PRODUCTS.filter(p =>
+    (!state.category || p.category === state.category) &&
+    (!state.collection || p.collection === state.collection) &&
+    (!q || [p.name,p.subtitle,p.color,p.category].some(v => v.toLowerCase().includes(q))));
+  if (state.sort === 'price-asc') list.sort((a,b) => priceOf(a) - priceOf(b));
+  if (state.sort === 'price-desc') list.sort((a,b) => priceOf(b) - priceOf(a));
+  if (state.sort === 'discount') list.sort((a,b) => discount(b) - discount(a));
+  return list;
+};
+
+const bagIcon = saved => `<svg viewBox="0 0 24 24" aria-hidden="true">${saved ? '<path d="m5 12 4 4L19 7"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg>`;
+
+const renderCatalog = () => {
+  const list = filtered();
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  state.page = Math.min(state.page, pages);
+  const items = list.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE);
+  $('grid').innerHTML = items.map(p => {
+    const saved = state.selection.includes(p.id);
+    return `<article class="card">
+      <div class="media">
+        <button type="button" class="shot" data-open="${p.id}" aria-label="Ver ficha de ${esc(p.name)}"><span>${render(p,0)}</span><span class="alt" aria-hidden="true">${render(p,2)}</span></button>
+        <button type="button" class="save" data-toggle="${p.id}" aria-pressed="${saved}" aria-label="${saved ? 'Quitar de' : 'Agregar a'} la selección: ${esc(p.name)}">${bagIcon(saved)}</button>
+      </div>
+      <div class="info">
+        <div><h3><button type="button" data-open="${p.id}">${esc(p.name)}</button></h3><p>${esc(p.subtitle)}</p><p>${esc(p.category)}, ${esc(p.color)}</p></div>
+        <div class="price">${priceHTML(p)}</div>
+      </div>
+    </article>`;
+  }).join('');
+  $('empty').hidden = list.length > 0;
+  $('pager').hidden = pages < 2;
+  $('status').textContent = `Mostrando ${items.length} de ${list.length} ${list.length === 1 ? 'pieza' : 'piezas'}`;
+  $('reset').hidden = !(state.category || state.collection || state.search.trim() || state.sort !== 'featured');
+  $('page').textContent = `Página ${state.page} de ${pages}`;
+  $('prev').disabled = state.page <= 1;
+  $('next').disabled = state.page >= pages;
+  document.querySelectorAll('[data-collection]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.collection === state.collection)));
+};
+
+/* ===== Ficha ===== */
+const setZoom = on => {
+  $('zoom').classList.toggle('on', on);
+  $('zoom').setAttribute('aria-pressed', String(on));
+  if (!on) $('zoom-inner').style.transformOrigin = '50% 50%';
+  $('zoom-btn').textContent = on ? 'Restablecer vista' : 'Ampliar detalle';
+};
+const panZoom = e => {
+  if (!$('zoom').classList.contains('on') || !e.clientX) return;
+  const r = $('zoom').getBoundingClientRect();
+  const pct = v => Math.max(0, Math.min(100, v * 100));
+  $('zoom-inner').style.transformOrigin = `${pct((e.clientX - r.left) / r.width)}% ${pct((e.clientY - r.top) / r.height)}%`;
+};
+const showAngle = i => {
+  state.angle = i;
+  setZoom(false);
+  $('zoom-inner').innerHTML = render(state.active, i);
+  [...$('thumbs').children].forEach((b,n) => b.setAttribute('aria-pressed', String(n === i)));
+};
+const syncAdd = () => $('m-add').textContent = state.selection.includes(state.active.id) ? 'Quitar de la selección' : 'Agregar a la selección';
+
+const openProduct = id => {
+  const p = byId(id) || PRODUCTS[0];
+  state.active = p;
+  $('m-title').textContent = p.name;
+  $('m-subtitle').textContent = p.subtitle;
+  $('m-price').innerHTML = priceHTML(p) + (onSale(p) ? `<small>Ahorras ${clp(p.price - p.salePrice)}</small>` : '');
+  ['description','dimensions','material','care','color','code'].forEach(k => $('m-' + k).textContent = p[k]);
+  $('m-line').textContent = 'línea ' + p.collection;
+  $('m-swatch').style.background = p.tone === 'duo' ? 'linear-gradient(90deg,#e9e0cf 50%,#1f1a18 50%)' : TONES[p.tone][1];
+  $('m-wa').href = waURL(`Hola TIMELESS TCO, me gustaría consultar por la pieza "${p.name}" (${p.code}, color ${p.color}, ${clp(priceOf(p))}).`);
+  syncAdd();
+  $('thumbs').innerHTML = LABELS.map((l,i) => `<button type="button" data-angle="${i}" aria-label="${l}">${render(p,i)}</button>`).join('');
+  showAngle(0);
+  const others = PRODUCTS.filter(o => o.id !== p.id).sort((a,b) => (b.category === p.category) - (a.category === p.category)).slice(0,3);
+  $('related').innerHTML = others.map(o => `<button type="button" data-open="${o.id}"><span class="shot"><span>${render(o)}</span></span><strong>${esc(o.name)}</strong><span class="muted">${clp(priceOf(o))}</span></button>`).join('');
+  if (!$('product-modal').open) $('product-modal').showModal();
+  $('product-modal').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+};
+
+/* ===== Selección ===== */
+const renderSelection = () => {
+  const items = state.selection.map(byId);
+  const total = items.reduce((s,p) => s + priceOf(p), 0);
+  $('selection-count').textContent = items.length;
+  $('selection-total').textContent = clp(total);
+  $('selection-list').innerHTML = items.length ? items.map(p => `<div class="item">
+      <div class="art">${render(p)}</div>
+      <div><strong>${esc(p.name)}</strong><p>${esc(p.color)}</p><p>${clp(priceOf(p))}</p><button type="button" class="link" data-toggle="${p.id}">Quitar</button></div>
+    </div>`).join('') : '<p class="muted" style="padding-top:24px">Aún no has guardado piezas. Usa el botón + en el catálogo.</p>';
+  $('selection-wa').href = waURL(items.length
+    ? `Hola TIMELESS TCO, me gustaría consultar por estas piezas:\n${items.map(p => `- ${p.name} (${p.code}, ${p.color}): ${clp(priceOf(p))}`).join('\n')}\nTotal estimado: ${clp(total)}`
+    : 'Hola TIMELESS TCO, me gustaría consultar por su catálogo.');
+};
+
+const toggle = id => {
+  const p = byId(id), i = state.selection.indexOf(id);
+  if (i >= 0) state.selection.splice(i,1); else state.selection.push(id);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.selection)); } catch {}
+  renderSelection(); renderCatalog(); syncAdd();
+  toast(i >= 0 ? `${p.name} se quitó de tu selección` : `${p.name} se agregó a tu selección`);
+};
+
+/* ===== Eventos ===== */
+const reset = () => {
+  Object.assign(state, {category:'', collection:'', search:'', sort:'featured', page:1});
+  $('category').value = ''; $('search').value = ''; $('sort').value = 'featured';
+  renderCatalog();
+};
+const goCatalog = () => $('catalogo').scrollIntoView({block:'start'});
+
+document.addEventListener('click', e => {
+  const wa = e.target.closest('a[href^="https://wa.me/56900000000"]');
+  if (wa) { e.preventDefault(); toast('Vista previa: el WhatsApp comercial aún no está configurado'); return; }
+  const t = e.target.closest('[data-open],[data-toggle],[data-collection],[data-line],[data-angle]');
+  if (!t) return;
+  if (t.dataset.open) openProduct(t.dataset.open);
+  else if (t.dataset.toggle) {
+    const id = t.dataset.toggle, inGrid = $('grid').contains(t), inDrawer = $('selection-drawer').contains(t);
+    toggle(id);
+    if (inGrid) $('grid').querySelector(`[data-toggle="${id}"]`)?.focus();
+    if (inDrawer) $('close-drawer').focus();
+  }
+  else if (t.dataset.angle !== undefined) showAngle(Number(t.dataset.angle));
+  else if (t.dataset.line) { reset(); state.collection = t.dataset.line; renderCatalog(); goCatalog(); }
+  else { state.collection = t.dataset.collection; state.page = 1; renderCatalog(); }
+});
+$('search').addEventListener('input', e => { state.search = e.target.value; state.page = 1; renderCatalog(); });
+['category','sort'].forEach(k => $(k).addEventListener('change', e => { state[k] = e.target.value; state.page = 1; renderCatalog(); }));
+$('reset').addEventListener('click', reset);
+$('empty-reset').addEventListener('click', reset);
+$('prev').addEventListener('click', () => { state.page--; renderCatalog(); goCatalog(); });
+$('next').addEventListener('click', () => { state.page++; renderCatalog(); goCatalog(); });
+$('m-add').addEventListener('click', () => toggle(state.active.id));
+$('zoom').addEventListener('click', e => { setZoom(!$('zoom').classList.contains('on')); panZoom(e); });
+$('zoom').addEventListener('pointermove', panZoom);
+$('zoom').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') setZoom(false); });
+$('zoom-btn').addEventListener('click', () => setZoom(!$('zoom').classList.contains('on')));
+$('open-selection').addEventListener('click', () => { $('selection-drawer').showModal(); document.body.style.overflow = 'hidden'; });
+$('close-modal-btn').addEventListener('click', () => $('product-modal').close());
+$('close-drawer').addEventListener('click', () => $('selection-drawer').close());
+['product-modal','selection-drawer'].forEach(id => {
+  $(id).addEventListener('click', e => { if (e.target === $(id)) $(id).close(); });
+  $(id).addEventListener('close', () => { if (!document.querySelector('dialog[open]')) document.body.style.overflow = ''; });
+});
+
+/* ===== Inicio ===== */
+document.querySelectorAll('[data-wa]').forEach(a => a.href = waURL(a.dataset.wa));
+$('year').textContent = new Date().getFullYear();
+$('hero-art').outerHTML = heroScene(PRODUCTS[0]);
+$('hero-price').innerHTML = clp(priceOf(PRODUCTS[0]));
+$('line-tiles').innerHTML = [
+  ['Esencial','ttc-04','Piezas para todos los días'],
+  ['Atelier','ttc-02','Neutros luminosos'],
+  ['Nocturne','ttc-06','Negro carbón para la noche']
+].map(([line,id,text]) => `<button type="button" class="line-tile" data-line="${line}"><span class="art">${render(byId(id))}</span><span class="label"><strong>${line}</strong><span>${text}</span></span></button>`).join('');
+renderSelection();
+renderCatalog();
+})();
+</script>
 </body>
 </html>
