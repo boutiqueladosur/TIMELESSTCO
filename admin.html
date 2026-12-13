@@ -43,16 +43,16 @@ form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
 [hidden]{display:none!important}
 @media(max-width:620px){.photos{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="visual-editor.css">
+<link rel="stylesheet" href="visual-editor.css?v=20261213-2">
 </head>
 <body>
 <header><h1>TIMELESS TCO</h1><div><span id="who"></span> <button id="logout" hidden>Cerrar sesión</button></div></header>
-<main id="app"></main>
+<main id="app"><div class="box" role="status"><h2>Cargando panel…</h2><p>Comprobando la conexión y la sesión.</p></div></main><noscript><p>Activa JavaScript para utilizar el panel.</p></noscript>
 <div id="msg" role="status" hidden></div>
-<script src="vendor/supabase.js"></script>
-<script src="config.js"></script>
-<script src="site-visual.js"></script>
-<script src="visual-editor.js"></script>
+<script src="vendor/supabase.js?v=20261213-2"></script>
+<script src="config.js?v=20261213-2"></script>
+<script src="site-visual.js?v=20261213-2"></script>
+<script src="visual-editor.js?v=20261213-2"></script>
 <script>
 (() => {
 'use strict';
@@ -66,7 +66,16 @@ const STATUS = {draft:'Borrador (oculto)', published:'Publicado', archived:'Desa
 if (!CFG.url || !CFG.anonKey) { app.innerHTML = '<div class="box"><h2>Falta configurar</h2><p>Completa <b>config.js</b> con la URL y la clave pública de tu proyecto Supabase.</p></div>'; return; }
 // PKCE ties recovery to the browser that requested the email.
 // Exchange the recovery code explicitly before opening any administrative view.
-const db = window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{flowType:'pkce',detectSessionInUrl:false}});
+function bootFailure(message) {
+  app.innerHTML = '<div class="box"><h2>No se pudo iniciar el panel</h2><p id="boot-error" role="alert"></p><button id="boot-retry" type="button">Reintentar</button></div>';
+  $('#boot-error').textContent = message;
+  $('#boot-retry').onclick = () => location.reload();
+}
+let db;
+try {
+  if (typeof window.supabase?.createClient !== 'function') throw Error('No se cargó la biblioteca Supabase. Comprueba la conexión y recarga.');
+  db = window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{flowType:'pkce',detectSessionInUrl:false}});
+} catch (e) { bootFailure(e.message || 'Error de inicialización'); return; }
 const recoveryUrl = new URL(location.href);
 recoveryUrl.search=''; recoveryUrl.hash='';
 recoveryUrl.searchParams.set('recovery','1');
@@ -90,7 +99,7 @@ function explain(e) {
   return e.message || String(e);
 }
 async function run(q) { const {data, error} = await q; if (error) throw error; return data; }
-const guard = fn => { let busy=false; return async (...a) => { if(busy)return; busy=true; try { await fn(...a); } catch (e) { say(explain(e), true); } finally {busy=false;} }; };
+const guard = fn => { let busy=false; return async (...a) => { if(busy)return; busy=true; try { await fn(...a); } catch (e) { if (app.querySelector('[role="status"]')) bootFailure(explain(e)); else say(explain(e), true); } finally {busy=false;} }; };
 const formData = f => Object.fromEntries(new FormData(f));
 
 /* ===== Acceso con segundo factor ===== */
@@ -441,7 +450,10 @@ async function legalView(page){
  const b=$('#legal-status');if(b)b.onclick=guard(async()=>{if(!confirm('¿Cambiar el estado del documento guardado?'))return;const status=r.status==='published'?'archived':'published';if(status==='published'&&rows.some(x=>x.document_type===k&&x.status==='published'))throw Error('Ya existe una versión publicada.');const changed=await run(db.from('legal_documents').update({status,...(status==='published'?{published_at:new Date().toISOString()}:{})}).eq('id',r.id).eq('updated_at',r.updated_at).select('id'));if(!changed.length)throw Error('Documento modificado o sin permiso.');await legalView(page);say('Estado actualizado');});};
  $$('[data-legal]',page).forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.id===b.dataset.legal);edit(r,r.document_type);});$$('[data-new-legal]',page).forEach(b=>b.onclick=()=>edit(null,b.dataset.newLegal));
 }
-guard(begin)();
+const startupTimeout = setTimeout(() => {
+  if (app.querySelector('[role="status"]')) bootFailure('La comprobación de sesión no responde. Revisa la conexión o vuelve a intentar.');
+}, 15000);
+Promise.resolve().then(begin).catch(e => bootFailure(explain(e))).finally(() => clearTimeout(startupTimeout));
 })();
 </script>
 </body>
