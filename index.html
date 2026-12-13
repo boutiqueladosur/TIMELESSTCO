@@ -232,11 +232,19 @@ details p{padding-bottom:20px;color:var(--muted);font-size:15px}
   .related-grid{grid-template-columns:repeat(2,1fr)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+[hidden]{display:none!important}
+#hero-art{position:absolute;inset:0;display:grid;place-items:center}
+#hero-art img{width:100%;height:100%;object-fit:contain}
+.hero-stage{background:#e8e1d8}
+.photo-placeholder{display:grid;place-items:center;width:100%;height:100%;min-height:70px;background:#e8e1d8;color:#625b55;font-size:12px;text-align:center;padding:12px}
+.stock-note{font-size:12px;color:var(--muted)}
+body[data-catalog-loading] .toolbar{visibility:hidden}
 </style>
 </head>
 <body id="top">
 <a class="skip" href="#catalogo">Saltar al catálogo</a>
-<div class="notice">Vista previa de diseño con catálogo ilustrativo</div>
+<div class="notice" id="notice" role="status">Cargando colección…</div>
 
 <header>
   <div class="wrap bar">
@@ -261,14 +269,14 @@ details p{padding-bottom:20px;color:var(--muted);font-size:15px}
       <p>Carteras y accesorios de líneas puras. Una expresión de estilo que trasciende las temporadas.</p>
       <div class="hero-actions">
         <a class="btn btn-light" href="#catalogo">Descubrir la colección</a>
-        <button type="button" class="link" data-open="ttc-01">Explorar pieza insignia</button>
+        <button type="button" class="link" data-featured hidden>Explorar pieza insignia</button>
       </div>
     </div>
-    <div class="hero-stage">
+    <div class="hero-stage" aria-busy="true">
       <div id="hero-art"></div>
       <div class="hero-caption">
-        <div><strong>Elegance Noir Tote</strong><span id="hero-price"></span></div>
-        <button type="button" class="link" data-open="ttc-01">Ver ficha</button>
+        <div><strong id="hero-name"></strong><span id="hero-price"></span></div>
+        <button type="button" class="link" data-featured hidden>Ver ficha</button>
       </div>
     </div>
   </section>
@@ -300,7 +308,7 @@ details p{padding-bottom:20px;color:var(--muted);font-size:15px}
       </div>
     </div>
     <div class="status">
-      <span id="status" role="status"></span>
+      <span id="status" role="status">Cargando catálogo…</span>
       <button type="button" class="link" id="reset" hidden>Limpiar filtros</button>
     </div>
     <div class="grid" id="grid"></div>
@@ -309,7 +317,7 @@ details p{padding-bottom:20px;color:var(--muted);font-size:15px}
       <p>Cambia la línea, la categoría o la búsqueda.</p>
       <button type="button" class="btn btn-solid" id="empty-reset">Ver toda la colección</button>
     </div>
-    <nav class="pager" id="pager" aria-label="Páginas del catálogo">
+    <nav hidden class="pager" id="pager" aria-label="Páginas del catálogo">
       <button type="button" id="prev">Anterior</button>
       <span id="page"></span>
       <button type="button" id="next">Siguiente</button>
@@ -378,144 +386,72 @@ details p{padding-bottom:20px;color:var(--muted);font-size:15px}
 
 <div id="toast" popover="manual" role="status"></div>
 
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="site-visual.js"></script>
 <script>
-(() => {
+(async () => {
 'use strict';
 
 /* ===== Configuración ===== */
-const WHATSAPP_NUMBER = '56900000000';   // Reemplazar por el número real
+let WHATSAPP_NUMBER = '';
 const PER_PAGE = 6;
 const STORAGE_KEY = 'timeless_tco_selection_v1';
 
-/* Fotografías reales: agrega images:['assets/a.jpg','assets/b.jpg'] a un producto
-   (proporción 896×1200) y reemplazan automáticamente a las ilustraciones. */
-const P = (id,name,subtitle,category,collection,price,salePrice,color,tone,shape,bg,description,dimensions,material,care) =>
-  ({id,code:id.toUpperCase(),name,subtitle,category,collection,price,salePrice,color,tone,shape,bg,description,dimensions,material,care,images:[]});
-
-const PRODUCTS = [
- P('ttc-01','Elegance Noir Tote','Estructura vertical de líneas puras','Carteras','Nocturne',49990,34990,'Negro Carbón','noir','tote','sand',
-   'Diseño atemporal en tono negro profundo con asas reforzadas y silueta arquitectónica pensada para acompañarte del día a la noche.',
-   '28 cm de ancho × 36 cm de alto × 12 cm de profundidad. Caída de asa: 24 cm.','Acabado liso de alta resistencia con forro interior en tono marfil y costuras reforzadas.','Limpiar suavemente con un paño seco de microfibra. Evitar exposición prolongada a humedad o calor directo.'),
- P('ttc-02','Atelier Marfil Bag','Luminosidad neutra y porte sereno','Carteras','Atelier',64990,null,'Marfil','ivory','handle','wine',
-   'Pieza de asa superior en marfil suave con solapa limpia y cierre discreto. Equilibrio visual entre presencia editorial y ligereza.',
-   '26 cm de ancho × 21 cm de alto × 10 cm de profundidad. Correa ajustable incluida.','Superficie mate en tono marfil con herrajes sobrios en acabado oscuro.','Guardar en su bolsa protectora alejada de tintes oscuros que puedan transferirse por roce.'),
- P('ttc-03','Tarjetero Clásico Beige','Formato compacto de bolsillo','Accesorios','Esencial',24990,19990,'Beige Cálido','beige','card','stone',
-   'Tarjetero delgado con compartimentos organizados para tarjetas esenciales y documentos diarios sin añadir volumen.',
-   '10,5 cm de ancho × 7,5 cm de alto × 0,8 cm de espesor.','Piel sintética de grano fino en beige cálido con cantos perfilados.','Pasar un paño seco suave y evitar sobrecargar las ranuras para conservar su perfil delgado.'),
- P('ttc-04','Bandolera Serene Crossbody','Manos libres con caída equilibrada','Carteras','Esencial',54990,43990,'Negro Carbón','noir','cross','stone',
-   'Bandolera de proporciones armónicas diseñada para desplazamientos ágiles con acceso cómodo a tus objetos esenciales.',
-   '23 cm de ancho × 17 cm de alto × 8 cm de profundidad. Correa regulable hasta 120 cm.','Tejido y acabado estructurado en negro carbón con interior de fácil acceso.','Limpiar con paño ligeramente humedecido en agua y secar a la sombra.'),
- P('ttc-05','Estuche Minimal Pouch','Versatilidad interior o de mano','Accesorios','Atelier',29990,null,'Marfil y Negro','duo','pouch','sand',
-   'Estuche rectangular de líneas rectas ideal para organizar accesorios pequeños dentro de una cartera grande o llevar en mano.',
-   '20 cm de ancho × 13 cm de alto × 5 cm de profundidad.','Acabado marfil con contraste geométrico en negro carbón y cierre superior suave.','Evitar contacto con líquidos oleosos o perfumes directos.'),
- P('ttc-06','Nocturne Sculpted Mini','Silueta escultórica para veladas','Carteras','Nocturne',59990,47990,'Negro Carbón','noir','mini','wine',
-   'Cartera compacta de curvas contenidas y carácter sobrio, pensada para cenas, eventos y ocasiones especiales.',
-   '21 cm de ancho × 15 cm de alto × 7 cm de profundidad.','Superficie lisa en negro carbón con forro interior neutro.','Conservar con relleno suave de papel libre de ácido cuando no esté en uso.'),
- P('ttc-07','Cinturón Línea Sobria','Precisión en la cintura','Accesorios','Esencial',32990,null,'Negro Carbón','noir','belt','sand',
-   'Cinturón de ancho contenido con hebilla geométrica discreta para estructurar abrigos, blazers y vestidos.',
-   '2,5 cm de ancho. Tallas S / M / L.','Acabado mate en negro carbón con hebilla metálica pavonada.','Enrollar suavemente sin doblar en ángulo agudo.'),
- P('ttc-08','Atelier Grand Shopper','Capacidad generosa sin perder compostura','Carteras','Atelier',72990,58390,'Beige Cálido','beige','shopper','stone',
-   'Bolso amplio de líneas limpias diseñado para jornadas extensas, portátil o cuadernos de diseño sin perder elegancia.',
-   '36 cm de ancho × 38 cm de alto × 14 cm de profundidad.','Estructura reforzada en beige cálido con base firme.','No exceder el peso recomendado para mantener la verticalidad de las asas.')
-];
-
-/* ===== Ilustraciones de estudio ===== */
-const TONES = {                       // luz, base, sombra, costura
-  noir:['#4a423d','#1f1a18','#0b0908','#8d8178'],
-  ivory:['#fdf9f0','#e9e0cf','#c3b59d','#9c8c70'],
-  beige:['#d6bd99','#b7956c','#85663f','#efdfc3'],
-  duo:['#fdf9f0','#e9e0cf','#c3b59d','#9c8c70']
-};
-const BACKS = { sand:['#e9e2d6','#c4b7a4'], stone:['#eeebe6','#c9c3ba'], wine:['#6a2b31','#2a0d11'] };
-let uid = 0;
-
-const shapeSVG = (kind, g, t) => {
-  const leather = `url(#l${g})`, metal = `url(#m${g})`;
-  const stitch = d => `<path d="${d}" fill="none" stroke="${t[3]}" stroke-width="2" stroke-dasharray="7 6" opacity=".55"/>`;
-  const strap = (d,w=20) => `<path d="${d}" fill="none" stroke="${t[2]}" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${t[0]}" stroke-width="${w*.3}" stroke-linecap="round" opacity=".55"/>`;
-  const body = d => `<path d="${d}" fill="${leather}"/><path d="${d}" fill="${leather}" filter="url(#g${g})" opacity=".13"/>`;
-  const rivet = (x,y) => `<circle cx="${x}" cy="${y}" r="10" fill="${metal}"/>`;
-  switch (kind) {
-    case 'tote': return strap('M330 500C322 230 574 230 566 500')
-      + body('M232 462H664L690 930Q690 950 670 950H226Q206 950 206 930Z')
-      + stitch('M250 482H646L669 928H227Z') + rivet(330,505) + rivet(566,505)
-      + `<rect x="418" y="548" width="60" height="5" fill="${metal}"/>`;
-    case 'shopper': return strap('M300 450C286 130 470 130 456 450',17) + strap('M440 450C426 130 610 130 596 450',17)
-      + body('M160 425H736L702 940Q700 950 688 950H208Q196 950 194 940Z')
-      + `<path d="M160 425H736L732 480H164Z" fill="${t[2]}" opacity=".35"/>`
-      + stitch('M186 500H710M222 520L240 925M674 520L656 925') + rivet(300,462) + rivet(456,462) + rivet(440,462) + rivet(596,462);
-    case 'handle': return strap('M350 590C345 420 551 420 546 590',30)
-      + body('M222 580Q224 560 244 560H652Q672 560 674 580L696 928Q696 950 674 950H222Q200 950 200 928Z')
-      + `<path d="M222 572H674L682 740Q448 815 214 740Z" fill="${leather}" stroke="${t[2]}" stroke-width="3"/>`
-      + stitch('M238 590H658L664 726Q448 792 232 726Z')
-      + `<rect x="418" y="748" width="60" height="44" rx="6" fill="#2c2724"/><circle cx="448" cy="770" r="8" fill="#6d645d"/>`
-      + rivet(350,592) + rivet(546,592);
-    case 'cross': return strap('M236 640C150 -20 746 -20 660 640',14)
-      + body('M216 624Q216 600 240 600H656Q680 600 680 624V922Q680 950 652 950H244Q216 950 216 922Z')
-      + `<path d="M216 618Q448 590 680 618V770Q680 790 660 794L448 832L236 794Q216 790 216 770Z" fill="${leather}" stroke="${t[2]}" stroke-width="3"/>`
-      + stitch('M236 636Q448 612 660 636V772L448 810L236 772Z')
-      + `<rect x="420" y="796" width="56" height="62" rx="8" fill="${metal}"/>` + rivet(236,640) + rivet(660,640);
-    case 'mini': return strap('M352 690C340 470 556 470 544 690',22)
-      + body('M250 700C262 640 340 650 448 650S634 640 646 700L690 872C706 930 670 950 620 950H276C226 950 190 930 206 872Z')
-      + stitch('M268 712C292 672 360 674 448 674S604 672 628 712L668 874C678 912 654 928 616 928H280C242 928 218 912 228 874Z')
-      + `<path d="M262 700Q448 770 634 700" fill="none" stroke="${metal}" stroke-width="9" stroke-linecap="round"/><circle cx="448" cy="736" r="17" fill="${metal}"/>`;
-    case 'card': return `<g transform="rotate(-7 448 790)">`
-      + `<rect x="300" y="580" width="300" height="120" rx="14" fill="#efe9dc"/><rect x="330" y="560" width="300" height="120" rx="14" fill="#3d1519"/>`
-      + body('M236 652Q236 630 258 630H638Q660 630 660 652V908Q660 930 638 930H258Q236 930 236 908Z')
-      + stitch('M256 650H640V910H256Z')
-      + `<path d="M236 724H660M236 802H660" stroke="${t[2]}" stroke-width="5" opacity=".65" fill="none"/></g>`;
-    case 'pouch': return body('M178 640Q178 620 198 620H698Q718 620 718 640L704 930Q702 950 682 950H214Q194 950 192 930Z')
-      + `<path d="M470 620H698Q718 620 718 640L704 930Q702 950 682 950H470Z" fill="#1f1a18"/>`
-      + `<path d="M192 674H704" stroke="${metal}" stroke-width="8" fill="none"/>`
-      + `<path d="M652 674l34 74" stroke="#1f1a18" stroke-width="13" stroke-linecap="round" fill="none"/>`
-      + stitch('M204 700H450V928H216Z');
-    case 'belt': return `<g fill="none"><ellipse cx="448" cy="805" rx="270" ry="120" stroke="${t[2]}" stroke-width="54"/>`
-      + `<ellipse cx="462" cy="795" rx="190" ry="76" stroke="${leather}" stroke-width="50"/>`
-      + `<ellipse cx="448" cy="805" rx="270" ry="120" stroke="${t[3]}" stroke-width="2" stroke-dasharray="7 6" opacity=".5"/>`
-      + `<rect x="385" y="878" width="126" height="92" rx="10" stroke="#57534f" stroke-width="15"/><path d="M448 882v82" stroke="#8b8580" stroke-width="9"/></g>`;
-  }
-};
-
-const defs = (g, t, back) => `<defs>
-  <radialGradient id="b${g}" cx=".32" cy=".3" r=".95"><stop offset="0" stop-color="${back[0]}"/><stop offset="1" stop-color="${back[1]}"/></radialGradient>
-  <linearGradient id="l${g}" x1="0" y1="0" x2="1" y2=".9"><stop offset="0" stop-color="${t[0]}"/><stop offset=".45" stop-color="${t[1]}"/><stop offset="1" stop-color="${t[2]}"/></linearGradient>
-  <linearGradient id="m${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1dcae"/><stop offset=".5" stop-color="#a8864e"/><stop offset="1" stop-color="#d9bd85"/></linearGradient>
-  <radialGradient id="s${g}"><stop offset="0" stop-color="#140c08" stop-opacity=".55"/><stop offset="1" stop-color="#140c08" stop-opacity="0"/></radialGradient>
-  <filter id="g${g}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-</defs>`;
-
+let PRODUCTS = [], CATEGORIES = [], COLLECTIONS = [], settings = null, visualBody = null;
+let ready = false;
 const render = (p, angle = 0) => {
-  if (p.images.length) return `<img src="${esc(p.images[angle % p.images.length])}" alt="${esc(p.name)}" loading="lazy">`;
-  const g = ++uid, t = TONES[p.tone], back = BACKS[p.bg];
-  const art = shapeSVG(p.shape, g, t);
-  const scene = `<rect width="896" height="1200" fill="url(#b${g})"/>
-    <rect y="945" width="896" height="255" fill="#000" opacity=".07"/>
-    <ellipse cx="458" cy="952" rx="330" ry="34" fill="url(#s${g})"/>`;
-  let subject = art;
-  if (angle === 1) subject = `<g transform="translate(448 950) skewY(-4) scale(.62 1) translate(-448 -950)">
-      <g transform="translate(52 0)" style="filter:brightness(.55)">${art}</g>${art}</g>`;
-  if (angle === 2) subject = `<g transform="translate(448 650) scale(2.15) translate(-448 -760)">${art}</g>`;
-  return `<svg viewBox="0 0 896 1200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(p.name)}, ${LABELS[angle].toLowerCase()}">${defs(g,t,back)}${scene}${subject}</svg>`;
+  const src=p?.images?.[angle] || p?.images?.[0];
+  return src ? `<img src="${esc(src)}" alt="${esc(p.name)}" width="896" height="1200" loading="lazy" decoding="async">` : '<span class="photo-placeholder">Fotografía no disponible</span>';
 };
-
-/* Escena de portada: nicho arqueado con luz lateral */
-const heroScene = p => {
-  const g = ++uid;
-  return `<svg viewBox="0 0 896 1100" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(p.name)} sobre un plinto">
-    ${defs(g, TONES[p.tone], ['#e6dccb','#bfae95'])}
-    <rect width="896" height="1100" fill="#cbbfae"/>
-    <path d="M108 940V430a340 340 0 0 1 680 0V940Z" fill="url(#b${g})"/>
-    <path d="M108 940V430a340 340 0 0 1 250-328C245 165 190 290 190 430V940Z" fill="#6c5942" opacity=".2"/>
-    <rect x="0" y="940" width="896" height="160" fill="#a9977e"/>
-    <rect x="150" y="875" width="596" height="34" fill="#efe8db"/><rect x="150" y="909" width="596" height="191" fill="#d8ccb8"/>
-    <ellipse cx="490" cy="882" rx="330" ry="30" fill="url(#s${g})"/>
-    <g transform="translate(0 -70)">${shapeSVG(p.shape, g, TONES[p.tone])}</g>
-  </svg>`;
-};
-
+async function fetchCatalog(){
+ const cfg=window.TIMELESS_CONFIG;
+ if(!cfg?.url||!cfg?.anonKey||!window.supabase?.createClient)throw Error('Configuración no disponible');
+ // Isolate the public client from any administrator session in the same browser.
+ const db=window.supabase.createClient(cfg.url,cfg.anonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'timeless-public-only'}});
+ const read=async q=>{const {data,error}=await q;if(error)throw error;return data;};
+ const all=async(table,columns,order,filter)=>{
+  const rows=[];for(let offset=0;;offset+=500){
+   let q=db.from(table).select(columns).order(order).range(offset,offset+499);
+   if(filter)q=filter(q);
+   const batch=await read(q);rows.push(...batch);if(batch.length<500)return rows;
+  }
+ };
+ const [cats,lines,links,products,photos,config,visual]=await Promise.all([
+  all('categories','id,name,is_active,sort_order','id',q=>q.eq('is_active',true)),
+  all('collections','id,name,description,is_active,sort_order','id',q=>q.eq('is_active',true)),
+  all('collection_products','collection_id,product_id,sort_order','product_id'),
+  all('products','id,category_id,sku,name,subtitle,description,price_clp,sale_price_clp,stock,status,is_featured,color,material,dimensions,care','id',q=>q.eq('status','published')),
+  all('product_images','product_id,storage_path,sort_order','id'),
+  read(db.from('site_settings').select('whatsapp_phone,whatsapp_message').eq('id',1).single()),
+  read(db.from('site_content').select('body').eq('section_key','visual-editor-v1').eq('status','published').maybeSingle())
+ ]);
+ CATEGORIES=cats.sort((a,b)=>a.sort_order-b.sort_order);
+ COLLECTIONS=lines.sort((a,b)=>a.sort_order-b.sort_order);
+ const catMap=new Map(cats.map(x=>[x.id,x.name]));
+ const lineMap=new Map(lines.map(x=>[x.id,x.name]));
+ const live=products.filter(p=>catMap.has(p.category_id));
+ const ids=new Set(live.map(p=>p.id));
+ const grouped=new Map();
+ for(const photo of photos){if(!ids.has(photo.product_id)||typeof photo.storage_path!=='string')continue;const a=grouped.get(photo.product_id)||[];a.push(photo);grouped.set(photo.product_id,a);}
+ // The bucket stays private. Signed links are authorized by existing Storage RLS.
+ const paths=[...new Set([...grouped.values()].flat().map(p=>p.storage_path))];
+ const signed=new Map();
+ for(let i=0;i<paths.length;i+=50){
+  const {data,error}=await db.storage.from('catalog-media').createSignedUrls(paths.slice(i,i+50),3600);
+  if(error)throw error;
+  for(const entry of data||[])if(!entry.error&&entry.path&&entry.signedUrl)signed.set(entry.path,entry.signedUrl);
+ }
+ const memberships=new Map();
+ for(const link of links){if(!lineMap.has(link.collection_id)||!ids.has(link.product_id))continue;const a=memberships.get(link.product_id)||[];a.push(lineMap.get(link.collection_id));memberships.set(link.product_id,a);}
+ PRODUCTS=live.map(p=>({id:p.id,code:p.sku,name:p.name,subtitle:p.subtitle||'',category:catMap.get(p.category_id),collections:memberships.get(p.id)||[],collection:(memberships.get(p.id)||[])[0]||'',price:Number(p.price_clp),salePrice:p.sale_price_clp==null?null:Number(p.sale_price_clp),stock:Number(p.stock),featured:p.is_featured,color:p.color||'',description:p.description||'',dimensions:p.dimensions||'',material:p.material||'',care:p.care||'',images:(grouped.get(p.id)||[]).sort((a,b)=>a.sort_order-b.sort_order).map(x=>signed.get(x.storage_path)).filter(Boolean)})).sort((a,b)=>Number(b.featured)-Number(a.featured)||a.name.localeCompare(b.name,'es'));
+ settings=config;visualBody=visual?.body||null;
+ const phone=String(settings.whatsapp_phone||'').replace(/^\+/,'');
+ if(/^569\d{8}$/.test(phone))WHATSAPP_NUMBER=phone;
+}
 /* ===== Utilidades ===== */
 const $ = id => document.getElementById(id);
-const LABELS = ['Vista frontal','Perfil','Detalle'];
+const LABELS = ['Vista frontal','Perfil','Detalle','Vista adicional'];
 function esc(v){return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const clp = n => new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
 const onSale = p => typeof p.salePrice === 'number' && p.salePrice > 0 && p.salePrice < p.price;
@@ -524,7 +460,7 @@ const discount = p => onSale(p) ? Math.round((p.price - p.salePrice) / p.price *
 const priceHTML = p => onSale(p)
   ? `<span>${clp(p.salePrice)}</span><del><span class="sr">Antes </span>${clp(p.price)}</del><em>-${discount(p)}%</em>`
   : `<span>${clp(p.price)}</span>`;
-const waURL = text => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+const waURL = text => WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` : '#';
 const byId = id => PRODUCTS.find(p => p.id === id);
 
 const loadSelection = () => {
@@ -534,7 +470,7 @@ const loadSelection = () => {
   } catch { return []; }
 };
 
-const state = { category:'', collection:'', search:'', sort:'featured', page:1, active:PRODUCTS[0], angle:0, selection:loadSelection() };
+const state = { category:'', collection:'', search:'', sort:'featured', page:1, active:PRODUCTS[0], angle:0, selection:[] };
 
 let toastTimer;
 const toast = text => {
@@ -550,7 +486,7 @@ const filtered = () => {
   const q = state.search.trim().toLowerCase();
   const list = PRODUCTS.filter(p =>
     (!state.category || p.category === state.category) &&
-    (!state.collection || p.collection === state.collection) &&
+    (!state.collection || p.collections.includes(state.collection)) &&
     (!q || [p.name,p.subtitle,p.color,p.category].some(v => v.toLowerCase().includes(q))));
   if (state.sort === 'price-asc') list.sort((a,b) => priceOf(a) - priceOf(b));
   if (state.sort === 'price-desc') list.sort((a,b) => priceOf(b) - priceOf(a));
@@ -573,7 +509,7 @@ const renderCatalog = () => {
         <button type="button" class="save" data-toggle="${p.id}" aria-pressed="${saved}" aria-label="${saved ? 'Quitar de' : 'Agregar a'} la selección: ${esc(p.name)}">${bagIcon(saved)}</button>
       </div>
       <div class="info">
-        <div><h3><button type="button" data-open="${p.id}">${esc(p.name)}</button></h3><p>${esc(p.subtitle)}</p><p>${esc(p.category)}, ${esc(p.color)}</p></div>
+        <div><h3><button type="button" data-open="${p.id}">${esc(p.name)}</button></h3><p>${esc(p.subtitle)}</p><p>${esc(p.category)}, ${esc(p.color)}</p><p class="stock-note">${p.stock>0?"Disponible":"Sin stock"}</p></div>
         <div class="price">${priceHTML(p)}</div>
       </div>
     </article>`;
@@ -607,20 +543,20 @@ const showAngle = i => {
   $('zoom-inner').innerHTML = render(state.active, i);
   [...$('thumbs').children].forEach((b,n) => b.setAttribute('aria-pressed', String(n === i)));
 };
-const syncAdd = () => $('m-add').textContent = state.selection.includes(state.active.id) ? 'Quitar de la selección' : 'Agregar a la selección';
+const syncAdd = () => { if(!state.active)return; const saved=state.selection.includes(state.active.id);$('m-add').textContent=saved?'Quitar de la selección':state.active.stock>0?'Agregar a la selección':'Sin stock';$('m-add').disabled=!saved&&state.active.stock<=0; };
 
 const openProduct = id => {
-  const p = byId(id) || PRODUCTS[0];
+  const p = byId(id); if(!p)return;
   state.active = p;
   $('m-title').textContent = p.name;
   $('m-subtitle').textContent = p.subtitle;
   $('m-price').innerHTML = priceHTML(p) + (onSale(p) ? `<small>Ahorras ${clp(p.price - p.salePrice)}</small>` : '');
   ['description','dimensions','material','care','color','code'].forEach(k => $('m-' + k).textContent = p[k]);
-  $('m-line').textContent = 'línea ' + p.collection;
-  $('m-swatch').style.background = p.tone === 'duo' ? 'linear-gradient(90deg,#e9e0cf 50%,#1f1a18 50%)' : TONES[p.tone][1];
+  $('m-line').textContent = p.collection ? 'línea ' + p.collection : p.category;
+  $('m-swatch').hidden = true;
   $('m-wa').href = waURL(`Hola TIMELESS TCO, me gustaría consultar por la pieza "${p.name}" (${p.code}, color ${p.color}, ${clp(priceOf(p))}).`);
   syncAdd();
-  $('thumbs').innerHTML = LABELS.map((l,i) => `<button type="button" data-angle="${i}" aria-label="${l}">${render(p,i)}</button>`).join('');
+  $('thumbs').innerHTML = LABELS.slice(0,p.images.length).map((l,i) => `<button type="button" data-angle="${i}" aria-label="${l}">${render(p,i)}</button>`).join('');
   showAngle(0);
   const others = PRODUCTS.filter(o => o.id !== p.id).sort((a,b) => (b.category === p.category) - (a.category === p.category)).slice(0,3);
   $('related').innerHTML = others.map(o => `<button type="button" data-open="${o.id}"><span class="shot"><span>${render(o)}</span></span><strong>${esc(o.name)}</strong><span class="muted">${clp(priceOf(o))}</span></button>`).join('');
@@ -645,7 +581,7 @@ const renderSelection = () => {
 };
 
 const toggle = id => {
-  const p = byId(id), i = state.selection.indexOf(id);
+  const p = byId(id), i = state.selection.indexOf(id); if(!p)return;if(i<0&&p.stock<=0)return toast('Producto sin stock');
   if (i >= 0) state.selection.splice(i,1); else state.selection.push(id);
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.selection)); } catch {}
   renderSelection(); renderCatalog(); syncAdd();
@@ -661,9 +597,9 @@ const reset = () => {
 const goCatalog = () => $('catalogo').scrollIntoView({block:'start'});
 
 document.addEventListener('click', e => {
-  const wa = e.target.closest('a[href^="https://wa.me/56900000000"]');
-  if (wa) { e.preventDefault(); toast('Vista previa: el WhatsApp comercial aún no está configurado'); return; }
-  const t = e.target.closest('[data-open],[data-toggle],[data-collection],[data-line],[data-angle]');
+  const wa = e.target.closest('a[data-wa],#m-wa,#selection-wa');
+  if (wa && !WHATSAPP_NUMBER) { e.preventDefault(); toast('Contacto temporalmente no disponible'); return; }
+  if(!ready)return;const t = e.target.closest('[data-open],[data-toggle],[data-collection],[data-line],[data-angle]');
   if (!t) return;
   if (t.dataset.open) openProduct(t.dataset.open);
   else if (t.dataset.toggle) {
@@ -682,7 +618,7 @@ $('reset').addEventListener('click', reset);
 $('empty-reset').addEventListener('click', reset);
 $('prev').addEventListener('click', () => { state.page--; renderCatalog(); goCatalog(); });
 $('next').addEventListener('click', () => { state.page++; renderCatalog(); goCatalog(); });
-$('m-add').addEventListener('click', () => toggle(state.active.id));
+$('m-add').addEventListener('click', () => {if(state.active)toggle(state.active.id);});
 $('zoom').addEventListener('click', e => { setZoom(!$('zoom').classList.contains('on')); panZoom(e); });
 $('zoom').addEventListener('pointermove', panZoom);
 $('zoom').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') setZoom(false); });
@@ -695,18 +631,36 @@ $('close-drawer').addEventListener('click', () => $('selection-drawer').close())
   $(id).addEventListener('close', () => { if (!document.querySelector('dialog[open]')) document.body.style.overflow = ''; });
 });
 
-/* ===== Inicio ===== */
-document.querySelectorAll('[data-wa]').forEach(a => a.href = waURL(a.dataset.wa));
+/* ===== Inicio: datos, imágenes, estado y render final ===== */
+document.body.dataset.catalogLoading='1';
 $('year').textContent = new Date().getFullYear();
-$('hero-art').outerHTML = heroScene(PRODUCTS[0]);
-$('hero-price').innerHTML = clp(priceOf(PRODUCTS[0]));
-$('line-tiles').innerHTML = [
-  ['Esencial','ttc-04','Piezas para todos los días'],
-  ['Atelier','ttc-02','Neutros luminosos'],
-  ['Nocturne','ttc-06','Negro carbón para la noche']
-].map(([line,id,text]) => `<button type="button" class="line-tile" data-line="${line}"><span class="art">${render(byId(id))}</span><span class="label"><strong>${line}</strong><span>${text}</span></span></button>`).join('');
-renderSelection();
-renderCatalog();
+try{
+ await fetchCatalog();
+ const featured=PRODUCTS[0];
+ state.active=featured||null;
+ state.selection=loadSelection().filter(id=>byId(id)?.stock>0);
+ $('category').innerHTML='<option value="">Toda categoría</option>'+CATEGORIES.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
+ $('collection-tabs').innerHTML='<button type="button" data-collection="" aria-pressed="true">Todas</button>'+COLLECTIONS.map(x=>`<button type="button" data-collection="${esc(x.name)}" aria-pressed="false">${esc(x.name)}</button>`).join('');
+ if(featured){
+  $('hero-name').textContent=featured.name;$('hero-price').textContent=clp(priceOf(featured));
+  $('hero-art').innerHTML=render(featured);
+  document.querySelectorAll('[data-featured]').forEach(b=>{b.dataset.open=featured.id;b.hidden=false;});
+ }else{
+  $('hero-art').innerHTML='<span class="photo-placeholder">Próximamente nuestra colección</span>';
+  document.querySelector('.hero-caption').hidden=true;
+ }
+ const tiles=COLLECTIONS.map(line=>({line,p:PRODUCTS.find(x=>x.collections.includes(line.name))})).filter(x=>x.p);
+ $('line-tiles').innerHTML=tiles.map(({line,p})=>`<button type="button" class="line-tile" data-line="${esc(line.name)}"><span class="art">${render(p)}</span><span class="label"><strong>${esc(line.name)}</strong><span>${esc(line.description||'')}</span></span></button>`).join('');
+ if(!tiles.length){$('colecciones').hidden=true;document.querySelectorAll('a[href="#colecciones"]').forEach(a=>a.hidden=true);}
+ document.querySelectorAll('[data-wa]').forEach(a=>a.href=waURL(settings.whatsapp_message||a.dataset.wa));
+ $('notice').hidden=true;
+ if(visualBody&&window.TimelessVisual){try{window.TimelessVisual.apply(document,window.TimelessVisual.parse(visualBody),{hasLines:tiles.length>0});}catch(e){console.warn('Configuración visual inválida',e);}}
+ if(!PRODUCTS.length){$('empty').querySelector('h3').textContent='Próximamente nuestra colección';$('empty').querySelector('p').textContent='Estamos preparando nuestro catálogo.';$('empty-reset').hidden=true;}
+ renderSelection();renderCatalog();
+ ready=true;
+}catch(e){
+ console.error('Error de catálogo',e);$('notice').textContent='No se pudo cargar la colección. Actualiza la página para reintentar.';$('status').textContent='Catálogo temporalmente no disponible';document.querySelector('.hero-caption').hidden=true;$('hero-art').innerHTML='<span class="photo-placeholder">Colección temporalmente no disponible</span>';$('colecciones').hidden=true;
+}finally{delete document.body.dataset.catalogLoading;document.querySelector('.hero-stage').removeAttribute('aria-busy');}
 })();
 </script>
 </body>
