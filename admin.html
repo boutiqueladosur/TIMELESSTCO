@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel TIMELESS TCO</title>
+<style>
+:root{--bg:#f6f3ee;--ink:#191310;--muted:#6b625a;--wine:#3d1519;--line:#d9d2c7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Jost,Futura,system-ui,sans-serif}
+header{background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 20px;flex-wrap:wrap}
+main{max-width:1040px;margin:0 auto;padding:22px 16px 80px}
+h1,h2{font-family:"Bodoni Moda",Didot,Georgia,serif;font-weight:400;margin:0 0 14px}
+h1{font-size:20px;letter-spacing:.2em;margin:0}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:42px;border:1px solid var(--line);background:#fff;padding:8px 10px}
+textarea{min-height:76px}
+input[type=checkbox]{width:18px;min-height:18px}
+button{min-height:42px;padding:6px 16px;border:1px solid var(--ink);background:transparent;cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+header button{border-color:var(--bg)}
+label{display:block;font-size:13px;color:var(--muted)}
+nav{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+nav button[aria-current="true"]{background:var(--wine);color:#fff;border-color:var(--wine)}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.wide{grid-column:1/-1}
+.box{max-width:400px;margin:40px auto}
+.box>*{margin-bottom:12px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+.row input[type=number]{width:90px}
+.row small{display:block;color:var(--muted)}
+.stock{display:flex;gap:6px}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 30px}
+.photo{border:1px dashed var(--line);padding:8px;text-align:center}
+.photo img{width:100%;aspect-ratio:896/1200;object-fit:cover}
+.photo .none{aspect-ratio:896/1200;display:grid;place-items:center;color:var(--muted)}
+.photo input{font-size:12px;border:0;padding:0;background:none}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;max-width:calc(100% - 24px)}
+#msg.error{background:#8b2c31}
+[hidden]{display:none!important}
+@media(max-width:620px){.photos{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="visual-editor.css">
+</head>
+<body>
+<header><h1>TIMELESS TCO</h1><div><span id="who"></span> <button id="logout" hidden>Cerrar sesión</button></div></header>
+<main id="app"></main>
+<div id="msg" role="status" hidden></div>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="site-visual.js"></script>
+<script src="visual-editor.js"></script>
+<script>
+(() => {
+'use strict';
+const CFG = window.TIMELESS_CONFIG || {};
+const app = document.getElementById('app');
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugify = v => v.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,120);
+const STATUS = {draft:'Borrador (oculto)', published:'Publicado', archived:'Desactivado (oculto)'};
+if (!CFG.url || !CFG.anonKey) { app.innerHTML = '<div class="box"><h2>Falta configurar</h2><p>Completa <b>config.js</b> con la URL y la clave pública de tu proyecto Supabase.</p></div>'; return; }
+// PKCE ties recovery to the browser that requested the email.
+// Exchange the recovery code explicitly before opening any administrative view.
+const db = window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{flowType:'pkce',detectSessionInUrl:false}});
+const recoveryUrl = new URL(location.href);
+recoveryUrl.search=''; recoveryUrl.hash='';
+recoveryUrl.searchParams.set('recovery','1');
+let recoveryUser = null, recoveryUpdated = false;
+let role = '', tab = 'products';
+const isAdmin = () => role === 'admin' || role === 'super_admin';
+
+let timer;
+function say(text, error) {
+  const m = $('#msg'); m.textContent = text; m.className = error ? 'error' : ''; m.hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => m.hidden = true, error ? 7000 : 3000);
+}
+function explain(e) {
+  const t = `${e.code || ''} ${e.message || e}`;
+  if (/23505/.test(t)) return 'Ya existe un registro con ese SKU, nombre de enlace o posición.';
+  if (/products_sale|sale_price_clp/.test(t)) return 'La oferta debe ser mayor que $0 y menor que el precio.';
+  if (/products_published_price/.test(t)) return 'Para publicar, el precio debe ser mayor que $0.';
+  if (/whatsapp_phone/.test(t)) return 'Escribe el WhatsApp con código de país, por ejemplo +56912345678.';
+  if (/PZ004/.test(t)) return 'Otra sesión modificó el registro. Vuelve a abrirlo.';
+  if (/42501|row-level security/.test(t)) return 'Tu rol no permite esta acción.';
+  return e.message || String(e);
+}
+async function run(q) { const {data, error} = await q; if (error) throw error; return data; }
+const guard = fn => { let busy=false; return async (...a) => { if(busy)return; busy=true; try { await fn(...a); } catch (e) { say(explain(e), true); } finally {busy=false;} }; };
+const formData = f => Object.fromEntries(new FormData(f));
+
+/* ===== Acceso con segundo factor ===== */
+function loginView() {
+  app.innerHTML = `<form class="box" id="f"><h2>Ingresar</h2>
+    <label>Correo<input name="email" type="email" required autocomplete="username"></label>
+    <label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="primary">Ingresar</button>
+    <button type="button" id="forgot">Olvidé mi contraseña</button></form>`;
+  $('#forgot').onclick = () => recoveryRequestView($('#f').elements.email.value);
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); await run(db.auth.signInWithPassword(formData(e.target))); await start(); });
+}
+function recoveryRequestView(email='') {
+  app.innerHTML = `<form class="box" id="f"><h2>Recuperar contraseña</h2>
+    <p>Recibirás un enlace si el correo corresponde a una cuenta habilitada. Ábrelo en el mismo navegador en que lo solicitaste.</p>
+    <label>Correo<input name="email" type="email" required autocomplete="email" value="${esc(email)}"></label>
+    <button class="primary" type="submit">Enviar enlace</button>
+    <button type="button" id="back">Volver al ingreso</button><p id="recovery-status" role="status"></p></form>`;
+  $('#back').onclick = loginView;
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const f=e.currentTarget, b=f.querySelector('[type=submit]'), status=$('#recovery-status');
+    if(b.disabled)return; b.disabled=true;
+    try {
+      if(location.protocol!=='https:')throw Error('HTTPS required');
+      await run(db.auth.resetPasswordForEmail(formData(f).email.trim(),{redirectTo:recoveryUrl.href}));
+      status.textContent='Si el correo corresponde a una cuenta habilitada, recibirás el enlace. Revisa también spam.';
+    }catch{status.textContent='No se pudo procesar la solicitud. Inténtalo más tarde o contacta al administrador.';}
+    finally{b.disabled=false;}
+  };
+}
+function cleanRecoveryUrl(){history.replaceState(null,'',location.pathname);}
+async function cancelRecovery(){
+  await run(db.auth.signOut({scope:'local'})); recoveryUser=null; recoveryUpdated=false; role='';
+  cleanRecoveryUrl(); await start();
+}
+function recoveryFailure(){
+  app.innerHTML='<div class="box"><h2>Enlace no válido</h2><p>El enlace puede haber vencido, haberse utilizado o haberse abierto en otro navegador. Solicita uno nuevo.</p><button id="retry">Solicitar nuevo enlace</button></div>';
+  $('#retry').onclick=guard(async()=>{await cancelRecovery();recoveryRequestView();});
+}
+async function recoveryPasswordView(){
+  const {user}=await run(db.auth.getUser());
+  if(!recoveryUser || user?.id!==recoveryUser) return recoveryFailure();
+  const aal=await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
+  if(aal.nextLevel==='aal2' && aal.currentLevel!=='aal2') return mfaView(true);
+  $('#logout').hidden=true; $('#who').textContent=''; role='';
+  app.innerHTML=`<form class="box" id="f"><h2>Crear nueva contraseña</h2><p>Usa al menos 12 caracteres y una contraseña exclusiva.</p>
+    <label>Nueva contraseña<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>
+    <label>Confirmar contraseña<input name="confirm" type="password" minlength="12" required autocomplete="new-password"></label>
+    <button class="primary" type="submit">Guardar contraseña</button><button type="button" id="cancel">Cancelar</button><p id="recovery-status" role="status"></p></form>`;
+  $('#cancel').onclick=guard(cancelRecovery);
+  $('#f').onsubmit=async e=>{
+    e.preventDefault(); const f=e.currentTarget,b=f.querySelector('[type=submit]'), status=$('#recovery-status'), {password,confirm}=formData(f);
+    if(b.disabled)return;
+    if(password!==confirm){status.textContent='Las contraseñas no coinciden.';return;}
+    if(password.length<12 || new TextEncoder().encode(password).length>72){status.textContent='Usa al menos 12 caracteres y un máximo de 72 bytes.';return;}
+    b.disabled=true; $('#cancel').disabled=true;
+    try{
+      const {user:current}=await run(db.auth.getUser());
+      if(current?.id!==recoveryUser)throw Error('Recovery session changed');
+      const level=await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
+      if(level.nextLevel==='aal2' && level.currentLevel!=='aal2')throw Error('MFA required');
+      await run(db.auth.updateUser({password})); recoveryUpdated=true;
+      f.reset();
+      await finishRecovery();
+    }catch{
+      if(recoveryUpdated){showRecoverySignout();return;}
+      status.textContent='No se pudo cambiar la contraseña. Comprueba que el enlace y la sesión sigan vigentes.';
+      b.disabled=false; $('#cancel').disabled=false;
+    }
+  };
+}
+async function finishRecovery(){
+  await run(db.auth.signOut({scope:'global'}));
+  recoveryUpdated=false; recoveryUser=null; role=''; cleanRecoveryUrl(); await start();
+  say('Contraseña actualizada. Inicia sesión nuevamente.');
+}
+function showRecoverySignout(){
+  app.innerHTML='<div class="box"><h2>Contraseña actualizada</h2><p>Falta cerrar las sesiones. Reintenta antes de acceder al panel.</p><button id="finish">Cerrar sesiones</button></div>';
+  $('#finish').onclick=guard(finishRecovery);
+}
+async function begin(){
+  const q=new URL(location.href).searchParams;
+  if(q.get('recovery')!=='1')return start();
+  $('#logout').hidden=true; role='';
+  try{
+    const code=q.get('code');
+    if(!code || q.has('error') || q.has('error_code')) {history.replaceState(null,'',recoveryUrl.href);return recoveryFailure();}
+    const result=await run(db.auth.exchangeCodeForSession(code));
+    if(result.redirectType!=='recovery' || !result.session || !result.user?.id){
+      await run(db.auth.signOut({scope:'local'})); history.replaceState(null,'',recoveryUrl.href);return recoveryFailure();
+    }
+    recoveryUser=result.user.id;
+    // Retain only the recovery marker, never the code or access tokens.
+    history.replaceState(null,'',recoveryUrl.href);
+    await recoveryPasswordView();
+  }catch{history.replaceState(null,'',recoveryUrl.href);recoveryFailure();}
+}
+async function mfaView(forRecovery=false) {
+  const factors = await run(db.auth.mfa.listFactors());
+  let factor = factors.totp.find(f => f.status === 'verified'), setup = '';
+  if (!factor && forRecovery) return recoveryFailure();
+  if (!factor) {
+    for (const f of factors.all.filter(f => f.status !== 'verified')) await run(db.auth.mfa.unenroll({factorId:f.id}));
+    factor = await run(db.auth.mfa.enroll({factorType:'totp'}));
+    setup = `<p>Escanea el código con tu app de autenticación (Google Authenticator u otra).</p>
+      <img alt="Código QR" width="200" src="${esc(factor.totp.qr_code)}"><p>Clave manual: <code>${esc(factor.totp.secret)}</code></p>`;
+  }
+  app.innerHTML = `<form class="box" id="f"><h2>Segundo factor</h2>${setup}
+    <label>Código de 6 dígitos<input name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
+    <button class="primary">Verificar</button>${forRecovery?'<button type="button" id="cancel">Cancelar</button>':''}</form>`;
+  if(forRecovery) $('#cancel').onclick=guard(cancelRecovery);
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); await run(db.auth.mfa.challengeAndVerify({factorId:factor.id, code:formData(e.target).code})); if(forRecovery)await recoveryPasswordView();else await start(); });
+}
+const start = guard(async () => {
+  if(recoveryUpdated)return showRecoverySignout();
+  if(recoveryUser)return recoveryPasswordView();
+  role='';
+  const {session} = await run(db.auth.getSession());
+  $('#logout').hidden = !session; $('#who').textContent = '';
+  if (!session) return loginView();
+  const aal = await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
+  if (aal.currentLevel !== 'aal2') return mfaView();
+  const profile = await run(db.from('profiles').select('display_name,role').eq('id', session.user.id).maybeSingle());
+  if (!profile) { app.innerHTML = '<div class="box"><h2>Sin acceso</h2><p>Tu usuario no tiene un perfil activo en el panel.</p></div>'; return; }
+  role = profile.role; $('#who').textContent = `${profile.display_name} (${role})`;
+  await view();
+});
+$('#logout').onclick = guard(async () => { await run(db.auth.signOut()); role=''; await start(); });
+
+/* ===== Navegación ===== */
+async function view() {
+  app.innerHTML = `<nav>${[['products','Productos'],['groups','Categorías y líneas'],['import','Cargar catálogo'],['settings','Configuración'],['visual','Editor visual'],['legal','Documentos legales'],['orphans','Archivos huérfanos']]
+    .map(([k,n]) => `<button data-tab="${k}" aria-current="${k === tab}">${n}</button>`).join('')}</nav><div id="page"></div>`;
+  $$('[data-tab]').forEach(b => b.onclick = guard(async () => { tab = b.dataset.tab; await view(); }));
+  await ({products:productsView, groups:groupsView, import:importView, settings:settingsView, visual:visualView, legal:legalView, orphans:orphansView})[tab]($('#page'));
+}
+const lookups = async () => ({
+  categories: await run(db.from('categories').select('*').order('sort_order')),
+  collections: await run(db.from('collections').select('*').order('sort_order'))
+});
+
+/* ===== Productos y stock ===== */
+async function productsView(page) {
+  const list = await run(db.from('products').select('id,sku,name,stock,price_clp,sale_price_clp,status,updated_at').order('created_at',{ascending:false}));
+  page.innerHTML = `<button class="primary" id="new">Nuevo producto</button>` + (list.map(p => `<div class="row" data-id="${p.id}" data-stock="${p.stock}" data-revision="${esc(p.updated_at)}">
+    <div><b>${esc(p.name)}</b><small>${esc(p.sku)}, $${(p.sale_price_clp ?? p.price_clp).toLocaleString('es-CL')}, ${STATUS[p.status]}</small></div>
+    <div class="stock"><input type="number" min="0" step="1" value="${p.stock}" aria-label="Stock de ${esc(p.name)}"><button data-save>Guardar stock</button></div>
+    <div><button data-edit>Editar</button>${isAdmin()?'<button data-delete>Eliminar</button>':''}</div></div>`).join('') || '<p>Aún no hay productos. Crea primero una categoría.</p>');
+  $('#new').onclick = guard(() => productForm(page, null));
+  $$('.row', page).forEach(row => {
+    $('[data-edit]', row).onclick = guard(() => productForm(page, row.dataset.id));
+    const del=$('[data-delete]',row); if(del)del.onclick=guard(async()=>{if(!confirm('¿Eliminar definitivamente este producto? Sus fotos quedarán disponibles para limpieza diferida.'))return;const r=await run(db.from('products').delete().eq('id',row.dataset.id).eq('updated_at',row.dataset.revision).select('id'));if(!r.length)throw Error('El producto cambió o no tienes permiso.');await view();say('Producto eliminado');});
+    $('[data-save]', row).onclick = guard(async () => {
+      const value = $('input', row).value, stock = Number(value);
+      if (value === '' || !Number.isInteger(stock) || stock < 0) return say('El stock debe ser un número entero de 0 o más.', true);
+      // Solo guarda si nadie cambió el stock desde que se cargó la lista.
+      const done = await run(db.from('products').update({stock}).eq('id', row.dataset.id).eq('updated_at', row.dataset.revision).select('id'));
+      say(done.length ? 'Stock actualizado' : 'El stock cambió en otra sesión. Revisa el valor actual.', !done.length);
+      await view();
+    });
+  });
+}
+
+async function productForm(page, id) {
+  const {categories, collections} = await lookups();
+  if (!categories.length) return say('Crea primero una categoría.', true);
+  const p = id ? await run(db.from('products').select('*,product_images(id,storage_path,sort_order),collection_products(collection_id)').eq('id', id).single())
+    : {status:'draft', stock:0, product_images:[], collection_products:[]};
+  const mine = new Set(p.collection_products.map(c => c.collection_id));
+  const field = (k, label, extra = '') => `<label>${label}<input name="${k}" value="${esc(p[k])}" ${extra}></label>`;
+  const area = (k, label) => `<label class="wide">${label}<textarea name="${k}">${esc(p[k])}</textarea></label>`;
+  page.innerHTML = `<h2>${id ? 'Editar producto' : 'Nuevo producto'}</h2><form class="grid" id="f">
+    ${field('name','Nombre','required maxlength="200"')}${field('sku','SKU (código único)','required maxlength="80"')}
+    <label>Categoría<select name="category_id">${categories.map(c => `<option value="${c.id}" ${c.id === p.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <label>Estado<select name="status">${Object.entries(STATUS).map(([k,v]) => `<option value="${k}" ${k === p.status ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    ${field('price_clp','Precio CLP','type="number" min="0" step="1" required')}${field('sale_price_clp','Precio de oferta (opcional)','type="number" min="1" step="1"')}
+    ${field('stock','Stock','type="number" min="0" step="1" required')}${field('color','Color')}${field('subtitle','Subtítulo')}
+    ${area('description','Descripción')}${area('material','Material y confección')}${area('dimensions','Medidas')}${area('care','Cuidados')}
+    <label><input type="checkbox" name="is_featured" ${p.is_featured ? 'checked' : ''}> Destacado en portada</label>
+    <fieldset class="wide"><legend>Líneas</legend>${collections.map(c => `<label><input type="checkbox" data-col="${c.id}" ${mine.has(c.id) ? 'checked' : ''} ${mine.has(c.id) && !isAdmin() ? 'disabled' : ''}> ${esc(c.name)}</label>`).join('') || 'Sin líneas creadas'}</fieldset>
+    <div class="wide"><button class="primary">Guardar producto</button> <button type="button" id="back">Volver</button></div></form>
+    <h2 style="margin-top:34px">Fotografías</h2><div id="photos"></div>`;
+  $('#back').onclick = guard(view);
+  $('#f').onsubmit = guard(async e => {
+    e.preventDefault();
+    const d = formData(e.target);
+    const row = {...d, sku:d.sku.trim(), name:d.name.trim(), price_clp:Number(d.price_clp), stock:Number(d.stock),
+      sale_price_clp:d.sale_price_clp === '' ? null : Number(d.sale_price_clp), is_featured:'is_featured' in d};
+    row.slug=id?p.slug:slugify(`${row.name}-${row.sku}`);
+    const saved=await run(db.rpc('save_catalog_product',{p_id:id||null,p_expected:id?p.updated_at:null,p_data:row,p_collections:$$('[data-col]',e.target).filter(b=>b.checked).map(b=>b.dataset.col)}));
+    say('Producto guardado');
+    await productForm(page, saved);
+  });
+  if (id) await photos(p); else $('#photos').textContent = 'Guarda el producto para agregar hasta 4 fotos.';
+}
+
+/* ===== Fotografías ===== */
+async function shrink(file) {       // recorta a 896×1200 y comprime bajo 2 MB
+  const img = await createImageBitmap(file);
+  const w = Math.min(img.width, img.height * 896 / 1200), h = w * 1200 / 896, k = 896 / w;
+  const c = Object.assign(document.createElement('canvas'), {width:Math.round(w * k), height:Math.round(h * k)});
+  c.getContext('2d').drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, c.width, c.height);
+  img.close();
+  const blob = await new Promise(r => c.toBlob(r, 'image/webp', .86));
+  const out = blob && blob.type === 'image/webp' ? blob : await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
+  if (!out || out.size > 2097152) throw new Error('La foto sigue pesando más de 2 MB.');
+  return out;
+}
+async function photos(p) {
+  const box = $('#photos'), bucket = db.storage.from('catalog-media');
+  const rows = await run(db.from('product_images').select('id,storage_path,sort_order').eq('product_id', p.id).order('sort_order'));
+  const urls = {};
+  if (rows.length) (await run(bucket.createSignedUrls(rows.map(r => r.storage_path), 3600))).forEach(x => urls[x.path] = x.signedUrl);
+  box.innerHTML = `<p>La foto 1 es la principal. Se recortan al centro en formato vertical.</p><div class="photos">${[0,1,2,3].map(n => {
+    const r = rows.find(x => x.sort_order === n);
+    return `<div class="photo" data-n="${n}">${r ? `<img src="${esc(urls[r.storage_path])}" alt="Foto ${n+1}">` : '<div class="none">Vacía</div>'}
+      <label>${r ? 'Reemplazar' : 'Subir'} foto ${n+1}<input type="file" accept="image/jpeg,image/png,image/webp"></label>
+      ${r ? '<button type="button" data-cover>Portada</button><button type="button" data-up>←</button><button type="button" data-down>→</button>' : ''}${r && isAdmin() ? '<button type="button" data-del>Eliminar</button>' : ''}</div>`;
+  }).join('')}</div>`;
+  $$('.photo', box).forEach(el => {
+    const n = Number(el.dataset.n), current = rows.find(x => x.sort_order === n);
+    const reorder=async mode=>{const ids=rows.map(x=>x.id), i=ids.indexOf(current.id), j=mode==='cover'?0:i+mode;if(j<0||j>=ids.length)return;ids.splice(i,1);ids.splice(j,0,current.id);await run(db.rpc('reorder_product_images',{p_product_id:p.id,p_image_ids:ids}));await photos(p);say('Orden actualizado');};
+    for(const [attr,mode] of [['cover','cover'],['up',-1],['down',1]]){const b=$('[data-'+attr+']',el);if(b)b.onclick=guard(()=>reorder(mode));}
+    $('input', el).onchange = guard(async e => {
+      const file = e.target.files[0]; if (!file) return;
+      say('Subiendo…');
+      const blob = await shrink(file);
+      const path = `products/${p.id}/${crypto.randomUUID()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+      await run(bucket.upload(path, blob, {contentType:blob.type}));
+      try {
+        if (current) { const changed=await run(db.from('product_images').update({storage_path:path}).eq('id',current.id).eq('storage_path',current.storage_path).select('id')); if(!changed.length) throw new Error('La fotografía cambió en otra sesión.'); }
+        else await run(db.from('product_images').insert({product_id:p.id, storage_path:path, sort_order:n, alt_text:p.name}));
+      } catch (err) { throw new Error('No se pudo asociar la foto. El archivo queda sujeto a limpieza diferida. '+explain(err)); }
+      say('Foto guardada'); await photos(p);
+    });
+    const del = $('[data-del]', el);
+    if (del) del.onclick = guard(async () => {
+      if (!confirm('¿Eliminar esta foto?')) return;
+      const deleted=await run(db.from('product_images').delete().eq('id',current.id).eq('storage_path',current.storage_path).select('id')); if(!deleted.length) throw new Error('La fotografía cambió en otra sesión.');
+      say('Foto desvinculada. Limpieza disponible después de 24 horas.'); await photos(p);
+    });
+  });
+}
+
+/* ===== Categorías y líneas ===== */
+async function groupsView(page) {
+  const data = await lookups();
+  page.innerHTML = [['categories','Categorías'],['collections','Líneas']].map(([table,title]) => `<section data-t="${table}"><h2>${title}</h2>
+    ${data[table].map(x => `<div class="row"><b>${esc(x.name)}</b><span>${x.is_active ? 'Visible' : 'Oculta'}</span><div><button data-rename="${x.id}">Editar</button><button data-id="${x.id}" data-on="${x.is_active}">${x.is_active ? 'Ocultar' : 'Mostrar'}</button></div></div>`).join('')}
+    <form class="grid" style="margin:14px 0 34px"><label>Nombre<input name="name" required maxlength="120"></label><button>Agregar</button></form></section>`).join('');
+  $$('section', page).forEach(sec => {
+    const table = sec.dataset.t;
+    $$('[data-rename]',sec).forEach(b=>b.onclick=guard(async()=>{const x=data[table].find(x=>x.id===b.dataset.rename);const name=prompt('Nuevo nombre',x.name)?.trim();if(!name||name===x.name)return;const r=await run(db.from(table).update({name}).eq('id',x.id).eq('updated_at',x.updated_at).select('id'));if(!r.length)throw Error('Registro modificado o sin permiso.');await view();}));
+    $$('[data-id]', sec).forEach(b => b.onclick = guard(async () => { await run(db.from(table).update({is_active:b.dataset.on !== 'true'}).eq('id', b.dataset.id)); await view(); }));
+    $('form', sec).onsubmit = guard(async e => {
+      e.preventDefault();
+      const name = formData(e.target).name.trim();
+      await run(db.from(table).insert({name, slug:slugify(name), is_active:true, sort_order:data[table].length}));
+      await view();
+    });
+  });
+}
+
+/* ===== Carga del catálogo por CSV ===== */
+const COLS = ['sku','nombre','categoria','precio','oferta','stock','subtitulo','descripcion','color','material','medidas','cuidados'];
+function parseCSV(text) {
+  const sep = text.split('\n')[0].includes(';') ? ';' : ',';
+  const rows = [[]]; let cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"' && text[i+1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
+    else if (c === '"') quoted = true;
+    else if (c === sep || c === '\n') { rows.at(-1).push(cell.trim()); cell = ''; if (c === '\n') rows.push([]); }
+    else if (c !== '\r') cell += c;
+  }
+  rows.at(-1).push(cell.trim());
+  return rows.filter(r => r.some(Boolean));
+}
+async function importView(page) {
+  page.innerHTML = `<h2>Cargar catálogo real</h2><p>Sube un CSV con las columnas <code>${COLS.join(', ')}</code>. Todo entra como borrador: revisa, agrega fotos y publica.</p>
+    <input type="file" id="csv" accept=".csv,text/csv">`;
+  $('#csv').onchange = guard(async e => {
+    const [head, ...rows] = parseCSV((await e.target.files[0].text()).replace(/^﻿/,''));
+    const missing = COLS.filter(c => !head.includes(c));
+    if (missing.length) return say('Faltan columnas: ' + missing.join(', '), true);
+    const {categories} = await lookups();
+    const money = v => v === '' ? null : Number(v.replace(/[$.\s]/g,''));
+    const items = rows.map((r, i) => {
+      const x = Object.fromEntries(head.map((h, n) => [h, r[n] ?? '']));
+      const cat = categories.find(c => c.name.toLowerCase() === x.categoria.toLowerCase());
+      const price = money(x.precio), sale = money(x.oferta), stock = money(x.stock) ?? 0;
+      const bad = !x.sku || !x.nombre ? 'falta sku o nombre' : !cat ? `no existe la categoría "${x.categoria}"`
+        : !Number.isInteger(price) ? 'precio inválido' : sale !== null && !(sale > 0 && sale < price) ? 'oferta inválida'
+        : !Number.isInteger(stock) || stock < 0 ? 'stock inválido' : '';
+      if (bad) throw new Error(`Fila ${i + 2}: ${bad}. No se cargó nada.`);
+      return {sku:x.sku, name:x.nombre, slug:slugify(`${x.nombre}-${x.sku}`), category_id:cat.id, price_clp:price, sale_price_clp:sale, stock,
+        subtitle:x.subtitulo, description:x.descripcion, color:x.color, material:x.material, dimensions:x.medidas, care:x.cuidados, status:'draft'};
+    });
+    await run(db.from('products').insert(items));      // una sola operación: todo o nada
+    say(`${items.length} productos cargados como borrador`);
+  });
+}
+
+/* ===== WhatsApp ===== */
+async function settingsView(page) {
+  const s = await run(db.from('site_settings').select('*').eq('id',1).single());
+  page.innerHTML = `<h2>Configuración comercial</h2><form class="box" id="f" style="margin:0">
+    <label>Número con código de país<input name="whatsapp_phone" value="${esc(s.whatsapp_phone)}" placeholder="+56912345678"></label>
+    <label>Saludo inicial<textarea name="whatsapp_message">${esc(s.whatsapp_message)}</textarea></label>
+    <label>Instagram<input type="url" name="instagram_url" value="${esc(s.instagram_url)}"></label><label>Facebook<input type="url" name="facebook_url" value="${esc(s.facebook_url)}"></label><button class="primary" ${isAdmin() ? '' : 'disabled'}>Guardar</button></form>`;
+  $('#f').onsubmit = guard(async e => {
+    e.preventDefault();
+    const d = formData(e.target), phone = d.whatsapp_phone.replace(/[\s()-]/g,'');
+    const changed=await run(db.from('site_settings').update({whatsapp_phone:phone || null, whatsapp_message:d.whatsapp_message.trim(),instagram_url:d.instagram_url.trim()||null,facebook_url:d.facebook_url.trim()||null}).eq('id',1).eq('updated_at',s.updated_at).select('id'));if(!changed.length)throw Error('Configuración modificada o sin permiso.');await settingsView(page);say('Configuración guardada');
+  });
+}
+/* ===== Editor visual: publicación RPC (migración 009) ===== */
+async function visualView(page){
+ const V=window.TimelessVisual;
+ const {session}=await run(db.auth.getSession());
+ if(!session)throw Error('Sesión no disponible');
+ const query=()=>db.from('site_content').select('id,body,status,updated_at').eq('section_key',V.KEY);
+ const read=async()=>{const r=await run(query().maybeSingle());
+  if(r&&r.status!=='published')throw Error('Existe una configuración visual no publicada; revisar antes de continuar.');
+  return {id:r?.id??null,revision:r?.updated_at??null,value:r?V.parse(r.body):V.defaults()};};
+ await window.mountVisualEditor(page,{load:read,draftKey:'tco-visual:'+CFG.url+':'+session.user.id,notify:say,canPublish:isAdmin(),save:async(value,base)=>{
+  if(!isAdmin())throw Error('Solo un administrador puede publicar desde este panel.');
+  const body=JSON.stringify(V.normalize(value));
+  let saved;
+  try { saved=await run(db.rpc('publish_visual_config',{p_expected:base.revision??null,p_body:body}).single()); }
+  catch(e){if(e.code==='PZ004')throw Error('Otra sesión modificó la configuración. Vuelve a abrir el editor antes de publicar.');throw e;}
+  if(!saved)throw Error('No se recibió confirmación de publicación.');
+  return {id:saved.id,revision:saved.updated_at,value:V.parse(saved.body)};
+ }});
+}
+async function orphansView(page){
+ if(!isAdmin()){page.textContent='Solo administradores.';return;}
+ const rows=await run(db.rpc('list_orphan_catalog_media'));
+ page.innerHTML='<h2>Archivos huérfanos</h2><p>Solo candidatos con al menos 24 horas sin asociación. La política de Storage vuelve a validar antes de eliminar.</p>'+ (rows.map((r,i)=>`<div class="row"><small>${esc(r.object_name)} · ${esc(r.created_at)}</small><button data-remove="${i}">Eliminar archivo</button></div>`).join('')||'<p>No hay candidatos.</p>');
+ $$('[data-remove]',page).forEach(b=>b.onclick=guard(async()=>{const path=rows[Number(b.dataset.remove)].object_name;if(!confirm('¿Eliminar permanentemente este archivo sin asociación?'))return;const fresh=await run(db.rpc('list_orphan_catalog_media'));if(!fresh.some(r=>r.object_name===path))throw Error('El archivo ya no es candidato.');const deleted=await run(db.storage.from('catalog-media').remove([path]));if(!deleted?.some(r=>r.name===path))throw Error('Storage no confirmó la eliminación.');await orphansView(page);say('Archivo eliminado');}));
+}
+async function legalView(page){
+ const types={terms:'Términos',privacy:'Privacidad',shipping:'Despachos',returns:'Cambios y devoluciones'};
+ const rows=await run(db.from('legal_documents').select('*').order('version',{ascending:false}));
+ page.innerHTML='<h2>Documentos legales</h2><p>La publicación de una nueva versión requiere archivar la anterior. No se reemplaza automáticamente un documento publicado.</p>'+Object.entries(types).map(([k,t])=>`<section><h3>${t}</h3>${rows.filter(r=>r.document_type===k).map(r=>`<div class="row"><span>${esc(r.title)} · v${r.version} · ${esc(r.status)}</span><button data-legal="${r.id}">Abrir</button></div>`).join('')}${isAdmin()?`<button data-new-legal="${k}">Nuevo borrador</button>`:''}</section>`).join('');
+ const edit=(r,k)=>{page.innerHTML=`<h2>${esc(types[k])}</h2><form id="legal-form" class="grid"><label>Título<input name="title" required value="${esc(r?.title)}" ${!isAdmin()?'readonly':''}></label><label class="wide">Contenido<textarea name="body" required rows="12" ${!isAdmin()?'readonly':''}>${esc(r?.body)}</textarea></label><div class="wide">${isAdmin()?'<button class="primary">Guardar</button>':''}<button type="button" id="legal-back">Volver</button>${r&&isAdmin()&&r.status!=='archived'?`<button type="button" id="legal-status">${r.status==='published'?'Archivar':'Publicar'}</button>`:''}</div></form>`;
+ $('#legal-back').onclick=guard(()=>legalView(page));$('#legal-form').onsubmit=guard(async e=>{e.preventDefault();if(!isAdmin())return;const d=formData(e.target);if(r){const saved=await run(db.from('legal_documents').update(d).eq('id',r.id).eq('updated_at',r.updated_at).select('id'));if(!saved.length)throw Error('Documento modificado en otra sesión.');}else{const version=Math.max(0,...rows.filter(x=>x.document_type===k).map(x=>x.version))+1;await run(db.from('legal_documents').insert({...d,document_type:k,version,status:'draft'}));}await legalView(page);say('Documento guardado');});
+ const b=$('#legal-status');if(b)b.onclick=guard(async()=>{if(!confirm('¿Cambiar el estado del documento guardado?'))return;const status=r.status==='published'?'archived':'published';if(status==='published'&&rows.some(x=>x.document_type===k&&x.status==='published'))throw Error('Ya existe una versión publicada.');const changed=await run(db.from('legal_documents').update({status,...(status==='published'?{published_at:new Date().toISOString()}:{})}).eq('id',r.id).eq('updated_at',r.updated_at).select('id'));if(!changed.length)throw Error('Documento modificado o sin permiso.');await legalView(page);say('Estado actualizado');});};
+ $$('[data-legal]',page).forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.id===b.dataset.legal);edit(r,r.document_type);});$$('[data-new-legal]',page).forEach(b=>b.onclick=()=>edit(null,b.dataset.newLegal));
+}
+guard(begin)();
+})();
+</script>
+</body>
+</html>
