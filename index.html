@@ -284,7 +284,7 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.500z"/></svg><span class="txt">WhatsApp</span>
       </a>
       <button type="button" id="open-selection" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="txt">Mi carrito</span><span id="selection-count">0</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M 5 8 H 19 L 18 21 H 6 Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="txt">Mi carrito</span><span id="selection-count">0</span>
       </button>
     </div>
   </div>
@@ -405,7 +405,7 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
 </dialog>
 
 <dialog id="selection-drawer" aria-labelledby="drawer-title">
-  <div class="drawer-head"><h2 id="drawer-title">Mi carrito</h2><button type="button" class="close" id="close-drawer" aria-label="Cerrar carrito"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="drawer-head"><h2 id="drawer-title">Mi carrito</h2><button type="button" class="close" id="close-drawer" aria-label="Cerrar carrito"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M 18 6 L 6 18 M 6 6 L 18 18"/></svg></button></div>
   <div class="drawer-body" id="selection-list"></div>
   <div class="drawer-foot">
     <div class="total"><span>Total estimado</span><span id="selection-total" aria-live="polite"></span></div>
@@ -679,8 +679,8 @@ function cartIssue(){
 }
 const renderSelection = (editing) => {
   const list=$('selection-list'), link=$('selection-wa');
-  for (const [id,qty] of state.selection) {
-    if (!usable(byId(id)) || typeof qty!=='bigint' || qty<1n) {
+  for (const [id, qty] of state.selection) {
+    if (!usable(byId(id)) || typeof qty !== 'bigint' || qty < 1n) {
       state.selection.delete(id);
       editing=null;
     }
@@ -689,7 +689,9 @@ const renderSelection = (editing) => {
   let count = 0n, total = 0n;
   const lines = [];
   for (const [id, qty] of state.selection) {
-    const p = byId(id), price = priceOf(p), subtotal = BigInt(price) * qty;
+    const p = byId(id);
+    const price = priceOf(p);
+    const subtotal = BigInt(price) * qty;
     count += qty;
     total += subtotal;
     lines.push(`• ${[p.name,p.color,p.code].filter(Boolean).join(' · ')}\n${qty} × ${clp(price)} = ${clp(subtotal)}`);
@@ -729,50 +731,88 @@ function addUnit(id){
   updateCart();
   toast(`${byId(id).name} · En tu carrito: ${qty}`);
 }
-$('selection-list').addEventListener('click',e=>{
-  const button=e.target.closest('button[data-action]');
-  if (!button) return;
-  const row=button.closest('[data-row]'), id=row.dataset.row, action=button.dataset.action;
-  const invalid=Array.from($('selection-list').querySelectorAll('input:invalid'))
-    .find(field=>field.closest('[data-row]')!==row);
-  if (invalid) { invalid.focus(); return; }
-  const index=Array.from(row.parentNode.children).indexOf(row);
-  const qty=state.selection.get(id);
-  if (action==='remove') state.selection.delete(id);
-  else if (action==='plus') state.selection.set(id,qty+1n);
-  else if (qty>1n) state.selection.set(id,qty-1n);
-  updateCart();
-  const next=$('selection-list').children[index];
-  (next?.querySelector(`[data-action="${action}"]:enabled`) || next?.querySelector('input') || $('continue-cart')).focus();
-});
-// Mantener el campo y el foco al escribir, incluso al pulsar WhatsApp inmediatamente.
-$('selection-list').addEventListener('input',e=>{
-  const input=e.target, row=input.closest('[data-row]');
-  if (!row) return;
-  const valid=validQty(input.value);
-  input.setCustomValidity(valid?'':'Ingresa una cantidad entera mayor que cero.');
-  input.setAttribute('aria-invalid',String(!valid));
+const cartList = $('selection-list');
+
+function readQuantity(input) {
+  const row = input.closest('[data-row]');
+  if (!row || !state.selection.has(row.dataset.row)) return false;
+  const id = row.dataset.row;
+  const valid = validQty(input.value);
+  const wasInvalid = input.getAttribute('aria-invalid') === 'true';
   if (!valid) {
-    disableOrder('Corrige la cantidad. Usa un número entero mayor que cero.');
-    return;
+    const message = 'Ingresa una cantidad entera mayor que cero.';
+    input.setCustomValidity(message);
+    input.setAttribute('aria-invalid', 'true');
+    disableOrder(message);
+    return false;
   }
-  state.selection.set(row.dataset.row,BigInt(input.value));
-  updateCart(row);
+  if (wasInvalid) {
+    input.setCustomValidity('');
+    input.removeAttribute('aria-invalid');
+  }
+  const qty = BigInt(input.value);
+  if (wasInvalid || state.selection.get(id) !== qty || !$('selection-wa').hasAttribute('href')) {
+    state.selection.set(id, qty);
+    updateCart(row);
+  }
+  return true;
+}
+
+// No todos los métodos de edición producen la misma secuencia de eventos.
+for (const type of ['input', 'change', 'focusout']) {
+  cartList.addEventListener(type, event => {
+    if (event.target.matches('.quantity input')) readQuantity(event.target);
+  });
+}
+
+cartList.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const row = button.closest('[data-row]');
+  if (!row) return;
+  const id = row.dataset.row;
+  const action = button.dataset.action;
+  for (const field of cartList.querySelectorAll('.quantity input')) {
+    if (action === 'remove' && row.contains(field)) continue;
+    if (!readQuantity(field)) {
+      field.focus();
+      return;
+    }
+  }
+  const qty = state.selection.get(id);
+  if (typeof qty !== 'bigint' || !cartList.contains(row)) return;
+  const index = Array.from(cartList.children).indexOf(row);
+  if (action === 'remove') state.selection.delete(id);
+  else if (action === 'plus') state.selection.set(id, qty + 1n);
+  else if (action === 'minus' && qty > 1n) state.selection.set(id, qty - 1n);
+  else return;
+  updateCart();
+  const next = cartList.children[Math.min(index, state.selection.size - 1)];
+  const sameAction = next?.querySelector(`[data-action="${action}"]:enabled`);
+  (sameAction || next?.querySelector('input') || $('continue-cart')).focus();
 });
 
-// Revalidar el pedido incluso si un campo ha cambiado sin emitir un evento input.
-$('selection-wa').addEventListener('click',e=>{
-  const issue=cartIssue();
-  if (issue || !state.selection.size || !WHATSAPP_NUMBER) {
-    e.preventDefault();
-    e.stopPropagation();
-    disableOrder(issue || 'No se puede consultar este pedido en este momento.');
-    $('selection-list').querySelector('input:invalid')?.focus();
-    return;
+// No abrir un pedido distinto de las cantidades y del total que se muestran.
+function checkOrder(event) {
+  const link = $('selection-wa');
+  const issue = cartIssue();
+  const readyToSend = !issue && state.selection.size > 0 &&
+    WHATSAPP_NUMBER && link.hasAttribute('href');
+  if (readyToSend) return;
+  event.preventDefault();
+  event.stopPropagation();
+  disableOrder(issue || 'No se puede consultar este pedido en este momento.');
+  const field = Array.from(cartList.querySelectorAll('.quantity input')).find(input => {
+    const id = input.closest('[data-row]').dataset.row;
+    return !validQty(input.value) || input.value !== String(state.selection.get(id));
+  });
+  if (field) {
+    field.focus();
+    if (!validQty(field.value)) readQuantity(field);
   }
-  renderSelection();
-  if (!$('selection-wa').hasAttribute('href')) e.preventDefault();
-});
+}
+$('selection-wa').addEventListener('click', checkOrder);
+$('selection-wa').addEventListener('auxclick', checkOrder);
 
 /* ===== Eventos ===== */
 const reset = () => {
