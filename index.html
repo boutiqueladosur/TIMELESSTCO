@@ -115,7 +115,7 @@ header{position:sticky;top:0;z-index:30;background:rgba(246,243,238,.94);backdro
 .media{position:relative}
 .save{position:absolute;right:12px;top:12px;width:44px;height:44px;background:var(--porcelain);display:grid;place-items:center}
 .save svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4}
-.save[aria-pressed="true"]{background:var(--bordeaux);color:#fff}
+.save.in-cart{background:var(--bordeaux);color:#fff}
 .info{padding-top:18px}
 .info .price{margin-top:8px}
 .info h3{font-size:clamp(17px,1.8vw,23px);overflow-wrap:anywhere}
@@ -240,6 +240,30 @@ details p{padding-bottom:20px;color:var(--muted);font-size:15px}
 .photo-placeholder{display:grid;place-items:center;width:100%;height:100%;min-height:70px;background:#e8e1d8;color:#625b55;font-size:12px;text-align:center;padding:12px}
 .stock-note{font-size:12px;color:var(--muted)}
 body[data-catalog-loading] .toolbar{visibility:hidden}
+#cart-prompt{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));right:18px;z-index:30;display:flex;background:var(--bordeaux);color:white;box-shadow:0 5px 18px #0002}
+#cart-prompt button{min-height:48px;padding:0 18px;color:inherit}
+#hide-cart{border-left:1px solid #ffffff55;font-size:20px}
+#toast{bottom:86px;pointer-events:none}
+#selection-drawer{max-width:100%;overflow:auto}
+.drawer-body{min-height:140px}
+.drawer-foot{gap:10px;padding:16px 24px max(12px,env(safe-area-inset-bottom))}
+.drawer-foot p,.cart-actions{font-size:13px}
+.cart-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cart-actions button{min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.quantity{display:inline-flex;align-items:center;border:1px solid var(--line);margin-top:10px}
+.quantity button,.quantity input{width:44px;height:44px;text-align:center;font-size:18px}
+.quantity input{width:62px;background:transparent;border:0;color:inherit;font-size:16px}
+.quantity input:invalid{outline:2px solid var(--bordeaux)}
+.quantity button:disabled{opacity:.35}
+.item{grid-template-columns:72px minmax(0,1fr);overflow-wrap:anywhere}
+.item .art{align-self:start;overflow:hidden}
+.total{overflow-wrap:anywhere;gap:8px}
+#selection-count{width:auto;padding:0 4px;max-width:6em;overflow:hidden}
+#selection-wa{padding:0 10px;text-align:center}
+@media(max-width:480px){
+.drawer-head,.drawer-body,.drawer-foot{padding-inline:16px}
+.item{gap:12px;grid-template-columns:60px minmax(0,1fr)}
+}
 </style>
 </head>
 <body id="top">
@@ -254,8 +278,8 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
       <a data-wa="Hola TIMELESS TCO, me gustaría recibir asesoría sobre su colección." href="#" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.500z"/></svg><span class="txt">WhatsApp</span>
       </a>
-      <button type="button" id="open-selection">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="txt">Selección</span><span id="selection-count">0</span>
+      <button type="button" id="open-selection" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 13H6L5 8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg><span class="txt">Mi carrito</span><span id="selection-count">0</span>
       </button>
     </div>
   </div>
@@ -363,7 +387,7 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
       <p id="m-description"></p>
       <div class="color-row"><span class="swatch" id="m-swatch"></span><span id="m-color"></span></div>
       <div class="actions">
-        <button type="button" class="btn btn-solid" id="m-add"></button>
+        <button type="button" class="btn btn-solid" id="m-add">Agregar al carrito</button><button type="button" class="btn btn-line" id="modal-cart" hidden>Ver mi carrito</button>
         <a class="btn btn-line" id="m-wa" href="#" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
       </div>
       <details open><summary>Dimensiones</summary><p id="m-dimensions"></p></details>
@@ -376,14 +400,17 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
 </dialog>
 
 <dialog id="selection-drawer" aria-labelledby="drawer-title">
-  <div class="drawer-head"><h2 id="drawer-title">Tu selección</h2><button type="button" class="close" id="close-drawer" aria-label="Cerrar selección"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="drawer-head"><h2 id="drawer-title">Mi carrito</h2><button type="button" class="close" id="close-drawer" aria-label="Cerrar carrito"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="drawer-body" id="selection-list"></div>
   <div class="drawer-foot">
-    <div class="total"><span>Total estimado</span><span id="selection-total"></span></div>
-    <a class="btn btn-solid" id="selection-wa" href="#" target="_blank" rel="noopener noreferrer">Enviar consulta por WhatsApp</a>
+    <div class="total"><span>Total estimado</span><span id="selection-total" aria-live="polite"></span></div>
+    <p class="muted">Confirmamos disponibilidad, envío y forma de pago por WhatsApp.</p>
+    <a class="btn btn-solid" id="selection-wa" href="#" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>
+    <div class="cart-actions"><button type="button" id="continue-cart">Seguir comprando</button><button type="button" id="clear-cart">Vaciar carrito</button></div>
   </div>
 </dialog>
 
+<div id="cart-prompt" hidden><button type="button" id="view-cart">Ver mi carrito</button><button type="button" id="hide-cart" aria-label="Ocultar acceso al carrito">×</button></div>
 <div id="toast" popover="manual" role="status"></div>
 
 <script src="vendor/supabase.js"></script>
@@ -464,13 +491,19 @@ const waURL = text => WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=$
 const byId = id => PRODUCTS.find(p => p.id === id);
 
 const loadSelection = () => {
+  const cart = new Map();
   try {
-    const ids = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(ids) ? ids.filter((id,i) => byId(id) && ids.indexOf(id) === i) : [];
-  } catch { return []; }
+    const rows = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(rows)) for (const row of rows) {
+      // La versión anterior guardaba solo los identificadores.
+      const [id, qty] = Array.isArray(row) ? row : [row, '1'];
+      if (byId(id) && /^[1-9]\d*$/.test(qty)) cart.set(id, BigInt(qty));
+    }
+  } catch {}
+  return cart;
 };
 
-const state = { category:'', collection:'', search:'', sort:'featured', page:1, active:PRODUCTS[0], angle:0, selection:[] };
+const state = { category:'', collection:'', search:'', sort:'featured', page:1, active:PRODUCTS[0], angle:0, selection:new Map() };
 
 let toastTimer;
 const toast = text => {
@@ -494,22 +527,20 @@ const filtered = () => {
   return list;
 };
 
-const bagIcon = saved => `<svg viewBox="0 0 24 24" aria-hidden="true">${saved ? '<path d="m5 12 4 4L19 7"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg>`;
-
 const renderCatalog = () => {
   const list = filtered();
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
   state.page = Math.min(state.page, pages);
   const items = list.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE);
   $('grid').innerHTML = items.map(p => {
-    const saved = state.selection.includes(p.id);
+    const saved = state.selection.has(p.id);
     return `<article class="card">
       <div class="media">
         <button type="button" class="shot" data-open="${p.id}" aria-label="Ver ficha de ${esc(p.name)}"><span>${render(p,0)}</span><span class="alt" aria-hidden="true">${render(p,2)}</span></button>
-        <button type="button" class="save" data-toggle="${p.id}" aria-pressed="${saved}" aria-label="${saved ? 'Quitar de' : 'Agregar a'} la selección: ${esc(p.name)}">${bagIcon(saved)}</button>
+        <button type="button" class="save${saved ? ' in-cart' : ''}" data-toggle="${p.id}" aria-label="Agregar al carrito: ${esc(p.name)}">＋</button>
       </div>
       <div class="info">
-        <div><h3><button type="button" data-open="${p.id}">${esc(p.name)}</button></h3><p>${esc(p.subtitle)}</p><p>${esc(p.category)}, ${esc(p.color)}</p><p class="stock-note">${p.stock>0?"Disponible":"Sin stock"}</p></div>
+        <div><h3><button type="button" data-open="${p.id}">${esc(p.name)}</button></h3><p>${esc(p.subtitle)}</p><p>${esc(p.category)}, ${esc(p.color)}</p><p class="stock-note">Disponibilidad por WhatsApp</p></div>
         <div class="price">${priceHTML(p)}</div>
       </div>
     </article>`;
@@ -543,7 +574,11 @@ const showAngle = i => {
   $('zoom-inner').innerHTML = render(state.active, i);
   [...$('thumbs').children].forEach((b,n) => b.setAttribute('aria-pressed', String(n === i)));
 };
-const syncAdd = () => { if(!state.active)return; const saved=state.selection.includes(state.active.id);$('m-add').textContent=saved?'Quitar de la selección':state.active.stock>0?'Agregar a la selección':'Sin stock';$('m-add').disabled=!saved&&state.active.stock<=0; };
+const syncAdd = () => {
+  const qty = state.selection.get(state.active?.id);
+  $('m-add').textContent = qty ? 'Agregar otra unidad' : 'Agregar al carrito';
+  $('modal-cart').hidden = !state.selection.size;
+};
 
 const openProduct = id => {
   const p = byId(id); if(!p)return;
@@ -565,28 +600,86 @@ const openProduct = id => {
   document.body.style.overflow = 'hidden';
 };
 
-/* ===== Selección ===== */
-const renderSelection = () => {
-  const items = state.selection.map(byId);
-  const total = items.reduce((s,p) => s + priceOf(p), 0);
-  $('selection-count').textContent = items.length;
-  $('selection-total').textContent = clp(total);
-  $('selection-list').innerHTML = items.length ? items.map(p => `<div class="item">
+/* ===== Carrito ===== */
+const renderSelection = (editing) => {
+  let count = 0n, total = 0n;
+  const lines = [];
+  const html = [];
+  for (const [id, qty] of state.selection) {
+    const p = byId(id), price = priceOf(p), subtotal = BigInt(price) * qty;
+    count += qty;
+    total += subtotal;
+    lines.push(`• ${[p.name,p.color,p.code].filter(Boolean).join(' · ')}\n${qty} × ${clp(price)} = ${clp(subtotal)}`);
+    if (editing) continue;
+    html.push(`<div class="item" data-row="${esc(id)}">
       <div class="art">${render(p)}</div>
-      <div><strong>${esc(p.name)}</strong><p>${esc(p.color)}</p><p>${clp(priceOf(p))}</p><button type="button" class="link" data-toggle="${p.id}">Quitar</button></div>
-    </div>`).join('') : '<p class="muted" style="padding-top:24px">Aún no has guardado piezas. Usa el botón + en el catálogo.</p>';
-  $('selection-wa').href = waURL(items.length
-    ? `Hola TIMELESS TCO, me gustaría consultar por estas piezas:\n${items.map(p => `- ${p.name} (${p.code}, ${p.color}): ${clp(priceOf(p))}`).join('\n')}\nTotal estimado: ${clp(total)}`
-    : 'Hola TIMELESS TCO, me gustaría consultar por su catálogo.');
+      <div><strong>${esc(p.name)}</strong><p>${esc(p.color)} · ${clp(price)} c/u</p>
+        <div class="quantity">
+          <button type="button" data-action="minus" aria-label="Restar una unidad de ${esc(p.name)}" ${qty===1n?'disabled':''}>−</button>
+          <input inputmode="numeric" aria-label="Cantidad de ${esc(p.name)}" value="${qty}">
+          <button type="button" data-action="plus" aria-label="Sumar una unidad de ${esc(p.name)}">+</button>
+        </div>
+        <div class="cart-actions"><span>Subtotal ${clp(subtotal)}</span><button type="button" data-action="remove" aria-label="Quitar ${esc(p.name)}">Quitar</button></div>
+      </div></div>`);
+  }
+  $('selection-count').textContent = String(count);
+  $('selection-total').textContent = clp(total);
+  if (editing) {
+    const qty=state.selection.get(editing.dataset.row);
+    editing.querySelector('[data-action=minus]').disabled=qty===1n;
+    editing.querySelector('.cart-actions span').textContent='Subtotal '+clp(BigInt(priceOf(byId(editing.dataset.row)))*qty);
+  } else $('selection-list').innerHTML = html.join('') || '<p class="muted">Tu carrito está vacío. Usa el botón + para agregar productos.</p>';
+  $('clear-cart').hidden = $('selection-wa').hidden = !count;
+  $('selection-wa').href = count ? waURL(`Hola TIMELESS TCO, me gustaría consultar por este pedido:\n\n${lines.join('\n\n')}\n\nTotal estimado: ${clp(total)}\n¿Me confirman disponibilidad, envío y forma de pago?`) : '#';
 };
 
-const toggle = id => {
-  const p = byId(id), i = state.selection.indexOf(id); if(!p)return;if(i<0&&p.stock<=0)return toast('Producto sin stock');
-  if (i >= 0) state.selection.splice(i,1); else state.selection.push(id);
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.selection)); } catch {}
-  renderSelection(); renderCatalog(); syncAdd();
-  toast(i >= 0 ? `${p.name} se quitó de tu selección` : `${p.name} se agregó a tu selección`);
-};
+function updateCart(editing){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(state.selection, ([id,q])=>[id,String(q)]))); } catch {}
+  renderSelection(editing);
+  syncAdd();
+  for (const button of $('grid').querySelectorAll('[data-toggle]')) {
+    button.classList.toggle('in-cart',state.selection.has(button.dataset.toggle));
+  }
+}
+function addUnit(id){
+  if (!byId(id)) return;
+  if (!state.selection.size) $('cart-prompt').hidden = $('product-modal').open;
+  const qty = (state.selection.get(id)||0n)+1n;
+  state.selection.set(id,qty);
+  updateCart();
+  toast(`${byId(id).name} · En tu carrito: ${qty}`);
+}
+$('selection-list').addEventListener('click',e=>{
+  const button=e.target.closest('button[data-action]');
+  if (!button) return;
+  const row=button.closest('[data-row]'), id=row.dataset.row, action=button.dataset.action;
+  const index=Array.from(row.parentNode.children).indexOf(row);
+  const qty=state.selection.get(id);
+  if (action==='remove') state.selection.delete(id);
+  else if (action==='plus') state.selection.set(id,qty+1n);
+  else if (qty>1n) state.selection.set(id,qty-1n);
+  updateCart();
+  const next=$('selection-list').children[index];
+  (next?.querySelector(`[data-action="${action}"]:enabled`) || next?.querySelector('input') || $('continue-cart')).focus();
+});
+// Mantener el campo y el foco al escribir, incluso al pulsar WhatsApp inmediatamente.
+$('selection-list').addEventListener('input',e=>{
+  const input=e.target, row=input.closest('[data-row]');
+  if (!row) return;
+  const valid=/^[1-9]\d*$/.test(input.value);
+  input.setCustomValidity(valid?'':'Ingresa una cantidad entera mayor que cero.');
+  if (!valid) { $('selection-wa').hidden=true; return; }
+  state.selection.set(row.dataset.row,BigInt(input.value));
+  updateCart(row);
+});
+$('selection-list').addEventListener('focusout',e=>{
+  const input=e.target;
+  if (input.matches('input:invalid')) {
+    input.value=String(state.selection.get(input.closest('[data-row]').dataset.row));
+    input.setCustomValidity('');
+    $('selection-wa').hidden=false;
+  }
+});
 
 /* ===== Eventos ===== */
 const reset = () => {
@@ -603,10 +696,7 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.dataset.open) openProduct(t.dataset.open);
   else if (t.dataset.toggle) {
-    const id = t.dataset.toggle, inGrid = $('grid').contains(t), inDrawer = $('selection-drawer').contains(t);
-    toggle(id);
-    if (inGrid) $('grid').querySelector(`[data-toggle="${id}"]`)?.focus();
-    if (inDrawer) $('close-drawer').focus();
+    addUnit(t.dataset.toggle);
   }
   else if (t.dataset.angle !== undefined) showAngle(Number(t.dataset.angle));
   else if (t.dataset.line) { reset(); state.collection = t.dataset.line; renderCatalog(); goCatalog(); }
@@ -618,12 +708,26 @@ $('reset').addEventListener('click', reset);
 $('empty-reset').addEventListener('click', reset);
 $('prev').addEventListener('click', () => { state.page--; renderCatalog(); goCatalog(); });
 $('next').addEventListener('click', () => { state.page++; renderCatalog(); goCatalog(); });
-$('m-add').addEventListener('click', () => {if(state.active)toggle(state.active.id);});
+$('m-add').addEventListener('click', () => {if(state.active)addUnit(state.active.id);});
 $('zoom').addEventListener('click', e => { setZoom(!$('zoom').classList.contains('on')); panZoom(e); });
 $('zoom').addEventListener('pointermove', panZoom);
 $('zoom').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') setZoom(false); });
 $('zoom-btn').addEventListener('click', () => setZoom(!$('zoom').classList.contains('on')));
-$('open-selection').addEventListener('click', () => { $('selection-drawer').showModal(); document.body.style.overflow = 'hidden'; });
+function openCart(){
+  $('cart-prompt').hidden=true;
+  if ($('product-modal').open) $('product-modal').close();
+  $('selection-drawer').showModal();
+  document.body.style.overflow='hidden';
+}
+for (const id of ['open-selection','view-cart','modal-cart']) $(id).onclick=openCart;
+$('hide-cart').onclick=()=>{ $('cart-prompt').hidden=true; };
+$('continue-cart').onclick=()=>{ $('selection-drawer').close(); goCatalog(); };
+$('clear-cart').onclick=()=>{
+  if (!confirm('¿Vaciar el carrito?')) return;
+  state.selection.clear();
+  updateCart();
+  $('continue-cart').focus();
+};
 $('close-modal-btn').addEventListener('click', () => $('product-modal').close());
 $('close-drawer').addEventListener('click', () => $('selection-drawer').close());
 ['product-modal','selection-drawer'].forEach(id => {
@@ -638,7 +742,7 @@ try{
  await fetchCatalog();
  const featured=PRODUCTS[0];
  state.active=featured||null;
- state.selection=loadSelection().filter(id=>byId(id)?.stock>0);
+ state.selection=loadSelection();
  $('category').innerHTML='<option value="">Toda categoría</option>'+CATEGORIES.map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
  $('collection-tabs').innerHTML='<button type="button" data-collection="" aria-pressed="true">Todas</button>'+COLLECTIONS.map(x=>`<button type="button" data-collection="${esc(x.name)}" aria-pressed="false">${esc(x.name)}</button>`).join('');
  if(featured){
@@ -658,6 +762,7 @@ try{
  if(!PRODUCTS.length){$('empty').querySelector('h3').textContent='Próximamente nuestra colección';$('empty').querySelector('p').textContent='Estamos preparando nuestro catálogo.';$('empty-reset').hidden=true;}
  renderSelection();renderCatalog();
  ready=true;
+ $('open-selection').disabled=false;
 }catch(e){
  console.error('Error de catálogo',e);$('notice').textContent='No se pudo cargar la colección. Actualiza la página para reintentar.';$('status').textContent='Catálogo temporalmente no disponible';document.querySelector('.hero-caption').hidden=true;$('hero-art').innerHTML='<span class="photo-placeholder">Colección temporalmente no disponible</span>';$('colecciones').hidden=true;
 }finally{delete document.body.dataset.catalogLoading;document.querySelector('.hero-stage').removeAttribute('aria-busy');}
