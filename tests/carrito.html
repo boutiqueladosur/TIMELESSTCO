@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; frame-src 'self' about:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>TIMELESS TCO | Pruebas del carrito</title>
+<style>
+body{margin:0;background:#f8f5f1;color:#231c1e;font:16px/1.5 system-ui,sans-serif}
+main{max-width:740px;margin:5vh auto;background:white;border-top:4px solid #69253b;padding:clamp(18px,4vw,42px)}
+small{letter-spacing:.16em;color:#69253b;font-weight:700}h1{font:normal 36px Georgia,serif;margin:14px 0}
+li{border-top:1px solid #dad5d1;padding:9px 0}ol{list-style:none;padding:0}
+b{display:inline-block;min-width:92px;font-size:13px;color:#1e6545}
+.fail b{color:#98283e}button{background:#301c24;color:white;border:0;padding:14px 20px;font:inherit;cursor:pointer}
+iframe{position:fixed;left:-3000px;top:0;height:760px;border:0;pointer-events:none}
+</style>
+</head>
+<body>
+<main>
+<small>TIMELESS TCO · DESARROLLO</small>
+<h1>Pruebas del carrito</h1>
+<p>Se usa el código de la tienda con dos artículos ficticios y almacenamiento separado. Las pruebas no envían mensajes ni modifican el catálogo.</p>
+<button type="button" id="run">Ejecutar pruebas</button>
+<p id="status" role="status">Listo para probar el carrito en este navegador.</p>
+<ol id="results"></ol>
+</main>
+<script>
+'use strict';
+// Esta página se ejecuta bajo petición. No usa la configuración ni las sesiones de la tienda.
+function fixture(){
+  window.TIMELESS_CONFIG={url:'test',anonKey:'test'};
+  const data={
+    categories:[{id:'cat',name:'Carteras',is_active:true}],
+    collections:[],collection_products:[],product_images:[],site_content:null,
+    products:[
+      {id:'a',category_id:'cat',sku:'A1',name:'A prueba',color:'Azul',stock:0,price_clp:30000,sale_price_clp:20000,status:'published'},
+      {id:'b',category_id:'cat',sku:'B2',name:'B prueba',color:'Negro',stock:1,price_clp:30000,status:'published'}
+    ],
+    site_settings:{whatsapp_phone:'56900000000'}
+  };
+  const from=key=>({
+    select(){return this},order(){return this},range(){return this},eq(){return this},maybeSingle(){return this},
+    then(resolve){resolve({data:data[key],error:null})}
+  });
+  window.supabase={createClient:()=>({from})};
+}
+const run=document.getElementById('run'),results=document.getElementById('results'),statusText=document.getElementById('status');
+run.onclick=async()=>{
+  run.disabled=true;
+  results.replaceChildren();
+  statusText.textContent='Pruebas en curso…';
+  const key='timeless_test_'+crypto.randomUUID();
+  let failures=0, checks=0, frame;
+  function check(value,label){
+    checks++;
+    const line=document.createElement('li'), mark=document.createElement('b');
+    if (!value) { failures++; line.className='fail'; }
+    mark.textContent=value?'Correcto':'Revisar';
+    line.append(mark,document.createTextNode(label));
+    results.append(line);
+  }
+  try {
+    const response=await fetch('../index.html',{cache:'no-store',credentials:'omit'});
+    if(!response.ok) throw Error('No se pudo obtener index.html');
+    const source=await response.text();
+    const parsed=new DOMParser().parseFromString(source,'text/html');
+    const inline=parsed.querySelectorAll('script:not([src])');
+    const marker="const STORAGE_KEY = 'timeless_tco_selection_v1';";
+    if(inline.length!==1 || !inline[0].textContent.includes(marker)) throw Error('Revisar la integración de la tienda con las pruebas.');
+    parsed.querySelectorAll('script[src],link').forEach(n=>n.remove());
+    inline[0].textContent='('+fixture.toString()+')();\n'+inline[0].textContent.replace(marker,"const STORAGE_KEY = '"+key+"';");
+    async function load(width){
+      if(frame) frame.remove();
+      frame=document.createElement('iframe');
+      frame.title='Prueba sin conexión a ventas';
+      frame.setAttribute('aria-hidden','true');
+      frame.tabIndex=-1;
+      frame.style.width=width+'px';
+      const loaded=new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(Error('Tiempo de carga excedido')),10000);
+        frame.onload=()=>{ clearTimeout(timeout);resolve(); };
+      });
+      frame.srcdoc='<!doctype html>'+parsed.documentElement.outerHTML;
+      document.body.append(frame);
+      await loaded;
+      const doc=frame.contentDocument;
+      if (doc.querySelectorAll('#grid .save').length!==2) throw Error('La tienda no cargó las dos referencias de prueba.');
+      return doc;
+    }
+    let d=await load(1280);
+    const q=s=>d.querySelector(s), click=s=>q(s).click();
+    const val=()=>q('.quantity input');
+    const set=(value,eventName='input')=>{
+      const input=val();
+      input.value=value;
+      if(eventName)input.dispatchEvent(new frame.contentWindow.Event(eventName,{bubbles:true}));
+    };
+    const blocked=()=>!q('#selection-wa').hasAttribute('href');
+    function allowed(){
+      const link=q('#selection-wa');
+      let ok=false;
+      // Registrar si el carrito permite la acción. Impedir siempre la navegación externa.
+      link.addEventListener('click',e=>{ ok=!e.defaultPrevented&&link.hasAttribute('href');e.preventDefault(); },{once:true});
+      link.click();
+      return ok;
+    }
+    click('#open-selection');
+    check(q('#selection-drawer').open && frame.contentWindow.getComputedStyle(q('#selection-drawer')).display==='flex' && q('#selection-wa').hidden,'Abrir el carrito vacío y comprobar el panel lateral');
+    click('#close-drawer');
+    check(!q('#selection-drawer').open,'Cerrar el panel');
+    click('[data-toggle="a"]');click('[data-toggle="a"]');click('[data-toggle="b"]');
+    click('#view-cart');
+    check(val().value==='2' && q('#selection-count').textContent==='3','Sumar unidades sin limitar por stock');
+    click('[data-action="plus"]');const added=val().value==='3';
+    click('[data-action="minus"]');
+    check(added && val().value==='2','Aumentar y disminuir una cantidad');
+    const bad=['','0','-2','2.5','1e3','  '];
+    check(bad.every(v=>{set(v);return blocked() && !allowed() && !q('#cart-error').hidden}),'Bloquear cantidades vacías, decimales y no válidas');
+    set('125');
+    const order=new URL(q('#selection-wa').href);
+    const body=order.searchParams.get('text');
+    check(allowed() && order.host==='wa.me' && body.includes('125 × $20.000 = $2.500.000') && body.includes('1 × $30.000 = $30.000') && body.includes('Total estimado: $2.530.000') && body.includes('disponibilidad'),'Comprobar descuento, subtotales, total y mensaje de WhatsApp');
+    set('',null);
+    check(!allowed() && blocked(),'Bloquear WhatsApp al borrar la cantidad sin evento input');
+    set('125');set('',null);click('[data-action="plus"]');
+    check(val().value==='' && blocked(),'Evitar que el botón de suma recupere una cantidad borrada');
+    set('125');set('8','change');
+    check(q('#selection-count').textContent==='9' && allowed(),'Aplicar una edición confirmada únicamente por change');
+    set('125');
+    check(JSON.parse(localStorage.getItem(key))[0][1]==='125','Guardar cantidades en la clave de prueba');
+    d=await load(360);click('#open-selection');
+    check(val().value==='125' && q('#selection-count').textContent==='126','Restaurar el pedido al recargar en 360 px');
+    const drawer=q('#selection-drawer');
+    check(drawer.scrollWidth<=drawer.clientWidth && q('.drawer-body').scrollWidth<=q('.drawer-body').clientWidth,'Comprobar que las filas caben en la vista móvil');
+    click('[data-action="remove"]');
+    check(q('#selection-count').textContent==='1' && q('[data-action="minus"]').disabled,'Quitar una pieza y respetar el mínimo de una unidad');
+    click('#clear-cart');
+    const opened=q('#clear-dialog').open;
+    click('#cancel-clear');
+    check(opened && !q('#clear-dialog').open && drawer.open && q('#selection-count').textContent==='1','Cancelar el vaciado y conservar el carrito');
+    click('#clear-cart');click('#accept-clear');
+    check(q('#selection-count').textContent==='0' && blocked() && localStorage.getItem(key)==='[]','Confirmar el vaciado y borrar las cantidades guardadas');
+    click('#continue-cart');click('#grid .shot');click('#m-add');click('#modal-cart');
+    check(!q('#product-modal').open && drawer.open && val().value==='1','Pasar de la ficha del producto al carrito');
+    statusText.textContent=(checks-failures)+' de '+checks+' pruebas correctas.';
+  }catch(err){
+    statusText.textContent='Prueba interrumpida. '+err.message;
+  }finally{
+    frame?.remove();
+    try { localStorage.removeItem(key); } catch {}
+    run.disabled=false;
+  }
+};
+</script>
+</body></html>
