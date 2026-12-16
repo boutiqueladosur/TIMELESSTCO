@@ -543,7 +543,9 @@ if (visualPreviewMode && window.parent !== window) {
     if (event.origin !== location.origin ||
         event.source !== window.parent ||
         event.data?.type !== 'tco:visual-state' ||
-        !event.data.value || typeof event.data.value !== 'object') return;
+        !event.data.value ||
+        typeof event.data.value !== 'object' ||
+        Array.isArray(event.data.value)) return;
     visualPreviewState = event.data.value;
     if (visualPreviewReady) applyVisualPreview(visualPreviewState);
   });
