@@ -434,6 +434,30 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
 (async () => {
 'use strict';
 
+// La vista previa instala su listener antes de las consultas asíncronas del catálogo.
+const visualPreviewMode = new URLSearchParams(location.search).get('visual-preview') === '1';
+let visualPreviewState = null, visualPreviewReady = false, visualPreviewHasLines = false;
+const applyVisualPreview = value => {
+  if (!window.TimelessVisual) return;
+  try {
+    window.TimelessVisual.apply(document, value, {hasLines:visualPreviewHasLines});
+  } catch (error) {
+    console.warn('Vista previa visual inválida', error);
+  }
+};
+if (visualPreviewMode && window.parent !== window) {
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin ||
+        event.source !== window.parent ||
+        event.data?.type !== 'tco:visual-state' ||
+        !event.data.value || typeof event.data.value !== 'object' ||
+        Array.isArray(event.data.value)) return;
+    visualPreviewState = event.data.value;
+    if (visualPreviewReady) applyVisualPreview(visualPreviewState);
+  });
+  window.parent.postMessage({type:'tco:visual-ready'}, location.origin);
+}
+
 /* ===== Configuración ===== */
 let WHATSAPP_NUMBER = '';
 const PER_PAGE = 6;
@@ -526,30 +550,6 @@ const loadSelection = () => {
 };
 
 const state = { category:'', collection:'', search:'', sort:'featured', page:1, active:PRODUCTS[0], angle:0, selection:new Map() };
-
-// La vista previa recibe el borrador del editor sin modificar la configuración publicada.
-const visualPreviewMode = new URLSearchParams(location.search).get('visual-preview') === '1';
-let visualPreviewState = null, visualPreviewReady = false, visualPreviewHasLines = false;
-const applyVisualPreview = value => {
-  if (!window.TimelessVisual) return;
-  try {
-    window.TimelessVisual.apply(document, value, {hasLines:visualPreviewHasLines});
-  } catch (error) {
-    console.warn('Vista previa visual inválida', error);
-  }
-};
-if (visualPreviewMode && window.parent !== window) {
-  window.addEventListener('message', event => {
-    if (event.origin !== location.origin ||
-        event.source !== window.parent ||
-        event.data?.type !== 'tco:visual-state' ||
-        !event.data.value ||
-        typeof event.data.value !== 'object' ||
-        Array.isArray(event.data.value)) return;
-    visualPreviewState = event.data.value;
-    if (visualPreviewReady) applyVisualPreview(visualPreviewState);
-  });
-}
 
 let toastTimer;
 const toast = text => {
