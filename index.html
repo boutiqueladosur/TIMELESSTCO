@@ -527,6 +527,28 @@ const loadSelection = () => {
 
 const state = { category:'', collection:'', search:'', sort:'featured', page:1, active:PRODUCTS[0], angle:0, selection:new Map() };
 
+// La vista previa recibe el borrador del editor sin modificar la configuración publicada.
+const visualPreviewMode = new URLSearchParams(location.search).get('visual-preview') === '1';
+let visualPreviewState = null, visualPreviewReady = false, visualPreviewHasLines = false;
+const applyVisualPreview = value => {
+  if (!window.TimelessVisual) return;
+  try {
+    window.TimelessVisual.apply(document, value, {hasLines:visualPreviewHasLines});
+  } catch (error) {
+    console.warn('Vista previa visual inválida', error);
+  }
+};
+if (visualPreviewMode && window.parent !== window) {
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin ||
+        event.source !== window.parent ||
+        event.data?.type !== 'tco:visual-state' ||
+        !event.data.value || typeof event.data.value !== 'object') return;
+    visualPreviewState = event.data.value;
+    if (visualPreviewReady) applyVisualPreview(visualPreviewState);
+  });
+}
+
 let toastTimer;
 const toast = text => {
   const el = $('toast');
@@ -939,6 +961,7 @@ try{
   document.querySelector('.hero-caption').hidden=true;
  }
  const tiles=COLLECTIONS.map(line=>({line,p:PRODUCTS.find(x=>x.collections.includes(line.name))})).filter(x=>x.p);
+ visualPreviewHasLines=tiles.length>0;
  $('line-tiles').innerHTML=tiles.map(({line,p})=>`<button type="button" class="line-tile" data-line="${esc(line.name)}"><span class="art">${render(p)}</span><span class="label"><strong>${esc(line.name)}</strong><span>${esc(line.description||'')}</span></span></button>`).join('');
  if(!tiles.length){$('colecciones').hidden=true;document.querySelectorAll('a[href="#colecciones"]').forEach(a=>a.hidden=true);}
  document.querySelectorAll('[data-wa]').forEach(a=>a.href=waURL(settings.whatsapp_message||a.dataset.wa));
@@ -950,7 +973,14 @@ try{
  $('open-selection').disabled=false;
 }catch(e){
  console.error('Error de catálogo',e);$('notice').textContent='No se pudo cargar la colección. Actualiza la página para reintentar.';$('status').textContent='Catálogo temporalmente no disponible';document.querySelector('.hero-caption').hidden=true;$('hero-art').innerHTML='<span class="photo-placeholder">Colección temporalmente no disponible</span>';$('colecciones').hidden=true;
-}finally{delete document.body.dataset.catalogLoading;document.querySelector('.hero-stage').removeAttribute('aria-busy');}
+}finally{
+ if(visualPreviewMode){
+  visualPreviewReady=true;
+  if(visualPreviewState)applyVisualPreview(visualPreviewState);
+ }
+ delete document.body.dataset.catalogLoading;
+ document.querySelector('.hero-stage').removeAttribute('aria-busy');
+}
 })();
 </script>
 </body>
