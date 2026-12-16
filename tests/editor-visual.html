@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>TIMELESS TCO · Prueba de vista previa</title>
+<link rel="stylesheet" href="visual-editor.css">
+<style>
+body{margin:0;background:#eef3f8;color:#243746;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1500px;margin:24px auto;padding:0 18px}
+h1{font-size:clamp(1.5rem,3vw,2rem)}
+.note{padding:12px 16px;background:#fff;border:1px solid #cfdae4;border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Comprobación de la vista previa</h1>
+  <p class="note">Este editor de prueba usa valores locales. Publicar está desactivado y no guarda cambios en Supabase.</p>
+  <p id="test-status" role="status">Cargando el editor de prueba…</p>
+  <div id="editor"></div>
+</main>
+<script src="site-visual.js"></script>
+<script src="visual-editor.js"></script>
+<script>
+(async()=>{
+  const status=document.getElementById('test-status');
+  try{
+    const V=window.TimelessVisual;
+    await window.mountVisualEditor(document.getElementById('editor'),{
+      load:async()=>({value:V.defaults(),revision:null}),
+      save:async()=>{throw new Error('La prueba no permite publicar.');},
+      draftKey:'tco-visual-preview-test',
+      notify:message=>{status.textContent=message;},
+      demo:true,
+      canPublish:false
+    });
+    status.textContent='Editor listo. Cambia un texto y activa su sección para comprobar la vista previa.';
+  }catch(error){
+    status.textContent='No se pudo cargar la prueba: '+(error.message||String(error));
+  }
+})();
+</script>
+</body>
+</html>
