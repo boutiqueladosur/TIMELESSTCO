@@ -43,6 +43,8 @@ Deno.serve(async (req: Request) => {
     if (first.error) {
       if (first.error.code === "42501") return reply(403, { error: "Tu sesión administrativa venció o no tiene permiso." });
       if (first.error.code === "22023") return reply(400, { error: first.error.message });
+      if (first.error.code === "PT403" || first.error.code === "PT409")
+        return reply(first.error.code === "PT403" ? 403 : 409, { error: first.error.message });
       return reply(400, { error: "No se pudo asignar el perfil. Revisa si la cuenta ya existe." });
     }
     if (first.data?.found) return reply(200, { ok: true, invited: false });
