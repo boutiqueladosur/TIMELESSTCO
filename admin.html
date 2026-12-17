@@ -492,9 +492,20 @@ async function inviteBegin() {
   }
 }
 
+async function runPanelUserRpc(q) {
+  try { return await run(q); }
+  catch (e) {
+    if (e.code === '42501') throw Error('Tu sesión administrativa venció o no tiene permiso. Vuelve a ingresar.');
+    if (e.code === '22023') throw Error(e.message || 'Revisa los datos del usuario.');
+    const messages = ['No puedes modificar tu propia cuenta','Debe quedar un Super Admin activo',
+      'Correo ambiguo','Perfil inexistente','La cuenta ya tiene un perfil. Edítalo desde la lista'];
+    if (messages.includes(e.message)) throw Error(e.message);
+    throw e;
+  }
+}
 async function usersView(page) {
   if (role !== 'super_admin') { page.textContent = 'Acceso denegado.'; return; }
-  const users = await run(db.rpc('panel_list_users'));
+  const users = await runPanelUserRpc(db.rpc('panel_list_users'));
   const labels = {super_admin:'Super Admin', admin:'Admin', editor:'Editor'};
   page.innerHTML = `<h2>Usuarios y permisos</h2>
     <p>Solo Super Admin puede gestionar las cuentas del panel.</p>
@@ -506,7 +517,7 @@ async function usersView(page) {
       <button class="primary">Agregar o invitar</button></form>
     <h3>Cuentas del panel</h3><div id="user-list">${users.map((u,i) => `<div class="row">
       <span><strong>${esc(u.name)}</strong><br>${esc(u.email)} · ${esc(labels[u.role] || u.role)} · ${u.active ? 'Activo' : 'Suspendido'}</span>
-      ${u.id === idleUser ? '<small>Tu cuenta</small>' : `<button data-user="${i}">Editar</button>`}</div>`).join('') || '<p>No hay cuentas.</p>'}</div>
+      ${u.id === idleUser ? '<small>Tu cuenta · no editable aquí</small>' : `<button data-user="${i}">Editar</button>`}</div>`).join('') || '<p>No hay cuentas.</p>'}</div>
     <div id="user-edit"></div>`;
   $('#new-user', page).onsubmit = guard(async e => {
     e.preventDefault();
@@ -540,7 +551,7 @@ async function usersView(page) {
       }
       const button = $('button', e.target); button.disabled = true;
       try {
-        await run(db.rpc('panel_set_user', {p_user_id:u.id,p_email:null,p_name:f.name,p_role:f.role,p_active:active}));
+        await runPanelUserRpc(db.rpc('panel_set_user', {p_user_id:u.id,p_email:u.email,p_name:f.name,p_role:f.role,p_active:active}));
         await usersView(page); say('Permisos actualizados.');
       } finally { button.disabled = false; }
     });
