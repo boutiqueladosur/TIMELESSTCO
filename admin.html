@@ -165,6 +165,7 @@ const IDLE_MS = 30 * 60 * 1000;
 const IDLE_KEY = 'tco:admin-idle:' + CFG.url + ':';
 let idleUser = '', idleLast = 0, idlePersisted = 0, idleHandled = 0;
 let idleTimer = null, freshLogin = false, idleGeneration = 0;
+let serverReady = false, serverTouchPending = false, serverTouchAttempt = 0;
 const activityDocuments = new WeakSet();
 function idleRead(id) {
   try {
@@ -184,6 +185,7 @@ function idleWrite(id, value) {
 }
 function idleStop() {
   idleGeneration += 1;
+  serverReady = false; serverTouchPending = false; serverTouchAttempt = 0;
   clearTimeout(idleTimer); idleTimer = null;
   idleUser = ''; idleLast = 0; idlePersisted = 0; idleHandled = 0;
 }
@@ -208,7 +210,7 @@ function idleExpire(broadcast=true) {
   idleClosing = true;
   if (broadcast) idleWrite(id, {last,locked:true});
   idleStop(); resetPanelSessionUI();
-  say('Sesión cerrada por 30 minutos de inactividad. Ingresa nuevamente.', true);
+  say('La sesión administrativa terminó. Ingresa nuevamente.', true);
   db.auth.signOut({scope:'local'}).then(({error}) => {
     if (error) console.warn('No se pudo revocar la sesión al cerrar por inactividad', error);
   }).catch(error => console.warn('No se pudo revocar la sesión al cerrar por inactividad', error))
@@ -225,6 +227,27 @@ function idleStillActive(id) {
   if (!id || idleUser !== id) return false;
   idleCheck(); return idleUser === id;
 }
+async function touchServerSession() {
+  if (!serverReady || !idleUser || serverTouchPending) return;
+  const now = Date.now();
+  if (now - serverTouchAttempt < 15000) return;
+  const id = idleUser, generation = idleGeneration;
+  serverTouchPending = true; serverTouchAttempt = now;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let valid;
+    try { valid = await run(db.rpc('touch_admin_session').abortSignal(controller.signal)); }
+    finally { clearTimeout(timeout); }
+    if (idleUser !== id || idleGeneration !== generation) return;
+    if (valid !== true) idleExpire();
+  } catch (error) {
+    if (idleUser === id && idleGeneration === generation)
+      console.warn('No se pudo confirmar la actividad administrativa', error);
+  } finally {
+    if (idleGeneration === generation) serverTouchPending = false;
+  }
+}
 function idleActivity(event) {
   if (!idleUser || !event.isTrusted) return;
   const now = Date.now();
@@ -233,6 +256,7 @@ function idleActivity(event) {
   const current = idleCurrent();
   if (current.locked || now - current.last >= IDLE_MS) return idleExpire(!current.locked);
   idleLast = now;
+  void touchServerSession();
   if (now - idlePersisted >= 5000) {
     idleWrite(idleUser, {last:now,locked:false}); idlePersisted = now;
   }
@@ -409,6 +433,10 @@ const start = guard(async () => {
   const aal = await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
   if (!idleStillActive(userId)) return;
   if (aal.currentLevel !== 'aal2') return mfaView();
+  const serverValid = await run(db.rpc('open_admin_session'));
+  if (!idleStillActive(userId)) return;
+  if (serverValid !== true) return idleExpire();
+  serverReady = true;
   const profile = await run(db.from('profiles').select('display_name,role').eq('id', session.user.id).maybeSingle());
   if (!idleStillActive(userId)) return;
   if (!profile) { app.innerHTML = '<div class="box"><h2>Sin acceso</h2><p>Tu usuario no tiene un perfil activo en el panel.</p></div>'; return; }
