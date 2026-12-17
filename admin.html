@@ -104,10 +104,30 @@ function bootFailure(message) {
   $('#boot-error').textContent = message;
   $('#boot-retry').onclick = () => location.reload();
 }
+// Limita la espera de salida por inactividad y de renovación de sesión.
+let idleClosing = false;
+const browserFetch = window.fetch.bind(window);
+const authFetch = (input, init={}) => {
+  const url = new URL(input instanceof Request ? input.url : input, location.href);
+  const bounded = url.origin === new URL(CFG.url).origin &&
+    ((idleClosing && url.pathname.endsWith('/auth/v1/logout')) ||
+      (url.pathname.endsWith('/auth/v1/token') && url.searchParams.get('grant_type') === 'refresh_token'));
+  if (!bounded) return browserFetch(input, init);
+  const controller = new AbortController();
+  const signal = init.signal ?? (input instanceof Request ? input.signal : null);
+  const forwardAbort = () => controller.abort(signal?.reason);
+  if (signal?.aborted) forwardAbort();
+  else signal?.addEventListener('abort', forwardAbort, {once:true});
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  return browserFetch(input, {...init, signal:controller.signal}).finally(() => {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', forwardAbort);
+  });
+};
 let db;
 try {
   if (typeof window.supabase?.createClient !== 'function') throw Error('No se cargó la biblioteca Supabase. Comprueba la conexión y recarga.');
-  db = window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{flowType:'pkce',detectSessionInUrl:false}});
+  db = window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{flowType:'pkce',detectSessionInUrl:false},global:{fetch:authFetch}});
 } catch (e) { bootFailure(e.message || 'Error de inicialización'); return; }
 const recoveryUrl = new URL(location.href);
 recoveryUrl.search=''; recoveryUrl.hash='';
@@ -137,13 +157,18 @@ async function run(q) { const {data, error} = await q; if (error) throw error; r
 const IDLE_MS = 30 * 60 * 1000;
 const IDLE_KEY = 'tco:admin-idle:' + CFG.url + ':';
 let idleUser = '', idleLast = 0, idlePersisted = 0, idleHandled = 0;
-let idleTimer = null, idleClosing = false, freshLogin = false;
+let idleTimer = null, freshLogin = false;
 const activityDocuments = new WeakSet();
 function idleRead(id) {
   try {
     const v = JSON.parse(localStorage.getItem(IDLE_KEY + id) || 'null');
     if (!v || !Number.isFinite(v.last) || v.last <= 0) return null;
-    return v.last > Date.now() + 60000 ? {last:v.last,locked:true} : v;
+    const now = Date.now();
+    if (v.last > now) {
+      v.last = now;
+      try { localStorage.setItem(IDLE_KEY + id, JSON.stringify(v)); } catch {}
+    }
+    return {last:v.last, locked:v.locked === true};
   } catch { return null; }
 }
 function idleWrite(id, value) {
@@ -154,17 +179,21 @@ function idleStop() {
   idleUser = ''; idleLast = 0; idlePersisted = 0; idleHandled = 0;
 }
 function idleCurrent() {
+  idleLast = Math.min(idleLast, Date.now());
   const shared = idleRead(idleUser);
   return {locked:shared?.locked === true, last:Math.max(idleLast, shared?.last || 0)};
+}
+function resetPanelSessionUI() {
+  role = '';
+  $('#logout').hidden = true; $('#who').textContent = '';
+  loginView();
 }
 function idleExpire(broadcast=true) {
   if (!idleUser || idleClosing) return;
   const id = idleUser, last = idleCurrent().last;
   idleClosing = true;
   if (broadcast) idleWrite(id, {last,locked:true});
-  idleStop(); role = '';
-  $('#logout').hidden = true; $('#who').textContent = '';
-  loginView();
+  idleStop(); resetPanelSessionUI();
   say('Sesión cerrada por 30 minutos de inactividad. Ingresa nuevamente.', true);
   db.auth.signOut({scope:'local'}).then(({error}) => {
     if (error) console.warn('No se pudo revocar la sesión al cerrar por inactividad', error);
@@ -176,7 +205,7 @@ function idleCheck() {
   const current = idleCurrent(), remaining = IDLE_MS - (Date.now() - current.last);
   if (current.locked || remaining <= 0) return idleExpire(!current.locked);
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(idleCheck, remaining);
+  idleTimer = setTimeout(idleCheck, Math.max(0, remaining));
 }
 function idleStillActive(id) {
   if (!id || idleUser !== id) return false;
@@ -228,8 +257,7 @@ window.addEventListener('storage', event => {
 db.auth.onAuthStateChange(event => {
   if (event === 'SIGNED_OUT' && idleUser) { const id = idleUser; setTimeout(() => {
     if (idleUser !== id) return;
-    idleStop(); role = '';
-    $('#logout').hidden = true; $('#who').textContent = ''; loginView();
+    idleStop(); resetPanelSessionUI();
   }, 0); }
 });
 const guard = fn => { let busy=false; return async (...a) => { if(busy || (idleUser && !idleStillActive(idleUser)))return; busy=true; try { await fn(...a); } catch (e) { if (app.querySelector('[role="status"]')) bootFailure(explain(e)); else say(explain(e), true); } finally {busy=false;} }; };
