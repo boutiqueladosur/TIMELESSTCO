@@ -109,17 +109,24 @@ let idleClosing = false;
 const browserFetch = window.fetch.bind(window);
 const authFetch = (input, init={}) => {
   const url = new URL(input instanceof Request ? input.url : input, location.href);
-  const bounded = url.origin === new URL(CFG.url).origin &&
-    ((idleClosing && url.pathname.endsWith('/auth/v1/logout')) ||
+  const bounded = idleClosing && url.origin === new URL(CFG.url).origin &&
+    (url.pathname.endsWith('/auth/v1/logout') ||
       (url.pathname.endsWith('/auth/v1/token') && url.searchParams.get('grant_type') === 'refresh_token'));
   if (!bounded) return browserFetch(input, init);
   const controller = new AbortController();
-  const signal = init.signal ?? (input instanceof Request ? input.signal : null);
+  const signal = init.signal !== undefined ? init.signal : (input instanceof Request ? input.signal : null);
   const forwardAbort = () => controller.abort(signal?.reason);
   if (signal?.aborted) forwardAbort();
   else signal?.addEventListener('abort', forwardAbort, {once:true});
-  const timeout = setTimeout(() => controller.abort(), 10000);
-  return browserFetch(input, {...init, signal:controller.signal}).finally(() => {
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new DOMException('Auth request timed out', 'TimeoutError'));
+  }, 10000);
+  return browserFetch(input, {...init, signal:controller.signal}).catch(error => {
+    if (timedOut) console.warn('La solicitud de cierre de sesión superó 10 segundos');
+    throw error;
+  }).finally(() => {
     clearTimeout(timeout);
     signal?.removeEventListener('abort', forwardAbort);
   });
@@ -157,18 +164,19 @@ async function run(q) { const {data, error} = await q; if (error) throw error; r
 const IDLE_MS = 30 * 60 * 1000;
 const IDLE_KEY = 'tco:admin-idle:' + CFG.url + ':';
 let idleUser = '', idleLast = 0, idlePersisted = 0, idleHandled = 0;
-let idleTimer = null, freshLogin = false;
+let idleTimer = null, freshLogin = false, idleGeneration = 0;
 const activityDocuments = new WeakSet();
 function idleRead(id) {
   try {
     const v = JSON.parse(localStorage.getItem(IDLE_KEY + id) || 'null');
     if (!v || !Number.isFinite(v.last) || v.last <= 0) return null;
     const now = Date.now();
-    if (v.last > now) {
-      v.last = now;
-      try { localStorage.setItem(IDLE_KEY + id, JSON.stringify(v)); } catch {}
+    if (v.last > now + 5000) {
+      const locked = {last:now, locked:true};
+      try { localStorage.setItem(IDLE_KEY + id, JSON.stringify(locked)); } catch {}
+      return locked;
     }
-    return {last:v.last, locked:v.locked === true};
+    return {last:Math.min(v.last, now), locked:v.locked === true};
   } catch { return null; }
 }
 function idleWrite(id, value) {
@@ -179,7 +187,12 @@ function idleStop() {
   idleUser = ''; idleLast = 0; idlePersisted = 0; idleHandled = 0;
 }
 function idleCurrent() {
-  idleLast = Math.min(idleLast, Date.now());
+  const now = Date.now();
+  if (idleUser && idleLast > now + 5000) {
+    idleWrite(idleUser, {last:now,locked:true});
+    return {locked:true,last:now};
+  }
+  idleLast = Math.min(idleLast, now);
   const shared = idleRead(idleUser);
   return {locked:shared?.locked === true, last:Math.max(idleLast, shared?.last || 0)};
 }
@@ -231,7 +244,7 @@ function bindIdleActivity(doc) {
 }
 function idleBegin(id, fresh) {
   if (idleClosing) return false;
-  idleStop(); idleUser = id;
+  idleStop(); idleUser = id; idleGeneration += 1;
   const saved = idleRead(id), now = Date.now();
   if (!fresh && saved && (saved.locked || now - saved.last >= IDLE_MS)) {
     idleLast = saved.last; idleExpire(!saved.locked); return false;
@@ -254,11 +267,16 @@ window.addEventListener('pageshow', idleCheck);
 window.addEventListener('storage', event => {
   if (idleUser && event.key === IDLE_KEY + idleUser) idleCheck();
 });
-db.auth.onAuthStateChange(event => {
-  if (event === 'SIGNED_OUT' && idleUser) { const id = idleUser; setTimeout(() => {
-    if (idleUser !== id) return;
+db.auth.onAuthStateChange((event, session) => {
+  if (!idleUser) return;
+  if (event !== 'SIGNED_OUT' &&
+      !(event === 'SIGNED_IN' && session?.user?.id !== idleUser)) return;
+  const id = idleUser, generation = idleGeneration;
+  // Actualizar la interfaz fuera del callback de Auth.
+  setTimeout(() => {
+    if (idleUser !== id || idleGeneration !== generation) return;
     idleStop(); resetPanelSessionUI();
-  }, 0); }
+  }, 0);
 });
 const guard = fn => { let busy=false; return async (...a) => { if(busy || (idleUser && !idleStillActive(idleUser)))return; busy=true; try { await fn(...a); } catch (e) { if (app.querySelector('[role="status"]')) bootFailure(explain(e)); else say(explain(e), true); } finally {busy=false;} }; };
 const formData = f => Object.fromEntries(new FormData(f));
