@@ -230,7 +230,7 @@ function idleStillActive(id) {
 async function touchServerSession() {
   if (!serverReady || !idleUser || serverTouchPending) return;
   const now = Date.now();
-  if (now - serverTouchAttempt < 15000) return;
+  if (now - serverTouchAttempt < 30000) return;
   const id = idleUser, generation = idleGeneration;
   serverTouchPending = true; serverTouchAttempt = now;
   try {
@@ -433,8 +433,22 @@ const start = guard(async () => {
   const aal = await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
   if (!idleStillActive(userId)) return;
   if (aal.currentLevel !== 'aal2') return mfaView();
-  const serverValid = await run(db.rpc('open_admin_session'));
-  if (!idleStillActive(userId)) return;
+  const generation = idleGeneration;
+  let serverValid = false;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    serverValid = await run(db.rpc('open_admin_session').abortSignal(controller.signal));
+  } catch (error) {
+    if (idleUser === userId && idleGeneration === generation) {
+      console.warn('No se pudo validar la sesión administrativa', error);
+      idleExpire();
+    }
+    return;
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (idleGeneration !== generation || !idleStillActive(userId)) return;
   if (serverValid !== true) return idleExpire();
   serverReady = true;
   const profile = await run(db.from('profiles').select('display_name,role').eq('id', session.user.id).maybeSingle());
