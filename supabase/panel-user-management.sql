@@ -13,9 +13,12 @@ begin
  from public.profiles p join auth.users u on u.id=p.id), '[]'::jsonb);
 end $fn$;
 
-create function private.panel_set_user(p_user_id uuid, p_email text, p_name text, p_role text, p_active boolean)
-returns jsonb language plpgsql volatile security definer
-set search_path = pg_catalog, pg_temp as $fn$
+CREATE OR REPLACE FUNCTION private.panel_set_user(p_user_id uuid, p_email text, p_name text, p_role text, p_active boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
 declare v_id uuid; v_count bigint; v_old public.profiles%rowtype;
 begin
  perform pg_advisory_xact_lock(hashtextextended('timeless:panel-user-management',0));
@@ -23,6 +26,7 @@ begin
    raise exception using errcode='42501', message='Acceso denegado';
  end if;
  if p_name is null or length(btrim(p_name)) not between 1 and 120
+    or p_name ~ '[[:cntrl:]]'
     or p_role is null or p_role not in ('super_admin','admin','editor') or p_active is null then
    raise exception using errcode='22023', message='Datos de usuario inválidos';
  end if;
@@ -49,6 +53,13 @@ begin
    if v_id=auth.uid() then raise exception 'No puedes modificar tu propia cuenta'; end if;
    select * into v_old from public.profiles p where p.id=v_id for update;
    if not found then raise exception 'Perfil inexistente'; end if;
+   -- El correo pertenece a Auth y no se modifica desde este panel.
+   if p_email is not null and not exists (
+     select 1 from auth.users u
+     where u.id=v_id and lower(u.email)=lower(btrim(p_email))
+   ) then
+     raise exception using errcode='22023', message='El correo no coincide con la cuenta de Auth';
+   end if;
    if v_old.role='super_admin' and v_old.is_active and (p_role<>'super_admin' or not p_active) then
      select count(*) into v_count from public.profiles p where p.role='super_admin' and p.is_active;
      if v_count<=1 then raise exception 'Debe quedar un Super Admin activo'; end if;
@@ -57,7 +68,9 @@ begin
    where id=v_id;
  end if;
  return jsonb_build_object('found',true,'id',v_id);
-end $fn$;
+end $function$
+;
+
 
 create function public.panel_list_users()
 returns jsonb language sql stable security invoker set search_path=pg_catalog,pg_temp
