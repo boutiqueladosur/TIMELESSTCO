@@ -132,7 +132,107 @@ function explain(e) {
   return e.message || String(e);
 }
 async function run(q) { const {data, error} = await q; if (error) throw error; return data; }
-const guard = fn => { let busy=false; return async (...a) => { if(busy)return; busy=true; try { await fn(...a); } catch (e) { if (app.querySelector('[role="status"]')) bootFailure(explain(e)); else say(explain(e), true); } finally {busy=false;} }; };
+
+/* ===== Cierre por inactividad del panel ===== */
+const IDLE_MS = 30 * 60 * 1000;
+const IDLE_KEY = 'tco:admin-idle:' + CFG.url + ':';
+let idleUser = '', idleLast = 0, idlePersisted = 0, idleHandled = 0;
+let idleTimer = null, idleClosing = false, freshLogin = false;
+const activityDocuments = new WeakSet();
+function idleRead(id) {
+  try {
+    const v = JSON.parse(localStorage.getItem(IDLE_KEY + id) || 'null');
+    if (!v || !Number.isFinite(v.last) || v.last <= 0) return null;
+    return v.last > Date.now() + 60000 ? {last:v.last,locked:true} : v;
+  } catch { return null; }
+}
+function idleWrite(id, value) {
+  try { localStorage.setItem(IDLE_KEY + id, JSON.stringify(value)); } catch {}
+}
+function idleStop() {
+  clearTimeout(idleTimer); idleTimer = null;
+  idleUser = ''; idleLast = 0; idlePersisted = 0; idleHandled = 0;
+}
+function idleCurrent() {
+  const shared = idleRead(idleUser);
+  return {locked:shared?.locked === true, last:Math.max(idleLast, shared?.last || 0)};
+}
+function idleExpire(broadcast=true) {
+  if (!idleUser || idleClosing) return;
+  const id = idleUser, last = idleCurrent().last;
+  idleClosing = true;
+  if (broadcast) idleWrite(id, {last,locked:true});
+  idleStop(); role = '';
+  $('#logout').hidden = true; $('#who').textContent = '';
+  loginView();
+  say('Sesión cerrada por 30 minutos de inactividad. Ingresa nuevamente.', true);
+  db.auth.signOut({scope:'local'}).then(({error}) => {
+    if (error) console.warn('No se pudo revocar la sesión al cerrar por inactividad', error);
+  }).catch(error => console.warn('No se pudo revocar la sesión al cerrar por inactividad', error))
+    .finally(() => { idleClosing = false; });
+}
+function idleCheck() {
+  if (!idleUser) return;
+  const current = idleCurrent(), remaining = IDLE_MS - (Date.now() - current.last);
+  if (current.locked || remaining <= 0) return idleExpire(!current.locked);
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(idleCheck, remaining);
+}
+function idleStillActive(id) {
+  if (!id || idleUser !== id) return false;
+  idleCheck(); return idleUser === id;
+}
+function idleActivity(event) {
+  if (!idleUser || !event.isTrusted) return;
+  const now = Date.now();
+  if (now - idleHandled < 1000) return;
+  idleHandled = now;
+  const current = idleCurrent();
+  if (current.locked || now - current.last >= IDLE_MS) return idleExpire(!current.locked);
+  idleLast = now;
+  if (now - idlePersisted >= 5000) {
+    idleWrite(idleUser, {last:now,locked:false}); idlePersisted = now;
+  }
+}
+function bindIdleActivity(doc) {
+  if (!doc || activityDocuments.has(doc)) return;
+  activityDocuments.add(doc);
+  for (const type of ['pointerdown','pointermove','keydown','scroll','touchstart'])
+    doc.addEventListener(type, idleActivity, {capture:true,passive:true});
+}
+function idleBegin(id, fresh) {
+  if (idleClosing) return false;
+  idleStop(); idleUser = id;
+  const saved = idleRead(id), now = Date.now();
+  if (!fresh && saved && (saved.locked || now - saved.last >= IDLE_MS)) {
+    idleLast = saved.last; idleExpire(!saved.locked); return false;
+  }
+  idleLast = fresh || !saved ? now : saved.last;
+  idlePersisted = idleLast;
+  if (fresh || !saved) idleWrite(id, {last:idleLast,locked:false});
+  idleCheck(); return Boolean(idleUser);
+}
+bindIdleActivity(document);
+document.addEventListener('load', event => {
+  const frame = event.target;
+  if (frame instanceof HTMLIFrameElement && frame.id === 've-frame') {
+    try { bindIdleActivity(frame.contentDocument); } catch {}
+  }
+}, true);
+document.addEventListener('visibilitychange', idleCheck);
+window.addEventListener('focus', idleCheck);
+window.addEventListener('pageshow', idleCheck);
+window.addEventListener('storage', event => {
+  if (idleUser && event.key === IDLE_KEY + idleUser) idleCheck();
+});
+db.auth.onAuthStateChange(event => {
+  if (event === 'SIGNED_OUT' && idleUser) { const id = idleUser; setTimeout(() => {
+    if (idleUser !== id) return;
+    idleStop(); role = '';
+    $('#logout').hidden = true; $('#who').textContent = ''; loginView();
+  }, 0); }
+});
+const guard = fn => { let busy=false; return async (...a) => { if(busy || (idleUser && !idleStillActive(idleUser)))return; busy=true; try { await fn(...a); } catch (e) { if (app.querySelector('[role="status"]')) bootFailure(explain(e)); else say(explain(e), true); } finally {busy=false;} }; };
 const formData = f => Object.fromEntries(new FormData(f));
 
 /* ===== Acceso con segundo factor ===== */
@@ -143,7 +243,7 @@ function loginView() {
     <button class="primary">Ingresar</button>
     <button type="button" id="forgot">Olvidé mi contraseña</button></form>`;
   $('#forgot').onclick = () => recoveryRequestView($('#f').elements.email.value);
-  $('#f').onsubmit = guard(async e => { e.preventDefault(); await run(db.auth.signInWithPassword(formData(e.target))); await start(); });
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); if(idleClosing){say('Espera a que termine el cierre de sesión.',true);return;} const data=await run(db.auth.signInWithPassword(formData(e.target))); freshLogin=Boolean(data?.session); await start(); });
 }
 function recoveryRequestView(email='') {
   app.innerHTML = `<form class="box" id="f"><h2>Recuperar contraseña</h2>
@@ -231,12 +331,15 @@ async function begin(){
   }catch{history.replaceState(null,'',recoveryUrl.href);recoveryFailure();}
 }
 async function mfaView(forRecovery=false) {
+  const owner = forRecovery ? '' : idleUser;
   const factors = await run(db.auth.mfa.listFactors());
+  if (owner && !idleStillActive(owner)) return;
   let factor = factors.totp.find(f => f.status === 'verified'), setup = '';
   if (!factor && forRecovery) return recoveryFailure();
   if (!factor) {
     for (const f of factors.all.filter(f => f.status !== 'verified')) await run(db.auth.mfa.unenroll({factorId:f.id}));
     factor = await run(db.auth.mfa.enroll({factorType:'totp'}));
+    if (owner && !idleStillActive(owner)) return;
     setup = `<p>Escanea el código con tu app de autenticación (Google Authenticator u otra).</p>
       <img alt="Código QR" width="200" src="${esc(factor.totp.qr_code)}"><p>Clave manual: <code>${esc(factor.totp.secret)}</code></p>`;
   }
@@ -252,19 +355,25 @@ const start = guard(async () => {
   role='';
   const {session} = await run(db.auth.getSession());
   $('#logout').hidden = !session; $('#who').textContent = '';
-  if (!session) return loginView();
+  const fresh = freshLogin; freshLogin = false;
+  if (!session) { idleStop(); return loginView(); }
+  if (!idleBegin(session.user.id, fresh)) return;
+  const userId = session.user.id;
   const aal = await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
+  if (!idleStillActive(userId)) return;
   if (aal.currentLevel !== 'aal2') return mfaView();
   const profile = await run(db.from('profiles').select('display_name,role').eq('id', session.user.id).maybeSingle());
+  if (!idleStillActive(userId)) return;
   if (!profile) { app.innerHTML = '<div class="box"><h2>Sin acceso</h2><p>Tu usuario no tiene un perfil activo en el panel.</p></div>'; return; }
   role = profile.role; $('#who').textContent = `${profile.display_name} (${role})`;
   await view();
 });
-$('#logout').onclick = guard(async () => { await run(db.auth.signOut()); role=''; await start(); });
+$('#logout').onclick = guard(async () => { await run(db.auth.signOut()); idleStop(); role=''; await start(); });
 
 /* ===== Navegación ===== */
 const navIcons = {"products":"<rect x=\"4\" y=\"7\" width=\"16\" height=\"14\" rx=\"2\"/><path d=\"M8 7V5a4 4 0 0 1 8 0v2\"/>","groups":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>","import":"<path d=\"M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/><circle cx=\"12\" cy=\"12\" r=\"8\"/>","visual":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M9 9v11\"/>","legal":"<path d=\"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6\"/>","orphans":"<path d=\"M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7\"/>"};
 async function view() {
+  if (!idleStillActive(idleUser)) return;
   app.innerHTML = `<nav>${[['products','Productos'],['groups','Categorías y líneas'],['import','Cargar catálogo'],['settings','Configuración'],['visual','Editor visual'],['legal','Documentos legales'],['orphans','Archivos huérfanos']]
     .map(([k,n]) => `<button data-tab="${k}" aria-current="${k === tab}"><svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[k]}</svg>${n}</button>`).join('')}</nav><div id="page"></div>`;
   $$('[data-tab]').forEach(b => b.onclick = guard(async () => { tab = b.dataset.tab; await view(); }));
