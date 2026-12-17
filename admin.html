@@ -497,6 +497,7 @@ async function runPanelUserRpc(q) {
   catch (e) {
     if (e.code === '42501') throw Error('Tu sesión administrativa venció o no tiene permiso. Vuelve a ingresar.');
     if (e.code === '22023') throw Error(e.message || 'Revisa los datos del usuario.');
+    if (['PT403','PT404','PT409'].includes(e.code)) throw Error(e.message || 'No se pudo actualizar la cuenta.');
     const messages = ['No puedes modificar tu propia cuenta','Debe quedar un Super Admin activo',
       'Correo ambiguo','Perfil inexistente','La cuenta ya tiene un perfil. Edítalo desde la lista'];
     if (messages.includes(e.message)) throw Error(e.message);
