@@ -124,7 +124,7 @@ const authFetch = (input, init={}) => {
     controller.abort(new DOMException('Auth request timed out', 'TimeoutError'));
   }, 10000);
   return browserFetch(input, {...init, signal:controller.signal}).catch(error => {
-    if (timedOut) console.warn('La solicitud de cierre de sesión superó 10 segundos');
+    if (timedOut) console.warn('La solicitud de autenticación durante el cierre superó 10 segundos');
     throw error;
   }).finally(() => {
     clearTimeout(timeout);
@@ -183,6 +183,7 @@ function idleWrite(id, value) {
   try { localStorage.setItem(IDLE_KEY + id, JSON.stringify(value)); } catch {}
 }
 function idleStop() {
+  idleGeneration += 1;
   clearTimeout(idleTimer); idleTimer = null;
   idleUser = ''; idleLast = 0; idlePersisted = 0; idleHandled = 0;
 }
@@ -244,7 +245,7 @@ function bindIdleActivity(doc) {
 }
 function idleBegin(id, fresh) {
   if (idleClosing) return false;
-  idleStop(); idleUser = id; idleGeneration += 1;
+  idleStop(); idleUser = id;
   const saved = idleRead(id), now = Date.now();
   if (!fresh && saved && (saved.locked || now - saved.last >= IDLE_MS)) {
     idleLast = saved.last; idleExpire(!saved.locked); return false;
