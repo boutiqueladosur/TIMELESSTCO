@@ -40,7 +40,11 @@ Deno.serve(async (req: Request) => {
     const args = { p_user_id: null, p_email: email, p_name: name, p_role: role, p_active: true };
     // This RPC checks the caller's active Super Admin role and AAL2 before any invitation.
     const first = await caller.rpc("panel_set_user", args);
-    if (first.error) return reply(first.error.code === "42501" ? 403 : 400, { error: "No se pudo asignar el perfil. Revisa el acceso y si ya existe." });
+    if (first.error) {
+      if (first.error.code === "42501") return reply(403, { error: "Tu sesión administrativa venció o no tiene permiso." });
+      if (first.error.code === "22023") return reply(400, { error: first.error.message });
+      return reply(400, { error: "No se pudo asignar el perfil. Revisa si la cuenta ya existe." });
+    }
     if (first.data?.found) return reply(200, { ok: true, invited: false });
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const invite = await admin.auth.admin.inviteUserByEmail(email, { redirectTo });
