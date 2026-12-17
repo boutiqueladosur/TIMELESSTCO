@@ -19,7 +19,7 @@ CREATE OR REPLACE FUNCTION private.panel_set_user(p_user_id uuid, p_email text, 
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
-declare v_id uuid; v_count bigint; v_old public.profiles%rowtype;
+declare v_id uuid; v_count bigint; v_old public.profiles%rowtype; v_name text;
 begin
  perform pg_advisory_xact_lock(hashtextextended('timeless:panel-user-management',0));
  if private.web_admin_role() is distinct from 'super_admin'::public.admin_role then
@@ -30,6 +30,7 @@ begin
     or p_role is null or p_role not in ('super_admin','admin','editor') or p_active is null then
    raise exception using errcode='22023', message='Datos de usuario inválidos';
  end if;
+ v_name:=regexp_replace(btrim(p_name),' +',' ','g');
  if p_user_id is null then
    if p_role not in ('admin','editor') then
      raise exception using errcode='22023', message='Rol inicial inválido';
@@ -40,20 +41,23 @@ begin
    end if;
    select count(*) into v_count from auth.users u where lower(u.email)=lower(btrim(p_email));
    if v_count=0 then return jsonb_build_object('found',false); end if;
-   if v_count<>1 then raise exception 'Correo ambiguo'; end if;
+   if v_count<>1 then raise exception using errcode='PT409', message='Correo ambiguo'; end if;
    select u.id into v_id from auth.users u where lower(u.email)=lower(btrim(p_email));
-   if v_id=auth.uid() then raise exception 'No puedes modificar tu propia cuenta'; end if;
+   if v_id=auth.uid() then raise exception using errcode='PT403', message='No puedes modificar tu propia cuenta'; end if;
    if exists(select 1 from public.profiles p where p.id=v_id) then
-     raise exception 'La cuenta ya tiene un perfil. Edítalo desde la lista';
+     raise exception using errcode='PT409', message='La cuenta ya tiene un perfil. Edítalo desde la lista';
    end if;
    insert into public.profiles(id,display_name,role,is_active)
-   values(v_id,btrim(p_name),p_role::public.admin_role,p_active);
+   values(v_id,v_name,p_role::public.admin_role,p_active);
  else
    v_id:=p_user_id;
-   if v_id=auth.uid() then raise exception 'No puedes modificar tu propia cuenta'; end if;
+   if v_id=auth.uid() then raise exception using errcode='PT403', message='No puedes modificar tu propia cuenta'; end if;
    select * into v_old from public.profiles p where p.id=v_id for update;
-   if not found then raise exception 'Perfil inexistente'; end if;
+   if not found then raise exception using errcode='PT404', message='Perfil inexistente'; end if;
    -- El correo pertenece a Auth y no se modifica desde este panel.
+   if p_email is not null and btrim(p_email)='' then
+     raise exception using errcode='22023', message='Omite el correo o indica el correo actual';
+   end if;
    if p_email is not null and not exists (
      select 1 from auth.users u
      where u.id=v_id and lower(u.email)=lower(btrim(p_email))
@@ -62,9 +66,9 @@ begin
    end if;
    if v_old.role='super_admin' and v_old.is_active and (p_role<>'super_admin' or not p_active) then
      select count(*) into v_count from public.profiles p where p.role='super_admin' and p.is_active;
-     if v_count<=1 then raise exception 'Debe quedar un Super Admin activo'; end if;
+     if v_count<=1 then raise exception using errcode='PT409', message='Debe quedar un Super Admin activo'; end if;
    end if;
-   update public.profiles set display_name=btrim(p_name),role=p_role::public.admin_role,is_active=p_active
+   update public.profiles set display_name=v_name,role=p_role::public.admin_role,is_active=p_active
    where id=v_id;
  end if;
  return jsonb_build_object('found',true,'id',v_id);
