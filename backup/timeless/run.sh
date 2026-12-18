@@ -14,7 +14,7 @@ if ! docker run --rm \
   -e PGSERVICEFILE=/run/timeless/pg_service.conf -e PGPASSFILE=/run/timeless/pgpass \
   "$image" pg_dump --dbname=service=timeless --format=custom --no-owner \
   > "$root/database.dump" 2> "$root/dump.stderr"; then
-  echo "Database dump failed; check connection and permissions securely." >&2
+  python backup/timeless/dump_diagnostics.py "$root/dump.stderr"
   exit 1
 fi
 rm -rf -- "$root/credentials"
