@@ -35,6 +35,7 @@ def copy_storage(client, destination):
                         raise RuntimeError("Object size changed during backup")
                     checksum = digest.hexdigest()
                     temporary.replace(blobs / checksum)
+                    temporary = None
                 finally:
                     body.close()
                     if temporary is not None:
@@ -49,15 +50,24 @@ def copy_storage(client, destination):
     (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def storage_settings(environ):
+    names = ("TIMELESS_STORAGE_REGION", "TIMELESS_STORAGE_ACCESS_KEY_ID",
+             "TIMELESS_STORAGE_SECRET_ACCESS_KEY")
+    if any(not environ.get(name, "").strip() for name in names):
+        raise ValueError("Missing Storage configuration")
+    return tuple(environ[name] for name in names)
+
+
 def main():
     import boto3
     from botocore.config import Config
+    region, access_key, secret_key = storage_settings(os.environ)
     ref = "mwfmuzctogvzdttatfbh"
     endpoint = "https://" + ref + ".storage.supabase.co/storage/v1/s3"
     client = boto3.client(
-        "s3", endpoint_url=endpoint, region_name=os.environ["STORAGE_REGION"],
-        aws_access_key_id=os.environ["STORAGE_ACCESS_KEY_ID"],
-        aws_secret_access_key=os.environ["STORAGE_SECRET_ACCESS_KEY"],
+        "s3", endpoint_url=endpoint, region_name=region,
+        aws_access_key_id=access_key,
+        aws_secret_access_key=secret_key,
         config=Config(s3={"addressing_style": "path"}, retries={"max_attempts": 4}),
     )
     copy_storage(client, sys.argv[1])

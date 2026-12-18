@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from prepare_credentials import prepare
+from prepare_credentials import ConfigurationError, prepare
 
 
 class CredentialTests(unittest.TestCase):
@@ -24,3 +24,17 @@ class CredentialTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 with self.assertRaises(ValueError):
                     prepare(uri, Path(tmp) / "credentials")
+
+    def test_safe_diagnostics(self):
+        cases = [
+            ("", "missing_database_url"),
+            ("postgresql://user:secret%ZZ@host/db", "invalid_uri_encoding"),
+            ("postgresql://user:secret@db.other.supabase.co/db", "unexpected_project"),
+            ("postgresql://postgres:secret@db.mwfmuzctogvzdttatfbh.supabase.co:6543/postgres", "session_port_required"),
+            ("postgresql://postgres:secret@db.mwfmuzctogvzdttatfbh.supabase.co/postgres?sslmode=disable", "invalid_tls_or_options"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            for uri, code in cases:
+                with self.assertRaises(ConfigurationError) as caught:
+                    prepare(uri, Path(tmp) / "credentials")
+                self.assertEqual(str(caught.exception), code)

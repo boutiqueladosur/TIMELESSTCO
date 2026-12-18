@@ -32,9 +32,9 @@ jobs:
         env:
           TIMELESS_DB_URL: ${{ secrets.TIMELESS_DB_URL }}
           AGE_RECIPIENT: ${{ secrets.TIMELESS_AGE_RECIPIENT }}
-          STORAGE_REGION: ${{ secrets.TIMELESS_STORAGE_REGION }}
-          STORAGE_ACCESS_KEY_ID: ${{ secrets.TIMELESS_STORAGE_ACCESS_KEY_ID }}
-          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.TIMELESS_STORAGE_SECRET_ACCESS_KEY }}
+          TIMELESS_STORAGE_REGION: ${{ secrets.TIMELESS_STORAGE_REGION }}
+          TIMELESS_STORAGE_ACCESS_KEY_ID: ${{ secrets.TIMELESS_STORAGE_ACCESS_KEY_ID }}
+          TIMELESS_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.TIMELESS_STORAGE_SECRET_ACCESS_KEY }}
         run: bash backup/timeless/run.sh
       - name: Upload encrypted archive
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

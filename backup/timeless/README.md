@@ -40,6 +40,12 @@ Revisar estas versiones y actualizar los hashes periódicamente.
    encrypted backup desde Actions y comprobar que se produce un artefacto.
    Si el entorno requiere aprobación, aprobar esa ejecución desde GitHub.
 
+El workflow y el cliente Storage usan los mismos nombres TIMELESS_STORAGE_*.
+Los archivos del repositorio se llaman run.sh, storage_backup.py,
+test_storage.py y requirements.txt, sin sufijos de versión.
+Los diagnósticos de conexión muestran códigos seguros como unexpected_project,
+invalid_uri_encoding o invalid_tls_or_options, sin mostrar la URI.
+
 Usar la conexión Session pooler en el puerto 5432 si la conexión directa no
 es accesible. Codificar los caracteres especiales de la contraseña en la URI.
 El contenedor recibe archivos libpq temporales con permisos 0600. Nunca
