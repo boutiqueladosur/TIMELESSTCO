@@ -599,7 +599,7 @@ async function usersView(page) {
         }
         if (!data?.ok || !data.invited) throw Error('No se pudo reenviar la invitación.');
         inviteCooldowns.set(id, performance.now() + 60000);
-        say('Invitación reenviada a ' + u.email + '.');
+        say('Solicitud aceptada para ' + u.email + '. La entrega se confirma en el buzón.');
       } finally {
         delete button.dataset.busy;
         startInviteCooldownTicker(page);
