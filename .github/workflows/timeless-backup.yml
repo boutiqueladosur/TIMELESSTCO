@@ -3,6 +3,12 @@ on:
   schedule:
     - cron: '0 7 * * *'
   workflow_dispatch:
+    inputs:
+      confirm_backup:
+        description: Create one encrypted production backup
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -10,7 +16,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   backup:
-    if: github.ref == 'refs/heads/main' && vars.TIMELESS_BACKUP_ENABLED == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && vars.TIMELESS_BACKUP_ENABLED == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.confirm_backup == true))
     runs-on: ubuntu-24.04
     environment: timeless-backup
     timeout-minutes: 90

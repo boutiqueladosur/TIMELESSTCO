@@ -18,3 +18,10 @@ class StorageConfigurationTests(unittest.TestCase):
         self.assertEqual(storage_settings(values), ("region", "key", "secret"))
         with self.assertRaises(ValueError):
             storage_settings({})
+
+    def test_manual_backup_does_not_enable_schedule(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/timeless-backup.yml").read_text()
+        self.assertIn("github.event_name == 'schedule' && vars.TIMELESS_BACKUP_ENABLED == 'true'", workflow)
+        self.assertIn("github.event_name == 'workflow_dispatch' && inputs.confirm_backup == true", workflow)
+        self.assertIn("github.ref == 'refs/heads/main'", workflow)

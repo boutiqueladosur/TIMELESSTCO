@@ -35,10 +35,12 @@ Revisar estas versiones y actualizar los hashes periódicamente.
    TIMELESS_STORAGE_REGION como secretos del entorno. Las claves S3 generadas
    tienen acceso amplio a Storage. Nunca usarlas en el navegador.
 4. Guardar el destinatario público en TIMELESS_AGE_RECIPIENT en ese entorno.
-5. En las variables del repositorio definir TIMELESS_BACKUP_ENABLED como true.
-   Tras integrar este cambio en main, ejecutar primero el flujo TIMELESS
-   encrypted backup desde Actions y comprobar que se produce un artefacto.
-   Si el entorno requiere aprobación, aprobar esa ejecución desde GitHub.
+5. Tras integrar en main, ejecutar TIMELESS encrypted backup desde Actions
+   con confirm_backup marcado. La ejecución manual funciona con el horario
+   desactivado. Si el entorno requiere aprobación, aprobar esa ejecución.
+6. Descargar y verificar el artefacto cifrado. Solo después definir la variable
+   del repositorio TIMELESS_BACKUP_ENABLED como true para habilitar el horario.
+   Mantenerla ausente o en false si aún no se ha validado el respaldo real.
 
 El workflow y el cliente Storage usan los mismos nombres TIMELESS_STORAGE_*.
 Los archivos del repositorio se llaman run.sh, storage_backup.py,
