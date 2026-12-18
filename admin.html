@@ -505,12 +505,31 @@ async function runPanelUserRpc(q) {
   }
 }
 const inviteCooldowns = new Map();
-function updateInviteButton(button, id) {
-  if (!button.isConnected) return;
-  const seconds = Math.max(0, Math.ceil(((inviteCooldowns.get(id) || 0) - Date.now()) / 1000));
-  button.disabled = seconds > 0;
-  button.textContent = seconds ? 'Reenviar en ' + seconds + ' s' : 'Reenviar invitación';
-  if (seconds) setTimeout(() => updateInviteButton(button, id), 1000);
+let inviteCooldownTicker = null;
+function stopInviteCooldownTicker() {
+  clearInterval(inviteCooldownTicker);
+  inviteCooldownTicker = null;
+}
+function paintInviteCooldowns(page) {
+  if (!page.isConnected) return false;
+  let active = false;
+  $$('[data-resend]', page).forEach(button => {
+    const id = button.dataset.resend;
+    const seconds = Math.max(0, Math.ceil(((inviteCooldowns.get(id) || 0) - performance.now()) / 1000));
+    if (!seconds) inviteCooldowns.delete(id);
+    else active = true;
+    button.disabled = seconds > 0 || button.dataset.busy === '1';
+    button.textContent = button.dataset.busy === '1' ? 'Enviando…' :
+      seconds ? 'Reenviar en ' + seconds + ' s' : 'Reenviar invitación';
+  });
+  return active;
+}
+function startInviteCooldownTicker(page) {
+  stopInviteCooldownTicker();
+  if (!paintInviteCooldowns(page)) return;
+  inviteCooldownTicker = setInterval(() => {
+    if (!paintInviteCooldowns(page)) stopInviteCooldownTicker();
+  }, 1000);
 }
 async function usersView(page) {
   if (role !== 'super_admin') { page.textContent = 'Acceso denegado.'; return; }
@@ -547,13 +566,14 @@ async function usersView(page) {
       say(data.invited ? 'Invitación enviada y perfil asignado.' : 'Acceso asignado a la cuenta existente.');
     } finally { button.disabled = false; }
   });
+  startInviteCooldownTicker(page);
   $$('[data-resend]', page).forEach(button => {
     const id = button.dataset.resend;
-    updateInviteButton(button, id);
     button.onclick = guard(async () => {
       const u = users.find(item => item.id === id);
-      if (!u || (inviteCooldowns.get(id) || 0) > Date.now() ||
+      if (!u || (inviteCooldowns.get(id) || 0) > performance.now() ||
           !confirm('¿Reenviar la invitación a ' + u.email + '?')) return;
+      button.dataset.busy = '1';
       button.disabled = true;
       try {
         const {data,error} = await db.functions.invoke('panel-invite-user', {
@@ -566,13 +586,17 @@ async function usersView(page) {
             detail = response?.error || '';
             retry = Number(response?.retry_after) || 0;
           } catch {}
-          if (retry > 0) inviteCooldowns.set(id, Date.now() + retry * 1000);
+          if (Number.isSafeInteger(retry) && retry > 0 && retry <= 60)
+            inviteCooldowns.set(id, performance.now() + retry * 1000);
           throw Error(detail || 'No se pudo reenviar la invitación.');
         }
         if (!data?.ok || !data.invited) throw Error('No se pudo reenviar la invitación.');
-        inviteCooldowns.set(id, Date.now() + 60000);
+        inviteCooldowns.set(id, performance.now() + 60000);
         say('Invitación reenviada a ' + u.email + '.');
-      } finally { updateInviteButton(button, id); }
+      } finally {
+        delete button.dataset.busy;
+        startInviteCooldownTicker(page);
+      }
     });
   });
   $$('[data-user]', page).forEach(b => b.onclick = () => {
