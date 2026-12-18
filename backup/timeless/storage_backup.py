@@ -3,7 +3,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
+import tempfile
 
 
 def copy_storage(client, destination):
@@ -19,22 +21,24 @@ def copy_storage(client, destination):
                 key = item["Key"]
                 response = client.get_object(Bucket=name, Key=key)
                 body = response["Body"]
-                temporary = blobs / "download.tmp"
                 digest = hashlib.sha256()
                 size = 0
+                temporary = None
                 try:
-                    with temporary.open("wb") as output:
+                    with tempfile.NamedTemporaryFile(dir=blobs, delete=False) as output:
+                        temporary = Path(output.name)
                         for chunk in body.iter_chunks(chunk_size=1024 * 1024):
                             output.write(chunk)
                             digest.update(chunk)
                             size += len(chunk)
+                    if size != response["ContentLength"] or size != item["Size"]:
+                        raise RuntimeError("Object size changed during backup")
+                    checksum = digest.hexdigest()
+                    temporary.replace(blobs / checksum)
                 finally:
                     body.close()
-                if size != response["ContentLength"] or size != item["Size"]:
-                    temporary.unlink(missing_ok=True)
-                    raise RuntimeError("Object size changed during backup")
-                checksum = digest.hexdigest()
-                temporary.replace(blobs / checksum)
+                    if temporary is not None:
+                        temporary.unlink(missing_ok=True)
                 records.append({
                     "bucket": name, "key": key, "sha256": checksum, "size": size,
                     "content_type": response.get("ContentType"),
@@ -62,5 +66,14 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
-        sys.exit("Storage backup failed; check credentials and connectivity securely.")
+    except Exception as error:
+        # Only emit bounded diagnostic fields, never messages, URLs or keys.
+        kind = type(error).__name__
+        kind = kind if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,63}", kind) else "UnknownError"
+        response = getattr(error, "response", {})
+        status = response.get("ResponseMetadata", {}).get("HTTPStatusCode") if isinstance(response, dict) else None
+        status = status if isinstance(status, int) and 100 <= status <= 599 else "unknown"
+        errno = getattr(error, "errno", None)
+        print(f"Storage backup failed: type={kind} http={status} errno={errno if isinstance(errno, int) else 'unknown'}",
+              file=sys.stderr)
+        sys.exit(1)

@@ -9,7 +9,8 @@ cleanup() {
   rm -rf -- "$tmp"
 }
 trap cleanup EXIT
-container="$(docker run -d --network none -e POSTGRES_PASSWORD=temporary-test-only postgres:17)"
+image="postgres@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49"
+container="$(docker run -d --network none -e POSTGRES_PASSWORD=temporary-test-only "$image")"
 ready=false
 for i in $(seq 1 60); do
   if docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then ready=true; break; fi

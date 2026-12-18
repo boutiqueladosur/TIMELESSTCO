@@ -15,6 +15,11 @@ No hay copia permanente ni alerta externa configurada. La base y Storage se
 capturan en momentos distintos. Evitar cambios de archivos durante una copia
 si se requiere consistencia entre referencias y objetos.
 
+Las acciones y la imagen PostgreSQL están fijadas por SHA y digest,
+respectivamente. La imagen se obtuvo del índice oficial docker-library/repo-info.
+Las dependencias Python se instalan desde wheels con hashes SHA-256 fijados.
+Revisar estas versiones y actualizar los hashes periódicamente.
+
 ## Configuración
 
 1. En un equipo seguro, instalar age y generar una identidad con
@@ -35,9 +40,19 @@ si se requiere consistencia entre referencias y objetos.
    encrypted backup desde Actions y comprobar que se produce un artefacto.
    Si el entorno requiere aprobación, aprobar esa ejecución desde GitHub.
 
+Usar la conexión Session pooler en el puerto 5432 si la conexión directa no
+es accesible. Codificar los caracteres especiales de la contraseña en la URI.
+El contenedor recibe archivos libpq temporales con permisos 0600. Nunca
+guardar la URI en el repositorio. Confirmar permisos de lectura en todos los
+esquemas que se van a respaldar y limitar el acceso al entorno de GitHub.
+El flujo aborta si falla una descarga o la verificación de integridad.
+Los errores de Storage registran tipo y estado HTTP cuando están disponibles.
+Revisar la duración de las ejecuciones y sus fallos desde Actions.
+
 ## Recuperación
 
-Descargar el artefacto desde Actions y descifrarlo en un equipo confiable con
+Descargar el artefacto desde Actions, descomprimir el ZIP y descifrar
+timeless-backup.tar.age en un equipo confiable con
 age -d -i timeless-backup-key.txt -o backup.tar timeless-backup.tar.age.
 Extraer únicamente en un directorio privado y revisar el contenido antes de
 restaurar. Con Python ejecutar verify_storage.py sobre la carpeta storage.
