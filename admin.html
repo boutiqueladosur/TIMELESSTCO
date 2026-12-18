@@ -525,7 +525,14 @@ function paintInviteCooldowns(page) {
   return active;
 }
 function startInviteCooldownTicker(page) {
+  if (!page.isConnected) {
+    page = $('#page');
+    if (!page || !$('[data-resend]', page)) return;
+  }
   stopInviteCooldownTicker();
+  for (const [id, until] of inviteCooldowns) {
+    if (until <= performance.now()) inviteCooldowns.delete(id);
+  }
   if (!paintInviteCooldowns(page)) return;
   inviteCooldownTicker = setInterval(() => {
     if (!paintInviteCooldowns(page)) stopInviteCooldownTicker();
