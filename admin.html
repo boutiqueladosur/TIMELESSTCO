@@ -504,6 +504,14 @@ async function runPanelUserRpc(q) {
     throw e;
   }
 }
+const inviteCooldowns = new Map();
+function updateInviteButton(button, id) {
+  if (!button.isConnected) return;
+  const seconds = Math.max(0, Math.ceil(((inviteCooldowns.get(id) || 0) - Date.now()) / 1000));
+  button.disabled = seconds > 0;
+  button.textContent = seconds ? 'Reenviar en ' + seconds + ' s' : 'Reenviar invitación';
+  if (seconds) setTimeout(() => updateInviteButton(button, id), 1000);
+}
 async function usersView(page) {
   if (role !== 'super_admin') { page.textContent = 'Acceso denegado.'; return; }
   const users = await runPanelUserRpc(db.rpc('panel_list_users'));
@@ -521,7 +529,7 @@ async function usersView(page) {
       <span><strong>${esc(u.name)}</strong><br>${esc(u.email)} · ${esc(labels[u.role] || u.role)} · ${u.active ? 'Activo' : 'Suspendido'}</span>
       ${u.id === idleUser ? '<small>Tu cuenta · no editable aquí</small>' : `<button data-user="${i}">Editar</button>${
         u.invite_pending && u.active && ['admin','editor'].includes(u.role)
-          ? ` <button type="button" data-resend="${i}">Reenviar invitación</button>` : ''}`}</div>`).join('') || '<p>No hay cuentas.</p>'}</div>
+          ? ` <button type="button" data-resend="${esc(u.id)}">Reenviar invitación</button>` : ''}`}</div>`).join('') || '<p>No hay cuentas.</p>'}</div>
     <div id="user-edit"></div>`;
   $('#new-user', page).onsubmit = guard(async e => {
     e.preventDefault();
@@ -539,23 +547,34 @@ async function usersView(page) {
       say(data.invited ? 'Invitación enviada y perfil asignado.' : 'Acceso asignado a la cuenta existente.');
     } finally { button.disabled = false; }
   });
-  $$('[data-resend]', page).forEach(button => button.onclick = guard(async () => {
-    const u = users[Number(button.dataset.resend)];
-    if (!u || !confirm('¿Reenviar la invitación a ' + u.email + '?')) return;
-    button.disabled = true;
-    try {
-      const {data,error} = await db.functions.invoke('panel-invite-user', {
-        body: {action:'resend', user_id:u.id}
-      });
-      if (error) {
-        let detail = '';
-        try { detail = (await error.context?.json())?.error || ''; } catch {}
-        throw Error(detail || 'No se pudo reenviar la invitación.');
-      }
-      if (!data?.ok || !data.invited) throw Error('No se pudo reenviar la invitación.');
-      say('Invitación reenviada a ' + u.email + '.');
-    } finally { button.disabled = false; }
-  }));
+  $$('[data-resend]', page).forEach(button => {
+    const id = button.dataset.resend;
+    updateInviteButton(button, id);
+    button.onclick = guard(async () => {
+      const u = users.find(item => item.id === id);
+      if (!u || (inviteCooldowns.get(id) || 0) > Date.now() ||
+          !confirm('¿Reenviar la invitación a ' + u.email + '?')) return;
+      button.disabled = true;
+      try {
+        const {data,error} = await db.functions.invoke('panel-invite-user', {
+          body: {action:'resend', user_id:id}
+        });
+        if (error) {
+          let detail = '', retry = 0;
+          try {
+            const response = await error.context?.json();
+            detail = response?.error || '';
+            retry = Number(response?.retry_after) || 0;
+          } catch {}
+          if (retry > 0) inviteCooldowns.set(id, Date.now() + retry * 1000);
+          throw Error(detail || 'No se pudo reenviar la invitación.');
+        }
+        if (!data?.ok || !data.invited) throw Error('No se pudo reenviar la invitación.');
+        inviteCooldowns.set(id, Date.now() + 60000);
+        say('Invitación reenviada a ' + u.email + '.');
+      } finally { updateInviteButton(button, id); }
+    });
+  });
   $$('[data-user]', page).forEach(b => b.onclick = () => {
     const u = users[Number(b.dataset.user)], box = $('#user-edit', page);
     box.innerHTML = `<form class="box" id="edit-user"><h3>Editar cuenta</h3>
