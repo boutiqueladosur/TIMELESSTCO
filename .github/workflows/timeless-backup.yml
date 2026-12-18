@@ -1,0 +1,46 @@
+name: TIMELESS encrypted backup
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: timeless-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main' && vars.TIMELESS_BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: timeless-backup
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+          python -m pip install -r backup/timeless/requirements.txt
+      - name: Create encrypted backup
+        env:
+          TIMELESS_DB_URL: ${{ secrets.TIMELESS_DB_URL }}
+          AGE_RECIPIENT: ${{ secrets.TIMELESS_AGE_RECIPIENT }}
+          STORAGE_REGION: ${{ secrets.TIMELESS_STORAGE_REGION }}
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.TIMELESS_STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.TIMELESS_STORAGE_SECRET_ACCESS_KEY }}
+        run: bash backup/timeless/run.sh
+      - name: Upload encrypted archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: timeless-encrypted-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/timeless-backup.tar.age
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove local archive
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/timeless-backup.tar.age" "$RUNNER_TEMP/timeless-backup.tar"
