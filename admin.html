@@ -624,7 +624,7 @@ async function productsView(page) {
   $('#new', page).onclick = guard(() => productForm(page, null));
   $$('.row', page).forEach(row => {
     $('[data-edit]', row).onclick = guard(() => productForm(page, row.dataset.id));
-    const del=$('[data-delete]',row); if(del)del.onclick=guard(async()=>{if(!confirm('¿Eliminar definitivamente este producto? Sus fotos quedarán disponibles para limpieza diferida.'))return;const r=await run(db.from('products').delete().eq('id',row.dataset.id).eq('updated_at',row.dataset.revision).select('id'));if(!r.length)throw Error('El producto cambió o no tienes permiso.');await view();say('Producto eliminado');});
+    const del=$('[data-delete]',row); if(del)del.onclick=guard(async()=>{if(!confirm('¿Eliminar definitivamente este producto? Sus fotos quedarán disponibles para limpieza diferida.'))return;const removed=await run(db.rpc('delete_catalog_product',{p_id:row.dataset.id,p_expected:row.dataset.revision}));if(!removed)throw Error('El producto cambió o no tienes permiso.');await view();say('Producto eliminado');});
   });
 }
 
@@ -763,7 +763,7 @@ async function importView(page) {
       return {sku:x.sku, name:x.nombre, slug:slugify(`${x.nombre}-${x.sku}`), category_id:cat.id, price_clp:price, sale_price_clp:sale, stock,
         subtitle:x.subtitulo, description:x.descripcion, color:x.color, material:x.material, dimensions:x.medidas, care:x.cuidados, status:'draft'};
     });
-    await run(db.from('products').insert(items));      // una sola operación: todo o nada
+    await run(db.rpc('import_catalog_products',{p_items:items}));      // una sola operación: todo o nada
     say(`${items.length} productos cargados como borrador`);
   });
 }
