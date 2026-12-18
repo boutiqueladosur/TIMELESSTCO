@@ -518,7 +518,9 @@ async function usersView(page) {
       <button class="primary">Agregar o invitar</button></form>
     <h3>Cuentas del panel</h3><div id="user-list">${users.map((u,i) => `<div class="row">
       <span><strong>${esc(u.name)}</strong><br>${esc(u.email)} · ${esc(labels[u.role] || u.role)} · ${u.active ? 'Activo' : 'Suspendido'}</span>
-      ${u.id === idleUser ? '<small>Tu cuenta · no editable aquí</small>' : `<button data-user="${i}">Editar</button>`}</div>`).join('') || '<p>No hay cuentas.</p>'}</div>
+      ${u.id === idleUser ? '<small>Tu cuenta · no editable aquí</small>' : `<button data-user="${i}">Editar</button>${
+        u.invite_pending && u.active && ['admin','editor'].includes(u.role)
+          ? ` <button type="button" data-resend="${i}">Reenviar invitación</button>` : ''}`}</div>`).join('') || '<p>No hay cuentas.</p>'}</div>
     <div id="user-edit"></div>`;
   $('#new-user', page).onsubmit = guard(async e => {
     e.preventDefault();
@@ -536,7 +538,24 @@ async function usersView(page) {
       say(data.invited ? 'Invitación enviada y perfil asignado.' : 'Acceso asignado a la cuenta existente.');
     } finally { button.disabled = false; }
   });
-  $('[data-user]', page).forEach(b => b.onclick = () => {
+  $$('[data-resend]', page).forEach(button => button.onclick = guard(async () => {
+    const u = users[Number(button.dataset.resend)];
+    if (!u || !confirm('¿Reenviar la invitación a ' + u.email + '?')) return;
+    button.disabled = true;
+    try {
+      const {data,error} = await db.functions.invoke('panel-invite-user', {
+        body: {action:'resend', user_id:u.id}
+      });
+      if (error) {
+        let detail = '';
+        try { detail = (await error.context?.json())?.error || ''; } catch {}
+        throw Error(detail || 'No se pudo reenviar la invitación.');
+      }
+      if (!data?.ok || !data.invited) throw Error('No se pudo reenviar la invitación.');
+      say('Invitación reenviada a ' + u.email + '.');
+    } finally { button.disabled = false; }
+  }));
+  $$('[data-user]', page).forEach(b => b.onclick = () => {
     const u = users[Number(b.dataset.user)], box = $('#user-edit', page);
     box.innerHTML = `<form class="box" id="edit-user"><h3>Editar cuenta</h3>
       <p>${esc(u.email)}</p><label>Nombre<input name="name" maxlength="120" required value="${esc(u.name)}"></label>
