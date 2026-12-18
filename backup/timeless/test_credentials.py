@@ -32,6 +32,7 @@ class CredentialTests(unittest.TestCase):
             ("postgresql://user:secret@db.other.supabase.co/db", "unexpected_project"),
             ("postgresql://postgres:secret@db.mwfmuzctogvzdttatfbh.supabase.co:6543/postgres", "session_port_required"),
             ("postgresql://postgres:secret@db.mwfmuzctogvzdttatfbh.supabase.co/postgres?sslmode=disable", "invalid_tls_or_options"),
+            ("postgresql://postgres:secret@db.mwfmuzctogvzdttatfbh.supabase.co/postgres?host=evil", "invalid_tls_or_options"),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             for uri, code in cases:
