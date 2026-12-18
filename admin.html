@@ -507,6 +507,7 @@ async function runPanelUserRpc(q) {
 async function usersView(page) {
   if (role !== 'super_admin') { page.textContent = 'Acceso denegado.'; return; }
   const users = await runPanelUserRpc(db.rpc('panel_list_users'));
+  if (!page.isConnected) return;
   const labels = {super_admin:'Super Admin', admin:'Admin', editor:'Editor'};
   page.innerHTML = `<h2>Usuarios y permisos</h2>
     <p>Solo Super Admin puede gestionar las cuentas del panel.</p>
@@ -597,10 +598,11 @@ const lookups = async () => ({
 /* ===== Productos y stock ===== */
 async function productsView(page) {
   const list = await run(db.from('products').select('id,sku,name,stock,price_clp,sale_price_clp,status,updated_at').order('created_at',{ascending:false}));
+  if (!page.isConnected) return;
   page.innerHTML = `<div class="page-heading"><span class="eyebrow">CATÁLOGO</span><h2>Productos</h2><p>Administra precios, stock y disponibilidad de tus carteras.</p></div><button class="primary" id="new">+ Nuevo producto</button>` + (list.map(p => `<div class="row product-list-row" data-id="${p.id}" data-revision="${esc(p.updated_at)}">
     <div><b>${esc(p.name)}</b><small>${esc(p.sku)}, $${(p.sale_price_clp ?? p.price_clp).toLocaleString('es-CL')}, ${STATUS[p.status]} · Stock: ${p.stock}</small></div>
     <div><button data-edit>Editar</button>${isAdmin()?'<button data-delete>Eliminar</button>':''}</div></div>`).join('') || '<p>Aún no hay productos. Crea primero una categoría.</p>');
-  $('#new').onclick = guard(() => productForm(page, null));
+  $('#new', page).onclick = guard(() => productForm(page, null));
   $$('.row', page).forEach(row => {
     $('[data-edit]', row).onclick = guard(() => productForm(page, row.dataset.id));
     const del=$('[data-delete]',row); if(del)del.onclick=guard(async()=>{if(!confirm('¿Eliminar definitivamente este producto? Sus fotos quedarán disponibles para limpieza diferida.'))return;const r=await run(db.from('products').delete().eq('id',row.dataset.id).eq('updated_at',row.dataset.revision).select('id'));if(!r.length)throw Error('El producto cambió o no tienes permiso.');await view();say('Producto eliminado');});
