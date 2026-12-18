@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Synthetic data only. Never accepts a remote database URL or private key.
+set -euo pipefail
+umask 077
+tmp="$(mktemp -d)"
+container=""
+cleanup() {
+  if test -n "$container"; then docker rm -f "$container" >/dev/null 2>&1 || true; fi
+  rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+container="$(docker run -d --network none -e POSTGRES_PASSWORD=temporary-test-only postgres:17)"
+ready=false
+for i in $(seq 1 60); do
+  if docker exec "$container" pg_isready -U postgres >/dev/null 2>&1; then ready=true; break; fi
+  sleep 1
+done
+test "$ready" = true
+docker exec "$container" psql -v ON_ERROR_STOP=1 -U postgres -c \
+  "CREATE TABLE public.drill (id integer PRIMARY KEY, label text NOT NULL); INSERT INTO public.drill VALUES (1, 'synthetic');" >/dev/null
+docker exec "$container" pg_dump -U postgres -Fc --no-owner > "$tmp/database.dump"
+age-keygen -o "$tmp/key" 2>/dev/null
+recipient="$(age-keygen -y "$tmp/key")"
+age -r "$recipient" -o "$tmp/backup.age" "$tmp/database.dump"
+age -d -i "$tmp/key" -o "$tmp/restored.dump" "$tmp/backup.age"
+cmp "$tmp/database.dump" "$tmp/restored.dump"
+docker exec "$container" createdb -U postgres restored
+docker exec -i "$container" pg_restore -U postgres --no-owner --exit-on-error -d restored < "$tmp/restored.dump"
+result="$(docker exec "$container" psql -U postgres -d restored -Atc 'SELECT label FROM public.drill WHERE id=1')"
+test "$result" = synthetic
+echo "Synthetic encrypted database restore passed."
