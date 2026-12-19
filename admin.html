@@ -88,6 +88,8 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 .cover-title-card #cover-title-publish{width:auto;min-width:170px}
 .cover-title-card #cover-title-message:empty{display:none}
 @media(max-width:700px){.cover-layout{grid-template-columns:1fr}}
+.product-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:24px;padding:18px 0;border-top:1px solid var(--line)}
+@media(max-width:480px){.product-form-actions button{flex:1}}
 </style>
 <link rel="stylesheet" href="visual-editor.css?v=20261213-2">
 </head>
@@ -690,8 +692,9 @@ async function productForm(page, id) {
     ${area('description','Descripción')}${area('material','Material y confección')}${area('dimensions','Medidas')}${area('care','Cuidados')}
     <label><input type="checkbox" name="is_featured" ${p.is_featured ? 'checked' : ''}> Destacado en portada</label>
     <fieldset class="wide"><legend>Líneas</legend>${collections.map(c => `<label><input type="checkbox" data-col="${c.id}" ${mine.has(c.id) ? 'checked' : ''} ${mine.has(c.id) && !isAdmin() ? 'disabled' : ''}> ${esc(c.name)}</label>`).join('') || 'Sin líneas creadas'}</fieldset>
-    <div class="wide"><button class="primary">Guardar producto</button> <button type="button" id="back">Volver</button></div></form>
-    <h2 style="margin-top:34px">Fotografías</h2><div id="photos"></div>`;
+    </form>
+    <h2 style="margin-top:34px">Fotografías</h2><div id="photos"></div>
+    <div class="product-form-actions"><button type="submit" form="f" class="primary">Guardar producto</button><button type="button" id="back">Volver</button></div>`;
   $('#back').onclick = guard(view);
   $('#f').onsubmit = guard(async e => {
     e.preventDefault();
