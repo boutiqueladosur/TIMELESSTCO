@@ -269,6 +269,84 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
 .drawer-head,.drawer-body,.drawer-foot{padding-inline:16px}
 .item{gap:12px;grid-template-columns:60px minmax(0,1fr)}
 }
+
+/* ===== Movimiento editorial TIMELESS TCO (sin dependencias) ===== */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tco-rise {
+    from { opacity: .45; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes tco-photo {
+    from { opacity: .65; transform: scale(1.035); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes tco-drawer {
+    from { opacity: .7; transform: translateX(24px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes tco-fade {
+    from { opacity: .55; }
+    to { opacity: 1; }
+  }
+
+  /* La portada se revela una sola vez al cargar; nunca espera un script. */
+  .hero-copy h1 { animation: tco-rise .60s cubic-bezier(.22,.72,.26,1) backwards; }
+  .hero-copy > p { animation: tco-rise .52s .08s cubic-bezier(.22,.72,.26,1) backwards; }
+  .hero-actions { animation: tco-rise .52s .15s cubic-bezier(.22,.72,.26,1) backwards; }
+  #hero-art img { animation: tco-photo .75s cubic-bezier(.22,.72,.26,1) backwards; }
+  .hero-caption:not([hidden]) { animation: tco-rise .44s cubic-bezier(.22,.72,.26,1) backwards; }
+
+  /* Las tarjetas se vuelven a crear al filtrar: respuesta visual breve. */
+  .grid > .card {
+    animation: tco-rise .32s cubic-bezier(.22,.72,.26,1) backwards;
+    animation-delay: var(--tco-card-delay, 0ms);
+  }
+  .grid > .card:nth-child(2n) { --tco-card-delay: 35ms; }
+  .grid > .card:nth-child(3n) { --tco-card-delay: 70ms; }
+  .grid > .card:nth-child(5n) { --tco-card-delay: 105ms; }
+
+  /* Revelado al desplazarse, solo donde el navegador lo soporta.
+     Sin ocultar el contenido ni introducir observadores o eventos de scroll. */
+  @supports (animation-timeline: view()) and (animation-range: entry 0% entry 90%) {
+    #colecciones .head, #catalogo .head, #nosotros .ethos {
+      animation: tco-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+
+  /* Apertura nativa: conserva Escape, foco, backdrop y lógica del carrito. */
+  #product-modal[open], #clear-dialog[open] {
+    animation: tco-rise .30s cubic-bezier(.22,.72,.26,1) backwards;
+  }
+  #selection-drawer[open] {
+    animation: tco-drawer .32s cubic-bezier(.22,.72,.26,1) backwards;
+  }
+  dialog[open]::backdrop { animation: tco-fade .22s ease-out backwards; }
+  #zoom-inner img { animation: tco-fade .20s ease-out backwards; }
+  #cart-prompt:not([hidden]) { animation: tco-rise .24s ease-out backwards; }
+  #toast:popover-open { animation: tco-fade .18s ease-out backwards; }
+
+  .shot img { transition: transform .65s cubic-bezier(.22,.72,.26,1); }
+  .shot > span { transition: opacity .36s ease-in-out; }
+  .save { transition: background-color .20s ease, color .20s ease; }
+  .btn:active, .save:active { opacity: .82; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .shot:hover img { transform: scale(1.025); }
+  }
+}
+
+/* El hover de los dispositivos táctiles no debe dejar fija la foto alternativa. */
+@media (hover: none) {
+  .shot:hover .alt { opacity: 0; }
+  .shot:focus-visible .alt { opacity: 1; }
+}
+
+/* También desactiva cualquier animación futura cuando se solicita menos movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 </style>
 </head>
 <body id="top">
