@@ -75,6 +75,14 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 @media(max-width:700px){header{padding:14px 16px}header h1{font-size:17px}#who{max-width:160px;overflow-wrap:anywhere}main{padding:16px}main:has(>nav){display:block;padding:12px}main>nav{position:static;min-height:0;flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding:8px;margin-bottom:14px}nav:before{display:none}nav button{white-space:nowrap;flex:none;min-height:44px}#page{padding:16px}main>.box{padding:24px;margin:28px auto}.row{grid-template-columns:1fr}.row>div:last-child{grid-column:auto}h2{font-size:25px}}
 
 .row.product-list-row{grid-template-columns:minmax(0,1fr) auto}.row.product-list-row>div:last-child{grid-column:auto;display:flex;gap:8px;flex-wrap:wrap}@media(max-width:700px){.row.product-list-row{grid-template-columns:1fr}}
+.cover-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.cover-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.cover-card h3{font-size:17px;margin:0 0 14px}
+.cover-preview{display:grid;place-items:center;background:#e8e1d8;aspect-ratio:4/5;overflow:hidden;border-radius:6px;margin:12px 0;text-align:center;color:var(--muted)}
+.cover-preview img,.cover-preview canvas{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
+.cover-preview span{padding:18px;font-size:13px}.cover-help,#cover-message{font-size:13px;color:var(--muted)}
+.cover-card button{width:100%}
+@media(max-width:700px){.cover-layout{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="visual-editor.css?v=20261213-2">
 </head>
@@ -632,13 +640,14 @@ async function usersView(page) {
 
 /* ===== Navegación ===== */
 const navIcons = {"products":"<rect x=\"4\" y=\"7\" width=\"16\" height=\"14\" rx=\"2\"/><path d=\"M8 7V5a4 4 0 0 1 8 0v2\"/>","groups":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>","import":"<path d=\"M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/><circle cx=\"12\" cy=\"12\" r=\"8\"/>","visual":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M9 9v11\"/>","legal":"<path d=\"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6\"/>","orphans":"<path d=\"M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7\"/>"};
+navIcons.cover = '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/>';
 navIcons.users = '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/>';
 async function view() {
   if (!idleStillActive(idleUser)) return;
-  app.innerHTML = `<nav>${[...(role === 'super_admin' ? [['users','Usuarios y permisos']] : []),['products','Productos'],['groups','Categorías y líneas'],['import','Cargar catálogo'],['settings','Configuración'],['visual','Editor visual'],['legal','Documentos legales'],['orphans','Archivos huérfanos']]
+  app.innerHTML = `<nav>${[...(role === 'super_admin' ? [['users','Usuarios y permisos']] : []),['products','Productos'],['groups','Categorías y líneas'],['import','Cargar catálogo'],['settings','Configuración'],['cover','Portada'],['visual','Editor visual'],['legal','Documentos legales'],['orphans','Archivos huérfanos']]
     .map(([k,n]) => `<button data-tab="${k}" aria-current="${k === tab}"><svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[k]}</svg>${n}</button>`).join('')}</nav><div id="page"></div>`;
   $$('[data-tab]').forEach(b => b.onclick = guard(async () => { tab = b.dataset.tab; await view(); }));
-  await ({users:usersView, products:productsView, groups:groupsView, import:importView, settings:settingsView, visual:visualView, legal:legalView, orphans:orphansView})[tab]($('#page'));
+  await ({users:usersView, products:productsView, groups:groupsView, import:importView, settings:settingsView, cover:coverView, visual:visualView, legal:legalView, orphans:orphansView})[tab]($('#page'));
 }
 const lookups = async () => ({
   categories: await run(db.from('categories').select('*').order('sort_order')),
@@ -812,6 +821,94 @@ async function settingsView(page) {
     const changed=await run(db.from('site_settings').update({whatsapp_phone:phone || null, whatsapp_message:d.whatsapp_message.trim(),instagram_url:d.instagram_url.trim()||null,facebook_url:d.facebook_url.trim()||null}).eq('id',1).eq('updated_at',s.updated_at).select('id'));if(!changed.length)throw Error('Configuración modificada o sin permiso.');await settingsView(page);say('Configuración guardada');
   });
 }
+/* ===== Fotografía independiente de portada ===== */
+const COVER_BUCKET = 'site-media';
+async function prepareCover(file, canvas) {
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>20*1024*1024)
+    throw Error('Selecciona una imagen JPG, PNG o WebP de hasta 20 MB.');
+  const image=await createImageBitmap(file);
+  try {
+    const scale=Math.min(1,1600/Math.max(image.width,image.height));
+    canvas.width=Math.max(1,Math.round(image.width*scale));
+    canvas.height=Math.max(1,Math.round(image.height*scale));
+    const ctx=canvas.getContext('2d',{alpha:false});
+    ctx.fillStyle='#e8e1d8';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  } finally { image.close(); }
+  const encode=(type,q)=>new Promise(resolve=>canvas.toBlob(resolve,type,q));
+  for (const quality of [.87,.75,.60]) {
+    let blob=await encode('image/webp',quality);
+    if (!blob || blob.type!=='image/webp') blob=await encode('image/jpeg',quality);
+    if (blob && blob.size<=2097152 && ['image/webp','image/jpeg'].includes(blob.type)) return blob;
+  }
+  throw Error('No se pudo comprimir la imagen a 2 MB. Elige una fotografía más pequeña.');
+}
+async function coverView(page) {
+  const settings=await run(db.from('site_settings').select('id,hero_image_path,updated_at').eq('id',1).single());
+  if(!page.isConnected)return;
+  const bucket=db.storage.from(COVER_BUCKET), actor=idleUser;
+  const admin=isAdmin();
+  page.innerHTML=`<div class="page-heading"><h2>Foto de portada</h2><p>Elige una fotografía exclusiva para el inicio de la tienda. No modifica ninguna foto de los productos.</p></div>
+    <div class="cover-layout"><section class="cover-card"><h3>Portada publicada</h3><div class="cover-preview"><img id="cover-current" alt="Fotografía actual de portada" hidden><span id="cover-current-empty">Se utiliza la foto del producto destacado, si existe.</span></div>
+    ${admin && settings.hero_image_path?'<button type="button" id="cover-remove">Volver a portada automática</button>':''}</section>
+    <section class="cover-card"><h3>Nueva fotografía</h3>${admin?`<label>Seleccionar imagen<input type="file" id="cover-file" accept="image/jpeg,image/png,image/webp"></label><p class="cover-help">JPG, PNG o WebP. Se optimiza a un máximo de 1600 px y 2 MB. La tienda recorta visualmente al centro.</p>
+    <div class="cover-preview"><canvas id="cover-canvas" aria-label="Vista previa de la nueva portada" hidden></canvas><span id="cover-new-empty">Vista previa de la imagen seleccionada</span></div>
+    <button type="button" class="primary" id="cover-publish" disabled>Publicar foto de portada</button><p id="cover-message" aria-live="polite"></p>`:'<p>Solo administradores pueden cambiar la fotografía.</p>'}</section></div>`;
+  const q=s=>page.querySelector(s);
+  const active=()=>page.isConnected && isAdmin() && actor===idleUser && idleStillActive(actor);
+  if(settings.hero_image_path){
+    try{
+      const signed=await run(bucket.createSignedUrl(settings.hero_image_path,3600));
+      if(page.isConnected && signed?.signedUrl){
+        const img=q('#cover-current');
+        img.onload=()=>{img.hidden=false;q('#cover-current-empty').hidden=true;};
+        img.onerror=()=>{q('#cover-current-empty').textContent='No se pudo cargar la fotografía publicada.';};
+        img.src=signed.signedUrl;
+      }
+    }catch{if(page.isConnected)q('#cover-current-empty').textContent='No se pudo cargar la fotografía publicada.';}
+  }
+  if(!admin||!page.isConnected)return;
+  let pending=null,busy=false,generation=0;
+  const file=q('#cover-file'),publish=q('#cover-publish'),remove=q('#cover-remove'),message=q('#cover-message');
+  const setBusy=value=>{busy=value;file.disabled=value;publish.disabled=value||!pending;if(remove)remove.disabled=value;};
+  file.onchange=async()=>{
+    const current=++generation;pending=null;publish.disabled=true;
+    q('#cover-canvas').hidden=true;q('#cover-new-empty').hidden=false;
+    if(!file.files[0]){message.textContent='';return;}
+    file.disabled=true; if(remove)remove.disabled=true; message.textContent='Preparando imagen…';
+    try{
+      const blob=await prepareCover(file.files[0],q('#cover-canvas'));
+      if(!active()||current!==generation)return;
+      pending=blob;q('#cover-canvas').hidden=false;q('#cover-new-empty').hidden=true;
+      message.textContent='Imagen lista. Aún no se ha publicado.';
+    }catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo preparar la imagen.';}
+    finally{if(page.isConnected&&current===generation)setBusy(false);}
+  };
+  const savePath=async path=>{
+    const updated=await run(db.from('site_settings').update({hero_image_path:path}).eq('id',1).eq('updated_at',settings.updated_at).select('id'));
+    if(!updated?.length)throw Error('La configuración cambió en otra sesión. Abre Portada nuevamente antes de guardar.');
+  };
+  publish.onclick=async()=>{
+    if(busy||!pending||!active()||!confirm('¿Publicar esta fotografía como portada de la tienda?'))return;
+    setBusy(true);message.textContent='Subiendo fotografía…';
+    try{
+      const blob=pending, path='hero/'+crypto.randomUUID()+(blob.type==='image/webp'?'.webp':'.jpg');
+      await run(bucket.upload(path,blob,{contentType:blob.type,upsert:false}));
+      if(!active())return;
+      await savePath(path);
+      if(page.isConnected){say('Fotografía de portada publicada');await coverView(page);}
+    }catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo publicar. La portada anterior se conserva.';}
+    finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
+  };
+  if(remove)remove.onclick=async()=>{
+    if(busy||!active()||!confirm('¿Volver a mostrar el producto destacado en la portada?'))return;
+    setBusy(true);
+    try{await savePath(null);if(page.isConnected){say('Portada automática activada');await coverView(page);}}
+    catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo restablecer la portada.';}
+    finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
+  };
+}
+
 /* ===== Editor visual: publicación RPC (migración 009) ===== */
 async function visualView(page){
  const V=window.TimelessVisual;

@@ -236,6 +236,7 @@ details p{padding-bottom:20px;color:var(--muted);font-size:15px}
 [hidden]{display:none!important}
 #hero-art{position:absolute;inset:0;display:grid;place-items:center}
 #hero-art img{width:100%;height:100%;object-fit:contain}
+#hero-art img.hero-custom{object-fit:cover;object-position:center}
 .hero-stage{background:#e8e1d8}
 .photo-placeholder{display:grid;place-items:center;width:100%;height:100%;min-height:70px;background:#e8e1d8;color:#625b55;font-size:12px;text-align:center;padding:12px}
 .stock-note{font-size:12px;color:var(--muted)}
@@ -541,7 +542,7 @@ let WHATSAPP_NUMBER = '';
 const PER_PAGE = 6;
 const STORAGE_KEY = 'timeless_tco_selection_v1';
 
-let PRODUCTS = [], CATEGORIES = [], COLLECTIONS = [], settings = null, visualBody = null;
+let PRODUCTS = [], CATEGORIES = [], COLLECTIONS = [], settings = null, visualBody = null, heroImageUrl = null;
 let ready = false;
 const render = (p, angle = 0) => {
   const src=p?.images?.[angle] || p?.images?.[0];
@@ -566,7 +567,7 @@ async function fetchCatalog(){
   all('collection_products','collection_id,product_id,sort_order','product_id'),
   all('products','id,category_id,sku,name,subtitle,description,price_clp,sale_price_clp,stock,status,is_featured,color,material,dimensions,care','id',q=>q.eq('status','published')),
   all('product_images','product_id,storage_path,sort_order','id'),
-  read(db.from('site_settings').select('whatsapp_phone,whatsapp_message').eq('id',1).maybeSingle()),
+  read(db.from('site_settings').select('whatsapp_phone,whatsapp_message,hero_image_path').eq('id',1).maybeSingle()),
   read(db.from('site_content').select('body').eq('section_key','visual-editor-v1').eq('status','published').maybeSingle())
  ]);
  CATEGORIES=cats.sort((a,b)=>a.sort_order-b.sort_order);
@@ -589,6 +590,7 @@ async function fetchCatalog(){
  for(const link of links){if(!lineMap.has(link.collection_id)||!ids.has(link.product_id))continue;const a=memberships.get(link.product_id)||[];a.push(lineMap.get(link.collection_id));memberships.set(link.product_id,a);}
  PRODUCTS=live.map(p=>({id:p.id,code:p.sku,name:p.name,subtitle:p.subtitle||'',category:catMap.get(p.category_id),collections:memberships.get(p.id)||[],collection:(memberships.get(p.id)||[])[0]||'',price:Number(p.price_clp),salePrice:p.sale_price_clp==null?null:Number(p.sale_price_clp),stock:Number(p.stock),featured:p.is_featured,color:p.color||'',description:p.description||'',dimensions:p.dimensions||'',material:p.material||'',care:p.care||'',images:(grouped.get(p.id)||[]).sort((a,b)=>a.sort_order-b.sort_order).map(x=>signed.get(x.storage_path)).filter(Boolean)})).sort((a,b)=>Number(b.featured)-Number(a.featured)||a.name.localeCompare(b.name,'es'));
  settings=config ?? {};visualBody=visual?.body||null;
+ if(settings.hero_image_path){try{const cover=await read(db.storage.from('site-media').createSignedUrl(settings.hero_image_path,3600));heroImageUrl=cover?.signedUrl||null;}catch(e){console.warn('Fotografía de portada no disponible',e);}}
  const phone=String(settings.whatsapp_phone||'').replace(/^\+/,'');
  WHATSAPP_NUMBER=/^569\d{8}$/.test(phone) ? phone : '';
 }
@@ -1039,6 +1041,13 @@ try{
  }else{
   $('hero-art').innerHTML='<span class="photo-placeholder">Próximamente nuestra colección</span>';
   document.querySelector('.hero-caption').hidden=true;
+ }
+ if(heroImageUrl){
+  const cover=new Image();
+  cover.alt='Fotografía editorial de TIMELESS TCO';cover.className='hero-custom';cover.decoding='async';cover.fetchPriority='high';
+  cover.onload=()=>{ $('hero-art').replaceChildren(cover);document.querySelector('.hero-caption').hidden=true;document.querySelectorAll('[data-featured]').forEach(b=>b.hidden=true); };
+  cover.onerror=()=>console.warn('No se pudo cargar la portada personalizada');
+  cover.src=heroImageUrl;
  }
  const tiles=COLLECTIONS.map(line=>({line,p:PRODUCTS.find(x=>x.collections.includes(line.name))})).filter(x=>x.p);
  visualPreviewHasLines=tiles.length>0;
