@@ -94,6 +94,9 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 .product-search label{min-width:0}.product-search :is(input,select){margin:5px 0 0}
 #product-count{color:var(--muted);font-size:14px;margin:8px 0 12px}
 @media(max-width:700px){.product-search{grid-template-columns:minmax(0,1fr) auto}.product-search label:first-child{grid-column:1/-1}.product-search :is(input,select){font-size:16px}}
+.slide-item{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.slide-item img{width:60px;height:75px;object-fit:cover;border-radius:4px}
+.cover-card .slide-item button{width:auto;margin-left:auto}
 </style>
 <link rel="stylesheet" href="visual-editor.css?v=20261213-2">
 </head>
@@ -892,9 +895,10 @@ async function prepareCover(file, canvas) {
   throw Error('No se pudo comprimir la imagen a 2 MB. Elige una fotografía más pequeña.');
 }
 async function coverView(page, {titleDraft=null}={}) {
-  const settings=await run(db.from('site_settings').select('id,hero_image_path,updated_at').eq('id',1).single());
+  const settings=await run(db.from('site_settings').select('id,hero_image_path,hero_extra_paths,updated_at').eq('id',1).single());
   if(!page.isConnected)return;
   const bucket=db.storage.from(COVER_BUCKET), actor=idleUser;
+  const paths=[settings.hero_image_path,...(settings.hero_extra_paths||[])].filter(Boolean);
   const admin=isAdmin();
   let visualBase=null;
   try{visualBase=await readVisualState();}catch(e){console.warn('No se pudo cargar el título de portada',e);}
@@ -907,8 +911,10 @@ async function coverView(page, {titleDraft=null}={}) {
     ${admin?'<button type="button" class="primary" id="cover-title-publish" disabled>Publicar título</button>':''}
     <p class="cover-help" id="cover-title-message" aria-live="polite">${titleDraft&&!recoverTitle?'El título publicado cambió en otra sesión. Vuelve a escribir tu edición para no sobrescribirlo.':''}</p>`:'<p>No se pudo cargar el título. Vuelve a abrir Portada para reintentar.</p>'}</section>
     <div class="cover-layout"><section class="cover-card"><h3>Portada publicada</h3><div class="cover-preview"><img id="cover-current" alt="Fotografía actual de portada" hidden><span id="cover-current-empty">Se utiliza la foto del producto destacado, si existe.</span></div>
+    <div id="slide-strip"></div>
     ${admin && settings.hero_image_path?'<button type="button" id="cover-remove">Volver a portada automática</button>':''}</section>
-    <section class="cover-card"><h3>Nueva fotografía</h3>${admin?`<label>Seleccionar imagen<input type="file" id="cover-file" accept="image/jpeg,image/png,image/webp"></label><p class="cover-help">JPG, PNG o WebP. Se optimiza a un máximo de 1600 px y 2 MB. La tienda recorta visualmente al centro.</p>
+    <section class="cover-card"><h3>Nueva fotografía</h3>${admin?`<label>Posición en la portada<select id="slide-slot">${paths.length<3?'<option value="'+paths.length+'">Agregar foto '+(paths.length+1)+'</option>':''}${paths.map((_,i)=>'<option value="'+i+'">Reemplazar foto '+(i+1)+'</option>').join('')}</select></label>
+    <p class="cover-help">Con dos o tres fotos, la portada cambia cada 7 segundos.</p><label>Seleccionar imagen<input type="file" id="cover-file" accept="image/jpeg,image/png,image/webp"></label><p class="cover-help">JPG, PNG o WebP. Se optimiza a un máximo de 1600 px y 2 MB. La tienda recorta visualmente al centro.</p>
     <div class="cover-preview"><canvas id="cover-canvas" aria-label="Vista previa de la nueva portada" hidden></canvas><span id="cover-new-empty">Vista previa de la imagen seleccionada</span></div>
     <button type="button" class="primary" id="cover-publish" disabled>Publicar foto de portada</button><p id="cover-message" aria-live="polite"></p>`:'<p>Solo administradores pueden cambiar la fotografía.</p>'}</section></div>`;
   const q=s=>page.querySelector(s);
@@ -932,7 +938,17 @@ async function coverView(page, {titleDraft=null}={}) {
       }
     }catch{if(page.isConnected)q('#cover-current-empty').textContent='No se pudo cargar la fotografía publicada.';}
   }
+  if(!page.isConnected)return;
+  const strip=q('#slide-strip');
+  for(const [i,path] of paths.entries()){
+    const item=document.createElement('div');
+    item.className='slide-item';
+    item.innerHTML='<span>Foto '+(i+1)+'</span>'+(i?'<img alt="Foto '+(i+1)+' de portada">':'')+(admin&&paths.length>1?'<button type="button" data-drop="'+i+'">Quitar foto '+(i+1)+'</button>':'');
+    strip.append(item);
+    if(i)run(bucket.createSignedUrl(path,3600)).then(s=>item.querySelector('img').src=s.signedUrl).catch(()=>item.querySelector('img').alt='Vista no disponible');
+  }
   if(!admin||!page.isConnected)return;
+  const slot=q('#slide-slot');
   let pending=null,busy=false,generation=0;
   const file=q('#cover-file'),publish=q('#cover-publish'),remove=q('#cover-remove'),message=q('#cover-message');
   const titleChanged=()=>!!(visualBase&&titleInput&&titleInput.value!==visualBase.value.text.heroTitle);
@@ -942,7 +958,7 @@ async function coverView(page, {titleDraft=null}={}) {
     titlePublish.disabled=busy||!titleChanged()||!titleInput.value.trim();
   };
   const setBusy=value=>{
-    busy=value;file.disabled=value;publish.disabled=value||!pending;if(remove)remove.disabled=value;
+    busy=value;slot.disabled=value;strip.querySelectorAll('button').forEach(b=>b.disabled=value);file.disabled=value;publish.disabled=value||!pending;if(remove)remove.disabled=value;
     if(titleInput)titleInput.disabled=value;syncTitle();
   };
   const pendingTitleDraft=()=>titleChanged()?{value:titleInput.value,revision:visualBase.revision}:null;
@@ -974,26 +990,37 @@ async function coverView(page, {titleDraft=null}={}) {
     }catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo preparar la imagen.';}
     finally{if(page.isConnected&&current===generation)setBusy(false);}
   };
-  const savePath=async path=>{
-    const updated=await run(db.from('site_settings').update({hero_image_path:path}).eq('id',1).eq('updated_at',settings.updated_at).select('id'));
+  const savePaths=async next=>{
+    const updated=await run(db.from('site_settings').update({hero_image_path:next[0]||null,hero_extra_paths:next.slice(1)}).eq('id',1).eq('updated_at',settings.updated_at).select('id'));
     if(!updated?.length)throw Error('La configuración cambió en otra sesión. Abre Portada nuevamente antes de guardar.');
   };
   publish.onclick=async()=>{
-    if(busy||!pending||!active()||!confirm('¿Publicar esta fotografía como portada de la tienda?'))return;
+    if(busy||!pending||!active()||!confirm('¿'+slot.selectedOptions[0].textContent+' en la portada de la tienda?'))return;
     setBusy(true);message.textContent='Subiendo fotografía…';
     try{
       const blob=pending, path='hero/'+crypto.randomUUID()+(blob.type==='image/webp'?'.webp':'.jpg');
       await run(bucket.upload(path,blob,{contentType:blob.type,upsert:false}));
       if(!active())return;
-      await savePath(path);
+      const next=paths.slice();next[Number(slot.value)]=path;
+      await savePaths(next);
       if(page.isConnected){say('Fotografía de portada publicada');await coverView(page,{titleDraft:pendingTitleDraft()});}
     }catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo publicar. La portada anterior se conserva.';}
+    finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
+  };
+  strip.onclick=async e=>{
+    const button=e.target.closest('[data-drop]');
+    if(!button||busy||!active()||!confirm('¿'+button.textContent+' de la portada? Se conservarán las demás.'))return;
+    setBusy(true);
+    try{
+      await savePaths(paths.filter((_,i)=>i!==Number(button.dataset.drop)));
+      if(page.isConnected){say('Portada actualizada');await coverView(page,{titleDraft:pendingTitleDraft()});}
+    }catch(err){message.textContent=err.message||'No se pudo actualizar la portada.';}
     finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
   };
   if(remove)remove.onclick=async()=>{
     if(busy||!active()||!confirm('¿Volver a mostrar el producto destacado en la portada?'))return;
     setBusy(true);
-    try{await savePath(null);if(page.isConnected){say('Portada automática activada');await coverView(page,{titleDraft:pendingTitleDraft()});}}
+    try{await savePaths([]);if(page.isConnected){say('Portada automática activada');await coverView(page,{titleDraft:pendingTitleDraft()});}}
     catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo restablecer la portada.';}
     finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
   };

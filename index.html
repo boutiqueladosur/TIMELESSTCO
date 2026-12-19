@@ -348,6 +348,24 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.hero h1{overflow-wrap:anywhere}
+#hero-art.deck{display:block;overflow:hidden}
+#hero-art .slide{position:absolute;inset:-4% 0;opacity:0;transition:opacity 1.15s ease-in-out;transform:translateY(var(--drift,0%))}
+#hero-art .slide.current{opacity:1}
+#hero-art .slide img{display:block;animation:none;object-fit:cover}
+#cover-controls{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:0 6px;border-radius:24px;background:#191310cc;color:white;font-size:14px}
+#cover-controls button{min-height:44px;min-width:44px;padding:0 8px}
+#cover-controls button:focus-visible{outline-color:white;outline-offset:-4px}
+#cover-controls span{white-space:nowrap;min-width:44px;text-align:center}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes tco-brand{from{opacity:.15;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:none}}
+ @keyframes tco-breathe{from{transform:scale(1)}to{transform:scale(1.07)}}
+ .brand{animation:tco-brand .85s ease-out}
+ #hero-art .slide img{animation:tco-breathe 14s ease-in-out infinite alternate}
+ #hero-art.still .slide img{animation-play-state:paused}
+}
+@media(prefers-reduced-motion:reduce){#hero-art .slide{inset:0;transform:none}}
 </style>
 </head>
 <body id="top">
@@ -542,7 +560,7 @@ let WHATSAPP_NUMBER = '';
 const PER_PAGE = 6;
 const STORAGE_KEY = 'timeless_tco_selection_v1';
 
-let PRODUCTS = [], CATEGORIES = [], COLLECTIONS = [], settings = null, visualBody = null, heroImageUrl = null;
+let PRODUCTS = [], CATEGORIES = [], COLLECTIONS = [], settings = null, visualBody = null, heroImageUrls = [];
 let ready = false;
 const render = (p, angle = 0) => {
   const src=p?.images?.[angle] || p?.images?.[0];
@@ -567,7 +585,7 @@ async function fetchCatalog(){
   all('collection_products','collection_id,product_id,sort_order','product_id'),
   all('products','id,category_id,sku,name,subtitle,description,price_clp,sale_price_clp,stock,status,is_featured,color,material,dimensions,care','id',q=>q.eq('status','published')),
   all('product_images','product_id,storage_path,sort_order','id'),
-  read(db.from('site_settings').select('whatsapp_phone,whatsapp_message,hero_image_path').eq('id',1).maybeSingle()),
+  read(db.from('site_settings').select('whatsapp_phone,whatsapp_message,hero_image_path,hero_extra_paths').eq('id',1).maybeSingle()),
   read(db.from('site_content').select('body').eq('section_key','visual-editor-v1').eq('status','published').maybeSingle())
  ]);
  CATEGORIES=cats.sort((a,b)=>a.sort_order-b.sort_order);
@@ -590,7 +608,13 @@ async function fetchCatalog(){
  for(const link of links){if(!lineMap.has(link.collection_id)||!ids.has(link.product_id))continue;const a=memberships.get(link.product_id)||[];a.push(lineMap.get(link.collection_id));memberships.set(link.product_id,a);}
  PRODUCTS=live.map(p=>({id:p.id,code:p.sku,name:p.name,subtitle:p.subtitle||'',category:catMap.get(p.category_id),collections:memberships.get(p.id)||[],collection:(memberships.get(p.id)||[])[0]||'',price:Number(p.price_clp),salePrice:p.sale_price_clp==null?null:Number(p.sale_price_clp),stock:Number(p.stock),featured:p.is_featured,color:p.color||'',description:p.description||'',dimensions:p.dimensions||'',material:p.material||'',care:p.care||'',images:(grouped.get(p.id)||[]).sort((a,b)=>a.sort_order-b.sort_order).map(x=>signed.get(x.storage_path)).filter(Boolean)})).sort((a,b)=>Number(b.featured)-Number(a.featured)||a.name.localeCompare(b.name,'es'));
  settings=config ?? {};visualBody=visual?.body||null;
- if(settings.hero_image_path){try{const cover=await read(db.storage.from('site-media').createSignedUrl(settings.hero_image_path,3600));heroImageUrl=cover?.signedUrl||null;}catch(e){console.warn('Fotografía de portada no disponible',e);}}
+ if(settings.hero_image_path){
+  const covers=[settings.hero_image_path,...(settings.hero_extra_paths||[])].slice(0,3);
+  try{
+   const signedCovers=await read(db.storage.from('site-media').createSignedUrls(covers,3600));
+   heroImageUrls=covers.map(path=>signedCovers.find(x=>!x.error&&x.path===path)?.signedUrl).filter(Boolean);
+  }catch{console.warn('Fotografía de portada no disponible');}
+ }
  const phone=String(settings.whatsapp_phone||'').replace(/^\+/,'');
  WHATSAPP_NUMBER=/^569\d{8}$/.test(phone) ? phone : '';
 }
@@ -839,7 +863,95 @@ function updateCart(editing){
     button.classList.toggle('in-cart',state.selection.has(button.dataset.toggle));
   }
 }
-function addUnit(id){
+function startCover(urls){
+ const art=$('hero-art'), stage=art.parentElement;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const controls=document.createElement('div');
+ controls.id='cover-controls';controls.setAttribute('role','group');controls.setAttribute('aria-label','Controles de portada');
+ controls.innerHTML='<button type="button" aria-label="Foto anterior">←</button><span></span><button type="button" aria-label="Foto siguiente">→</button><button type="button">Pausar</button>';
+ const [prev,next,pause]=controls.querySelectorAll('button');
+ const slides=[];let current=0,paused=false,onscreen=true,timer,frame;
+ function drift(){
+  frame=0;
+  if(paused||reduced.matches||!onscreen||document.hidden)return;
+  const rect=stage.getBoundingClientRect();
+  art.style.setProperty('--drift',Math.max(-3,Math.min(3,-rect.top/Math.max(1,rect.height)*4))+'%');
+ }
+ function scroll(){if(!frame&&onscreen&&!paused&&!reduced.matches)frame=requestAnimationFrame(drift);}
+ function sync(){
+  clearTimeout(timer);
+  const moving=!paused&&!document.hidden&&onscreen&&!reduced.matches;
+  art.classList.toggle('still',!moving);
+  pause.textContent=paused?'Reanudar':'Pausar';
+  pause.hidden=reduced.matches;
+  prev.hidden=next.hidden=controls.querySelector('span').hidden=slides.length<2;
+  controls.hidden=slides.length<2&&reduced.matches;
+  controls.querySelector('span').textContent=(current+1)+' / '+slides.length;
+  if(moving&&slides.length>1)timer=setTimeout(()=>move(1),7000);
+  if(moving)scroll();
+ }
+ function move(step){
+  current=(current+step+slides.length)%slides.length;
+  slides.forEach((el,i)=>{el.classList.toggle('current',i===current);el.setAttribute('aria-hidden',String(i!==current));});
+  sync();
+ }
+ prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+ pause.onclick=()=>{paused=!paused;sync();};
+ async function load(){
+  for(const url of urls){
+   const img=new Image();
+   img.alt='Portada de TIMELESS TCO · '+(slides.length+1);img.decoding='async';img.fetchPriority=slides.length?'low':'high';
+   const loaded=await new Promise(resolve=>{img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=url;});
+   if(!loaded)continue;
+   const layer=document.createElement('div');layer.className='slide';layer.append(img);
+   if(!slides.length){
+    art.replaceChildren();art.classList.add('deck');
+    document.querySelector('.hero-caption').hidden=true;
+    document.querySelectorAll('[data-featured]').forEach(b=>b.hidden=true);
+    stage.append(controls);
+    window.addEventListener('scroll',scroll,{passive:true});
+    document.addEventListener('visibilitychange',sync);
+    reduced.addEventListener?.('change',sync);
+    if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{onscreen=entry.isIntersecting;sync();}).observe(stage);
+   }
+   slides.push(layer);art.append(layer);move(0);
+  }
+ }
+ load().catch(()=>console.warn('No se pudo completar la portada.'));
+}
+
+function revealHeadline(){
+ const h=$('hero-heading');
+ if(!h?.animate||visualPreviewMode||matchMedia('(prefers-reduced-motion: reduce)').matches||!h.offsetHeight)return;
+ const lines=Math.max(1,Math.round(h.offsetHeight/parseFloat(getComputedStyle(h).lineHeight)));
+ if(!Number.isFinite(lines)||lines>9)return;
+ const frames=[{clipPath:'inset(-15% -15% 100%)',offset:0}];
+ for(let n=1;n<=lines;n++){
+  const clipPath='inset(-15% -15% '+(n===lines?-15:100-100*n/lines)+'%)';
+  frames.push({clipPath,offset:(n-.2)/lines},{clipPath,offset:n/lines});
+ }
+ h.animate(frames,{duration:Math.min(1100,lines*250),easing:'linear'});
+}
+
+function flyToCart(source){
+ if(!source?.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const modal=$('product-modal'),inside=modal?.open;
+ const target=inside?$('modal-cart'):$('open-selection');
+ if(!target)return;
+ const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
+ if(!b.width||b.top>=innerHeight||b.bottom<=0)return;
+ const x=a.width&&a.bottom>0&&a.top<innerHeight?a.left+a.width/2:innerWidth/2;
+ const y=a.height&&a.bottom>0&&a.top<innerHeight?(Math.max(0,a.top)+Math.min(innerHeight,a.bottom))/2:innerHeight*.6;
+ const dx=b.left+b.width/2-x,dy=b.top+b.height/2-y;
+ const ghost=source.cloneNode(false);ghost.alt='';ghost.setAttribute('aria-hidden','true');ghost.loading='eager';
+ ghost.style.cssText='position:fixed;pointer-events:none;z-index:60;width:54px;height:66px;object-fit:cover;border-radius:6px;box-shadow:0 6px 18px #0003;left:'+(x-27)+'px;top:'+(y-33)+'px';
+ (inside?modal:document.body).append(ghost);
+ const effect=ghost.animate([{transform:'scale(1)',opacity:1},{transform:'translate('+dx*.5+'px,'+(dy*.5-45)+'px) scale(.72)',opacity:.95},{transform:'translate('+dx+'px,'+dy+'px) scale(.18)',opacity:0}],{duration:560,easing:'cubic-bezier(.3,.15,.45,1)'});
+ effect.onfinish=effect.oncancel=()=>ghost.remove();
+ setTimeout(()=>ghost.remove(),750);
+}
+
+function addUnit(id,source){
   const p = byId(id);
   if (!usable(p)) return toast('Precio no disponible. Actualiza el catálogo.');
   const prompt = $('cart-prompt');
@@ -848,6 +960,7 @@ function addUnit(id){
   state.selection.set(id,qty);
   updateCart();
   toast(`${p.name} · En tu carrito: ${qty}`);
+  try{flyToCart(source);}catch{}
 }
 const cartList = $('selection-list');
 
@@ -948,7 +1061,7 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.dataset.open) openProduct(t.dataset.open);
   else if (t.dataset.toggle) {
-    addUnit(t.dataset.toggle);
+    addUnit(t.dataset.toggle,t.closest('.media')?.querySelector('.shot img'));
   }
   else if (t.dataset.angle !== undefined) showAngle(Number(t.dataset.angle));
   else if (t.dataset.line) { reset(); state.collection = t.dataset.line; renderCatalog(); goCatalog(); }
@@ -965,7 +1078,7 @@ $('empty-reset').addEventListener('click', reset);
 $('prev').addEventListener('click', () => { state.page--; renderCatalog(); goCatalog(); });
 $('next').addEventListener('click', () => { state.page++; renderCatalog(); goCatalog(); });
 $('m-add')?.addEventListener('click', () => {
-  if (state.active) addUnit(state.active.id);
+  if (state.active) addUnit(state.active.id,$('zoom-inner')?.querySelector('img'));
 });
 $('zoom')?.addEventListener('click', e => { setZoom(!$('zoom').classList.contains('on')); panZoom(e); });
 $('zoom')?.addEventListener('pointermove', panZoom);
@@ -1042,13 +1155,7 @@ try{
   $('hero-art').innerHTML='<span class="photo-placeholder">Próximamente nuestra colección</span>';
   document.querySelector('.hero-caption').hidden=true;
  }
- if(heroImageUrl){
-  const cover=new Image();
-  cover.alt='Fotografía editorial de TIMELESS TCO';cover.className='hero-custom';cover.decoding='async';cover.fetchPriority='high';
-  cover.onload=()=>{ $('hero-art').replaceChildren(cover);document.querySelector('.hero-caption').hidden=true;document.querySelectorAll('[data-featured]').forEach(b=>b.hidden=true); };
-  cover.onerror=()=>console.warn('No se pudo cargar la portada personalizada');
-  cover.src=heroImageUrl;
- }
+ if(heroImageUrls.length)startCover(heroImageUrls);
  const tiles=COLLECTIONS.map(line=>({line,p:PRODUCTS.find(x=>x.collections.includes(line.name))})).filter(x=>x.p);
  visualPreviewHasLines=tiles.length>0;
  $('line-tiles').innerHTML=tiles.map(({line,p})=>`<button type="button" class="line-tile" data-line="${esc(line.name)}"><span class="art">${render(p)}</span><span class="label"><strong>${esc(line.name)}</strong><span>${esc(line.description||'')}</span></span></button>`).join('');
@@ -1060,6 +1167,7 @@ try{
  renderSelection();renderCatalog();
  ready=true;
  $('open-selection').disabled=false;
+ try{revealHeadline();}catch{}
 }catch(e){
  console.error('Error de catálogo',e);$('notice').textContent='No se pudo cargar la colección. Actualiza la página para reintentar.';$('status').textContent='Catálogo temporalmente no disponible';document.querySelector('.hero-caption').hidden=true;$('hero-art').innerHTML='<span class="photo-placeholder">Colección temporalmente no disponible</span>';$('colecciones').hidden=true;
 }finally{
