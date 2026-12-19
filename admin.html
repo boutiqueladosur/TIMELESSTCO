@@ -82,6 +82,11 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 .cover-preview img,.cover-preview canvas{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
 .cover-preview span{padding:18px;font-size:13px}.cover-help,#cover-message{font-size:13px;color:var(--muted)}
 .cover-card button{width:100%}
+.cover-title-card{margin-bottom:18px}
+.cover-title-card textarea{resize:vertical}
+.cover-title-preview{padding:20px;margin:12px 0;border-radius:6px;font-size:clamp(25px,4vw,40px);line-height:1.15;overflow-wrap:anywhere;white-space:pre-wrap}
+.cover-title-card #cover-title-publish{width:auto;min-width:170px}
+.cover-title-card #cover-title-message:empty{display:none}
 @media(max-width:700px){.cover-layout{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="visual-editor.css?v=20261213-2">
@@ -93,7 +98,7 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 <script src="vendor/supabase.js?v=20261213-2"></script>
 <script src="config.js?v=20261213-2"></script>
 <script src="site-visual.js?v=20261213-2"></script>
-<script src="visual-editor.js?v=20261213-2"></script>
+<script src="visual-editor.js?v=20261219-cover-title"></script>
 <script>
 (() => {
 'use strict';
@@ -843,12 +848,21 @@ async function prepareCover(file, canvas) {
   }
   throw Error('No se pudo comprimir la imagen a 2 MB. Elige una fotografía más pequeña.');
 }
-async function coverView(page) {
+async function coverView(page, {titleDraft=null}={}) {
   const settings=await run(db.from('site_settings').select('id,hero_image_path,updated_at').eq('id',1).single());
   if(!page.isConnected)return;
   const bucket=db.storage.from(COVER_BUCKET), actor=idleUser;
   const admin=isAdmin();
-  page.innerHTML=`<div class="page-heading"><h2>Foto de portada</h2><p>Elige una fotografía exclusiva para el inicio de la tienda. No modifica ninguna foto de los productos.</p></div>
+  let visualBase=null;
+  try{visualBase=await readVisualState();}catch(e){console.warn('No se pudo cargar el título de portada',e);}
+  if(!page.isConnected)return;
+  const recoverTitle=titleDraft&&visualBase&&titleDraft.revision===visualBase.revision;
+  page.innerHTML=`<div class="page-heading"><h2>Portada</h2><p>Personaliza el título principal y la fotografía de inicio sin modificar el catálogo.</p></div>
+    <section class="cover-card cover-title-card"><h3>Título de portada</h3>
+    ${visualBase?`<label>Título principal<textarea id="cover-title-input" rows="2" maxlength="180" ${admin?'':'readonly'}>${esc(recoverTitle?titleDraft.value:visualBase.value.text.heroTitle)}</textarea></label>
+    <div class="cover-title-preview" id="cover-title-preview" aria-label="Vista previa del título" aria-live="polite"></div>
+    ${admin?'<button type="button" class="primary" id="cover-title-publish" disabled>Publicar título</button>':''}
+    <p class="cover-help" id="cover-title-message" aria-live="polite">${titleDraft&&!recoverTitle?'El título publicado cambió en otra sesión. Vuelve a escribir tu edición para no sobrescribirlo.':''}</p>`:'<p>No se pudo cargar el título. Vuelve a abrir Portada para reintentar.</p>'}</section>
     <div class="cover-layout"><section class="cover-card"><h3>Portada publicada</h3><div class="cover-preview"><img id="cover-current" alt="Fotografía actual de portada" hidden><span id="cover-current-empty">Se utiliza la foto del producto destacado, si existe.</span></div>
     ${admin && settings.hero_image_path?'<button type="button" id="cover-remove">Volver a portada automática</button>':''}</section>
     <section class="cover-card"><h3>Nueva fotografía</h3>${admin?`<label>Seleccionar imagen<input type="file" id="cover-file" accept="image/jpeg,image/png,image/webp"></label><p class="cover-help">JPG, PNG o WebP. Se optimiza a un máximo de 1600 px y 2 MB. La tienda recorta visualmente al centro.</p>
@@ -856,6 +870,14 @@ async function coverView(page) {
     <button type="button" class="primary" id="cover-publish" disabled>Publicar foto de portada</button><p id="cover-message" aria-live="polite"></p>`:'<p>Solo administradores pueden cambiar la fotografía.</p>'}</section></div>`;
   const q=s=>page.querySelector(s);
   const active=()=>page.isConnected && isAdmin() && actor===idleUser && idleStillActive(actor);
+  const titleInput=q('#cover-title-input'),titlePublish=q('#cover-title-publish'),titleMessage=q('#cover-title-message'),titlePreview=q('#cover-title-preview');
+  if(visualBase&&titleInput){
+    titlePreview.textContent=titleInput.value;
+    const theme=visualBase.value;
+    titlePreview.style.backgroundColor=theme.colors.bordeaux;
+    titlePreview.style.color=theme.colors.porcelain;
+    titlePreview.style.fontFamily=window.TimelessVisual.fonts[theme.font];
+  }
   if(settings.hero_image_path){
     try{
       const signed=await run(bucket.createSignedUrl(settings.hero_image_path,3600));
@@ -870,12 +892,37 @@ async function coverView(page) {
   if(!admin||!page.isConnected)return;
   let pending=null,busy=false,generation=0;
   const file=q('#cover-file'),publish=q('#cover-publish'),remove=q('#cover-remove'),message=q('#cover-message');
-  const setBusy=value=>{busy=value;file.disabled=value;publish.disabled=value||!pending;if(remove)remove.disabled=value;};
+  const titleChanged=()=>!!(visualBase&&titleInput&&titleInput.value!==visualBase.value.text.heroTitle);
+  const syncTitle=()=>{
+    if(!titleInput||!titlePublish)return;
+    titlePreview.textContent=titleInput.value;
+    titlePublish.disabled=busy||!titleChanged()||!titleInput.value.trim();
+  };
+  const setBusy=value=>{
+    busy=value;file.disabled=value;publish.disabled=value||!pending;if(remove)remove.disabled=value;
+    if(titleInput)titleInput.disabled=value;syncTitle();
+  };
+  const pendingTitleDraft=()=>titleChanged()?{value:titleInput.value,revision:visualBase.revision}:null;
+  if(titleInput&&titlePublish){
+    titleInput.oninput=()=>{titleMessage.textContent='';syncTitle();};
+    titlePublish.onclick=async()=>{
+      if(busy||!active()||!titleChanged()||!titleInput.value.trim()||!confirm('¿Publicar el nuevo título de portada?'))return;
+      setBusy(true);titleMessage.textContent='Publicando título…';
+      try{
+        const snapshot=window.TimelessVisual.normalize(visualBase.value);
+        snapshot.text.heroTitle=titleInput.value;
+        visualBase=await saveVisualState(snapshot,visualBase);
+        if(page.isConnected){titleInput.value=visualBase.value.text.heroTitle;titleMessage.textContent='Título publicado.';say('Título de portada publicado');}
+      }catch(e){if(page.isConnected)titleMessage.textContent=e.message||'No se pudo publicar el título.';}
+      finally{if(page.isConnected)setBusy(false);}
+    };
+    syncTitle();
+  }
   file.onchange=async()=>{
     const current=++generation;pending=null;publish.disabled=true;
     q('#cover-canvas').hidden=true;q('#cover-new-empty').hidden=false;
     if(!file.files[0]){message.textContent='';return;}
-    file.disabled=true; if(remove)remove.disabled=true; message.textContent='Preparando imagen…';
+    setBusy(true); message.textContent='Preparando imagen…';
     try{
       const blob=await prepareCover(file.files[0],q('#cover-canvas'));
       if(!active()||current!==generation)return;
@@ -896,37 +943,40 @@ async function coverView(page) {
       await run(bucket.upload(path,blob,{contentType:blob.type,upsert:false}));
       if(!active())return;
       await savePath(path);
-      if(page.isConnected){say('Fotografía de portada publicada');await coverView(page);}
+      if(page.isConnected){say('Fotografía de portada publicada');await coverView(page,{titleDraft:pendingTitleDraft()});}
     }catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo publicar. La portada anterior se conserva.';}
     finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
   };
   if(remove)remove.onclick=async()=>{
     if(busy||!active()||!confirm('¿Volver a mostrar el producto destacado en la portada?'))return;
     setBusy(true);
-    try{await savePath(null);if(page.isConnected){say('Portada automática activada');await coverView(page);}}
+    try{await savePath(null);if(page.isConnected){say('Portada automática activada');await coverView(page,{titleDraft:pendingTitleDraft()});}}
     catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo restablecer la portada.';}
     finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
   };
 }
 
 /* ===== Editor visual: publicación RPC (migración 009) ===== */
-async function visualView(page){
+async function readVisualState(){
  const V=window.TimelessVisual;
+ const r=await run(db.from('site_content').select('id,body,status,updated_at').eq('section_key',V.KEY).maybeSingle());
+ if(r&&r.status!=='published')throw Error('Existe una configuración visual no publicada; revisar antes de continuar.');
+ return {id:r?.id??null,revision:r?.updated_at??null,value:r?V.parse(r.body):V.defaults()};
+}
+async function saveVisualState(value,base){
+ const V=window.TimelessVisual;
+ if(!isAdmin())throw Error('Solo un administrador puede publicar desde este panel.');
+ const body=JSON.stringify(V.normalize(value));
+ let saved;
+ try { saved=await run(db.rpc('publish_visual_config',{p_expected:base.revision??null,p_body:body}).single()); }
+ catch(e){if(e.code==='PZ004')throw Error('Otra sesión modificó la configuración. Vuelve a abrir la sección antes de publicar.');throw e;}
+ if(!saved)throw Error('No se recibió confirmación de publicación.');
+ return {id:saved.id,revision:saved.updated_at,value:V.parse(saved.body)};
+}
+async function visualView(page){
  const {session}=await run(db.auth.getSession());
  if(!session)throw Error('Sesión no disponible');
- const query=()=>db.from('site_content').select('id,body,status,updated_at').eq('section_key',V.KEY);
- const read=async()=>{const r=await run(query().maybeSingle());
-  if(r&&r.status!=='published')throw Error('Existe una configuración visual no publicada; revisar antes de continuar.');
-  return {id:r?.id??null,revision:r?.updated_at??null,value:r?V.parse(r.body):V.defaults()};};
- await window.mountVisualEditor(page,{load:read,draftKey:'tco-visual:'+CFG.url+':'+session.user.id,notify:say,canPublish:isAdmin(),save:async(value,base)=>{
-  if(!isAdmin())throw Error('Solo un administrador puede publicar desde este panel.');
-  const body=JSON.stringify(V.normalize(value));
-  let saved;
-  try { saved=await run(db.rpc('publish_visual_config',{p_expected:base.revision??null,p_body:body}).single()); }
-  catch(e){if(e.code==='PZ004')throw Error('Otra sesión modificó la configuración. Vuelve a abrir el editor antes de publicar.');throw e;}
-  if(!saved)throw Error('No se recibió confirmación de publicación.');
-  return {id:saved.id,revision:saved.updated_at,value:V.parse(saved.body)};
- }});
+ await window.mountVisualEditor(page,{load:readVisualState,draftKey:'tco-visual:'+CFG.url+':'+session.user.id,notify:say,canPublish:isAdmin(),separateHeroTitle:true,save:saveVisualState});
 }
 async function orphansView(page){
  if(!isAdmin()){page.textContent='Solo administradores.';return;}
