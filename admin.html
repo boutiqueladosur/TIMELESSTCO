@@ -90,6 +90,10 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 @media(max-width:700px){.cover-layout{grid-template-columns:1fr}}
 .product-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:24px;padding:18px 0;border-top:1px solid var(--line)}
 @media(max-width:480px){.product-form-actions button{flex:1}}
+.product-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(175px,230px) auto;gap:12px;align-items:end;margin:20px 0 8px}
+.product-search label{min-width:0}.product-search :is(input,select){margin:5px 0 0}
+#product-count{color:var(--muted);font-size:14px;margin:8px 0 12px}
+@media(max-width:700px){.product-search{grid-template-columns:minmax(0,1fr) auto}.product-search label:first-child{grid-column:1/-1}.product-search :is(input,select){font-size:16px}}
 </style>
 <link rel="stylesheet" href="visual-editor.css?v=20261213-2">
 </head>
@@ -214,7 +218,9 @@ function idleCurrent() {
   const shared = idleRead(idleUser);
   return {locked:shared?.locked === true, last:Math.max(idleLast, shared?.last || 0)};
 }
+const productFilters={query:'',status:''};
 function resetPanelSessionUI() {
+  productFilters.query=productFilters.status='';
   role = '';
   $('#logout').hidden = true; $('#who').textContent = '';
   loginView();
@@ -662,12 +668,46 @@ const lookups = async () => ({
 });
 
 /* ===== Productos y stock ===== */
+function productSearchText(value){
+  return String(value??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function bindProductSearch(page,list){
+  const input=$('#product-search',page), status=$('#product-status',page), clear=$('#product-clear',page);
+  const rows=$$('.product-list-row',page);
+  const index=list.map(p=>productSearchText([p.name,p.sku,p.color,productSearchText(p.sku).replaceAll(' ','')].join(' ')));
+  input.value=productFilters.query;
+  status.value=productFilters.status;
+  function filter(){
+    productFilters.query=input.value;
+    productFilters.status=status.value;
+    const terms=productSearchText(input.value).split(' ').filter(Boolean);
+    let count=0;
+    rows.forEach((row,i)=>{
+      const match=(!status.value||status.value===list[i].status)&&terms.every(term=>index[i].includes(term));
+      row.hidden=!match;
+      if(match)count++;
+    });
+    clear.disabled=!input.value&&!status.value;
+    $('#product-count',page).textContent=!list.length?'':count===0?'Sin coincidencias. Prueba otra búsqueda o limpia los filtros.':
+      'Mostrando '+count+' de '+list.length+(list.length===1?' producto':' productos');
+  }
+  input.oninput=filter;
+  status.onchange=filter;
+  clear.onclick=()=>{input.value=status.value='';filter();input.focus();};
+  filter();
+}
 async function productsView(page) {
-  const list = await run(db.from('products').select('id,sku,name,stock,price_clp,sale_price_clp,status,updated_at').order('created_at',{ascending:false}));
+  const list = await run(db.from('products').select('id,sku,name,color,stock,price_clp,sale_price_clp,status,updated_at').order('created_at',{ascending:false}));
   if (!page.isConnected) return;
-  page.innerHTML = `<div class="page-heading"><span class="eyebrow">CATÁLOGO</span><h2>Productos</h2><p>Administra precios, stock y disponibilidad de tus carteras.</p></div><button class="primary" id="new">+ Nuevo producto</button>` + (list.map(p => `<div class="row product-list-row" data-id="${p.id}" data-revision="${esc(p.updated_at)}">
+  page.innerHTML = `<div class="page-heading"><span class="eyebrow">CATÁLOGO</span><h2>Productos</h2><p>Administra precios, stock y disponibilidad de tus carteras.</p></div><button class="primary" id="new">+ Nuevo producto</button>
+  <div class="product-search" role="search" aria-label="Buscar productos">
+    <label>Buscar producto<input type="search" id="product-search" placeholder="Nombre, código SKU o color" maxlength="200" autocomplete="off"></label>
+    <label>Estado<select id="product-status"><option value="">Todos los estados</option>${Object.entries(STATUS).map(([key,label])=>`<option value="${key}">${esc(label)}</option>`).join('')}</select></label>
+    <button type="button" id="product-clear">Limpiar filtros</button>
+  </div><p id="product-count" aria-live="polite" aria-atomic="true"></p>` + (list.map(p => `<div class="row product-list-row" data-id="${p.id}" data-revision="${esc(p.updated_at)}">
     <div><b>${esc(p.name)}</b><small>${esc(p.sku)}, $${(p.sale_price_clp ?? p.price_clp).toLocaleString('es-CL')}, ${STATUS[p.status]} · Stock: ${p.stock}</small></div>
     <div><button data-edit>Editar</button>${isAdmin()?'<button data-delete>Eliminar</button>':''}</div></div>`).join('') || '<p>Aún no hay productos. Crea primero una categoría.</p>');
+  bindProductSearch(page,list);
   $('#new', page).onclick = guard(() => productForm(page, null));
   $$('.row', page).forEach(row => {
     $('[data-edit]', row).onclick = guard(() => productForm(page, row.dataset.id));
