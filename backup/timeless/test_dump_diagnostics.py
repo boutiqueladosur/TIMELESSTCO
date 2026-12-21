@@ -1,10 +1,12 @@
 import unittest
+
 from dump_diagnostics import classify
 
 
 class DumpDiagnosticsTests(unittest.TestCase):
     def test_known_errors(self):
         cases = {
+            "fe_sendauth: no password supplied": "password_not_supplied",
             "FATAL: password authentication failed for user example": "password_authentication_failed",
             "could not connect: Network is unreachable": "network_unreachable",
             "aborting because of server version mismatch": "client_server_version_mismatch",
