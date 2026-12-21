@@ -24,10 +24,11 @@ printf '[timeless]\nhost=127.0.0.1\nport=5432\ndbname=postgres\nuser=postgres\ns
   > "$tmp/credentials/pg_service.conf"
 printf '127.0.0.1:5432:postgres:postgres:temporary-test-only\n' > "$tmp/credentials/pgpass"
 chmod 600 "$tmp/credentials/"*
-docker cp "$tmp/credentials" "$container:/tmp/timeless-credentials"
-docker exec -e PGSERVICEFILE=/tmp/timeless-credentials/pg_service.conf \
-  -e PGPASSFILE=/tmp/timeless-credentials/pgpass "$container" \
-  pg_dump --dbname=service=timeless -Fc --no-owner > "$tmp/database.dump"
+# Match the production read-only credential mount using an isolated database.
+docker run --rm --network "container:$container" \
+  --mount "type=bind,src=$tmp/credentials,dst=/run/timeless,readonly" \
+  -e PGSERVICEFILE=/run/timeless/pg_service.conf -e PGPASSFILE=/run/timeless/pgpass \
+  "$image" pg_dump --dbname=service=timeless -Fc --no-owner > "$tmp/database.dump"
 age-keygen -o "$tmp/key" 2>/dev/null
 recipient="$(age-keygen -y "$tmp/key")"
 age -r "$recipient" -o "$tmp/backup.age" "$tmp/database.dump"

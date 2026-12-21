@@ -7,7 +7,8 @@ def classify(raw):
     text = raw.lower()
     rules = (
         ("client_server_version_mismatch", ("server version mismatch", "aborting because of server version mismatch")),
-        ("password_authentication_failed", ("password authentication failed", "no password supplied")),
+        ("password_not_supplied", ("no password supplied",)),
+        ("password_authentication_failed", ("password authentication failed",)),
         ("network_unreachable", ("network is unreachable", "no route to host")),
         ("dns_resolution_failed", ("could not translate host name", "name or service not known")),
         ("connection_timeout", ("connection timed out", "timeout expired", "connection timeout")),
