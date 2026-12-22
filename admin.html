@@ -338,7 +338,7 @@ function loginView() {
     <button class="primary">Ingresar</button>
     <button type="button" id="forgot">Olvidé mi contraseña</button></form>`;
   $('#forgot').onclick = () => recoveryRequestView($('#f').elements.email.value);
-  $('#f').onsubmit = guard(async e => { e.preventDefault(); if(idleClosing){say('Espera a que termine el cierre de sesión.',true);return;} const data=await run(db.auth.signInWithPassword(formData(e.target))); freshLogin=Boolean(data?.session); await start(); });
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); if(idleClosing){say('Espera a que termine el cierre de sesión.',true);return;} let data; try { data=await run(db.auth.signInWithPassword(formData(e.target))); } catch(error) { if(error.code==='invalid_credentials') throw Error('Correo o contraseña incorrectos. Si aún no tienes acceso, solicita una invitación al administrador.'); throw error; } freshLogin=Boolean(data?.session); await start(); });
 }
 function recoveryRequestView(email='') {
   app.innerHTML = `<form class="box" id="f"><h2>Recuperar contraseña</h2>
@@ -427,7 +427,7 @@ async function begin(){
   }catch{history.replaceState(null,'',recoveryUrl.href);recoveryFailure();}
 }
 async function mfaView(forRecovery=false) {
-  const owner = forRecovery ? '' : idleUser;
+  const owner = forRecovery ? '' : idleUser; const {session: mfaSession} = await run(db.auth.getSession()); const mfaEmail = mfaSession?.user?.email || '';
   const factors = await run(db.auth.mfa.listFactors());
   if (owner && !idleStillActive(owner)) return;
   let factor = factors.totp.find(f => f.status === 'verified'), setup = '';
@@ -439,11 +439,11 @@ async function mfaView(forRecovery=false) {
     setup = `<p>Escanea el código con tu app de autenticación (Google Authenticator u otra).</p>
       <img alt="Código QR" width="200" src="${esc(factor.totp.qr_code)}"><p>Clave manual: <code>${esc(factor.totp.secret)}</code></p>`;
   }
-  app.innerHTML = `<form class="box" id="f"><h2>Segundo factor</h2>${setup}
+  app.innerHTML = `<form class="box" id="f"><h2>Segundo factor</h2>${mfaEmail?'<p>Correo validado para esta sesión: '+esc(mfaEmail)+'. Completa la verificación para acceder.</p>':''}${setup}
     <label>Código de 6 dígitos<input name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
-    <button class="primary">Verificar</button>${forRecovery?'<button type="button" id="cancel">Cancelar</button>':''}</form>`;
-  if(forRecovery) $('#cancel').onclick=guard(cancelRecovery);
-  $('#f').onsubmit = guard(async e => { e.preventDefault(); await run(db.auth.mfa.challengeAndVerify({factorId:factor.id, code:formData(e.target).code})); if(forRecovery)await recoveryPasswordView();else await start(); });
+    <button class="primary">Verificar</button><button type="button" id="cancel">${forRecovery?'Cancelar recuperación':'Volver al ingreso'}</button></form>`;
+  $('#cancel').onclick=guard(async()=>{ const back=$('#cancel'), verify=$('#f .primary'); back.disabled=verify.disabled=true; try { if(forRecovery) await cancelRecovery(); else { await run(db.auth.signOut({scope:'local'})); idleStop(); freshLogin=false; resetPanelSessionUI(); } } finally { back.disabled=verify.disabled=false; } });
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); const back=$('#cancel'); back.disabled=true; try { await run(db.auth.mfa.challengeAndVerify({factorId:factor.id, code:formData(e.target).code})); } catch(error) { e.target.elements.code.value=''; throw Error('No se pudo verificar el código. Usa el código actual de tu autenticador de TIMELESS.'); } finally { back.disabled=false; } if(forRecovery)await recoveryPasswordView();else await start(); });
 }
 const start = guard(async () => {
   if(recoveryUpdated)return showRecoverySignout();
