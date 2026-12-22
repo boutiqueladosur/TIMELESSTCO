@@ -128,9 +128,27 @@ function bootFailure(message) {
 }
 // Limita la espera de salida por inactividad y de renovación de sesión.
 let idleClosing = false;
+let sessionEpoch = 0, sessionRequests = new AbortController(), observedAuthUser = null;
+function bumpSessionEpoch() {
+  sessionEpoch += 1;
+  sessionRequests.abort();
+  sessionRequests = new AbortController();
+  return sessionEpoch;
+}
+function sessionChanged() {
+  return new DOMException('La sesión cambió durante la consulta.', 'AbortError');
+}
 const browserFetch = window.fetch.bind(window);
 const authFetch = (input, init={}) => {
   const url = new URL(input instanceof Request ? input.url : input, location.href);
+  // Cancelar solicitudes de datos de sesiones anteriores. Auth conserva su propio flujo.
+  if (url.origin === new URL(CFG.url).origin && /^\/(rest|storage|functions)\/v1\//.test(url.pathname)) {
+    const originalSignal = init.signal ?? (input instanceof Request ? input.signal : null);
+    const signal = originalSignal
+      ? AbortSignal.any([sessionRequests.signal, originalSignal])
+      : sessionRequests.signal;
+    return browserFetch(input, {...init, signal});
+  }
   const bounded = idleClosing && url.origin === new URL(CFG.url).origin &&
     (url.pathname.endsWith('/auth/v1/logout') ||
       (url.pathname.endsWith('/auth/v1/token') && url.searchParams.get('grant_type') === 'refresh_token'));
@@ -180,7 +198,22 @@ function explain(e) {
   if (/42501|row-level security/.test(t)) return 'Tu rol no permite esta acción.';
   return e.message || String(e);
 }
-async function run(q) { const {data, error} = await q; if (error) throw error; return data; }
+async function runAuth(q) {
+  const {data, error} = await q;
+  if (error) throw error;
+  return data;
+}
+async function run(q) {
+  const epoch = sessionEpoch;
+  try {
+    const data = await runAuth(q);
+    if (epoch !== sessionEpoch) throw sessionChanged();
+    return data;
+  } catch (error) {
+    if (epoch !== sessionEpoch) throw sessionChanged();
+    throw error;
+  }
+}
 
 /* ===== Cierre por inactividad del panel ===== */
 const IDLE_MS = 30 * 60 * 1000;
@@ -223,6 +256,7 @@ function idleCurrent() {
 }
 const productFilters={query:'',status:''};
 function resetPanelSessionUI() {
+  bumpSessionEpoch(); serverReady = false;
   productFilters.query=productFilters.status='';
   role = '';
   $('#logout').hidden = true; $('#who').textContent = '';
@@ -317,18 +351,43 @@ window.addEventListener('storage', event => {
   if (idleUser && event.key === IDLE_KEY + idleUser) idleCheck();
 });
 db.auth.onAuthStateChange((event, session) => {
-  if (!idleUser) return;
-  if (event !== 'SIGNED_OUT' &&
-      !(event === 'SIGNED_IN' && session?.user?.id !== idleUser)) return;
+  const next = session?.user?.id || null;
+  if (event === 'INITIAL_SESSION') { observedAuthUser = next; return; }
+  const changed = event === 'SIGNED_OUT' ||
+    (event === 'SIGNED_IN' && observedAuthUser && next !== observedAuthUser);
+  if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') observedAuthUser = next;
+  if (!changed) return;
+  bumpSessionEpoch();
   const id = idleUser, generation = idleGeneration;
-  // Actualizar la interfaz fuera del callback de Auth.
+  // No llamar a Auth dentro del callback.
   setTimeout(() => {
     if (idleUser !== id || idleGeneration !== generation) return;
-    idleStop(); resetPanelSessionUI();
+    idleStop();
+    if (event === 'SIGNED_OUT') { recoveryUser = null; recoveryUpdated = false; }
+    resetPanelSessionUI();
   }, 0);
 });
-const guard = fn => { let busy=false; return async (...a) => { if(busy || (idleUser && !idleStillActive(idleUser)))return; busy=true; try { await fn(...a); } catch (e) { if (app.querySelector('[role="status"]')) bootFailure(explain(e)); else say(explain(e), true); } finally {busy=false;} }; };
+const guard = fn => { let busy=false; return async (...a) => { if(busy || (idleUser && !idleStillActive(idleUser)))return; busy=true; try { await fn(...a); } catch (e) { if (e?.name === 'AbortError') return; if (app.querySelector('[role="status"]')) bootFailure(explain(e)); else say(explain(e), true); } finally {busy=false;} }; };
 const formData = f => Object.fromEntries(new FormData(f));
+function validatePasswordPolicy(password, confirm) {
+  if (password !== confirm) return 'Las contraseñas no coinciden.';
+  if (password.length < 12 || new TextEncoder().encode(password).length > 72)
+    return 'Usa al menos 12 caracteres y un máximo de 72 bytes.';
+  return '';
+}
+function explainMfaError(error) {
+  const status = Number(error?.status ?? error?.statusCode ?? 0);
+  const code = String(error?.code || '').toLowerCase();
+  const message = String(error?.message || '').toLowerCase();
+  if (status === 429 || code.includes('rate_limit') || /too many requests|rate limit/.test(message))
+    return 'Demasiados intentos. Espera un momento antes de volver a verificar.';
+  if (error?.name === 'TypeError' || error?.name === 'AuthRetryableFetchError' ||
+      /failed to fetch|network|fetch failed/.test(message))
+    return 'Problema de conexión. Revisa tu red e inténtalo nuevamente.';
+  if (code === 'mfa_verification_failed' || code === 'mfa_challenge_expired' || status === 400 || status === 422)
+    return 'Código rechazado o vencido. Revisa la hora del autenticador e inténtalo nuevamente.';
+  return 'No se pudo verificar el segundo factor. Inténtalo nuevamente.';
+}
 
 /* ===== Acceso con segundo factor ===== */
 function loginView() {
@@ -338,7 +397,7 @@ function loginView() {
     <button class="primary">Ingresar</button>
     <button type="button" id="forgot">Olvidé mi contraseña</button></form>`;
   $('#forgot').onclick = () => recoveryRequestView($('#f').elements.email.value);
-  $('#f').onsubmit = guard(async e => { e.preventDefault(); if(idleClosing){say('Espera a que termine el cierre de sesión.',true);return;} let data; try { data=await run(db.auth.signInWithPassword(formData(e.target))); } catch(error) { if(error.code==='invalid_credentials') throw Error('Correo o contraseña incorrectos. Si aún no tienes acceso, solicita una invitación al administrador.'); throw error; } freshLogin=Boolean(data?.session); await start(); });
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); if(idleClosing){say('Espera a que termine el cierre de sesión.',true);return;} let data; try { data=await runAuth(db.auth.signInWithPassword(formData(e.target))); } catch(error) { if(error.code==='invalid_credentials') throw Error('Correo o contraseña incorrectos. Si aún no tienes acceso, solicita una invitación al administrador.'); throw error; } freshLogin=Boolean(data?.session); await start(); });
 }
 function recoveryRequestView(email='') {
   app.innerHTML = `<form class="box" id="f"><h2>Recuperar contraseña</h2>
@@ -359,9 +418,29 @@ function recoveryRequestView(email='') {
   };
 }
 function cleanRecoveryUrl(){history.replaceState(null,'',location.pathname);}
+function showClosePending(scope, user) {
+  if (user) idleWrite(user, {last:Date.now(),locked:true});
+  app.innerHTML='<div class="box"><h2>Cierre pendiente</h2><p>No se pudo confirmar el cierre de sesión. Reintenta antes de ingresar.</p><button id="retry-close">Reintentar cierre</button></div>';
+  $('#retry-close').onclick=guard(async () => {
+    const button=$('#retry-close'); button.disabled=true; idleClosing=true;
+    try {
+      await runAuth(db.auth.signOut({scope}));
+      resetPanelSessionUI();
+    } catch { say('El cierre sigue pendiente. Comprueba tu conexión.',true); }
+    finally { idleClosing=false; button.disabled=false; }
+  });
+}
 async function cancelRecovery(){
-  await run(db.auth.signOut({scope:'local'})); recoveryUser=null; recoveryUpdated=false; role='';
-  cleanRecoveryUrl(); await start();
+  const user = recoveryUser;
+  bumpSessionEpoch(); idleClosing=true;
+  let error = null;
+  try { await runAuth(db.auth.signOut({scope:'local'})); }
+  catch (e) { error=e; }
+  finally {
+    recoveryUser=null; recoveryUpdated=false; role=''; cleanRecoveryUrl(); idleStop(); idleClosing=false;
+  }
+  resetPanelSessionUI();
+  if (error) showClosePending('local',user);
 }
 function recoveryFailure(){
   app.innerHTML='<div class="box"><h2>Enlace no válido</h2><p>El enlace puede haber vencido, haberse utilizado o haberse abierto en otro navegador. Solicita uno nuevo.</p><button id="retry">Solicitar nuevo enlace</button></div>';
@@ -381,8 +460,8 @@ async function recoveryPasswordView(){
   $('#f').onsubmit=async e=>{
     e.preventDefault(); const f=e.currentTarget,b=f.querySelector('[type=submit]'), status=$('#recovery-status'), {password,confirm}=formData(f);
     if(b.disabled)return;
-    if(password!==confirm){status.textContent='Las contraseñas no coinciden.';return;}
-    if(password.length<12 || new TextEncoder().encode(password).length>72){status.textContent='Usa al menos 12 caracteres y un máximo de 72 bytes.';return;}
+    const policyError=validatePasswordPolicy(password,confirm);
+    if(policyError){status.textContent=policyError;return;}
     b.disabled=true; $('#cancel').disabled=true;
     try{
       const {user:current}=await run(db.auth.getUser());
@@ -400,7 +479,7 @@ async function recoveryPasswordView(){
   };
 }
 async function finishRecovery(){
-  await run(db.auth.signOut({scope:'global'}));
+  await runAuth(db.auth.signOut({scope:'global'}));
   recoveryUpdated=false; recoveryUser=null; role=''; cleanRecoveryUrl(); await start();
   say('Contraseña actualizada. Inicia sesión nuevamente.');
 }
@@ -416,9 +495,9 @@ async function begin(){
   try{
     const code=q.get('code');
     if(!code || q.has('error') || q.has('error_code')) {history.replaceState(null,'',recoveryUrl.href);return recoveryFailure();}
-    const result=await run(db.auth.exchangeCodeForSession(code));
+    const result=await runAuth(db.auth.exchangeCodeForSession(code));
     if(result.redirectType!=='recovery' || !result.session || !result.user?.id){
-      await run(db.auth.signOut({scope:'local'})); history.replaceState(null,'',recoveryUrl.href);return recoveryFailure();
+      await runAuth(db.auth.signOut({scope:'local'})); history.replaceState(null,'',recoveryUrl.href);return recoveryFailure();
     }
     recoveryUser=result.user.id;
     // Retain only the recovery marker, never the code or access tokens.
@@ -442,12 +521,13 @@ async function mfaView(forRecovery=false) {
   app.innerHTML = `<form class="box" id="f"><h2>Segundo factor</h2>${mfaEmail?'<p>Correo validado para esta sesión: '+esc(mfaEmail)+'. Completa la verificación para acceder.</p>':''}${setup}
     <label>Código de 6 dígitos<input name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
     <button class="primary">Verificar</button><button type="button" id="cancel">${forRecovery?'Cancelar recuperación':'Volver al ingreso'}</button></form>`;
-  $('#cancel').onclick=guard(async()=>{ const back=$('#cancel'), verify=$('#f .primary'); back.disabled=verify.disabled=true; try { if(forRecovery) await cancelRecovery(); else { await run(db.auth.signOut({scope:'local'})); idleStop(); freshLogin=false; resetPanelSessionUI(); } } finally { back.disabled=verify.disabled=false; } });
-  $('#f').onsubmit = guard(async e => { e.preventDefault(); const back=$('#cancel'); back.disabled=true; try { await run(db.auth.mfa.challengeAndVerify({factorId:factor.id, code:formData(e.target).code})); } catch(error) { e.target.elements.code.value=''; throw Error('No se pudo verificar el código. Usa el código actual de tu autenticador de TIMELESS.'); } finally { back.disabled=false; } if(forRecovery)await recoveryPasswordView();else await start(); });
+  $('#cancel').onclick=guard(async()=>{ const back=$('#cancel'), verify=$('#f .primary'); back.disabled=verify.disabled=true; try { if(forRecovery) await cancelRecovery(); else { await runAuth(db.auth.signOut({scope:'local'})); idleStop(); freshLogin=false; resetPanelSessionUI(); } } finally { back.disabled=verify.disabled=false; } });
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); const back=$('#cancel'); back.disabled=true; try { await run(db.auth.mfa.challengeAndVerify({factorId:factor.id, code:formData(e.target).code})); } catch(error) { e.target.elements.code.value=''; throw Error(explainMfaError(error)); } finally { back.disabled=false; } if(forRecovery)await recoveryPasswordView();else await start(); });
 }
 const start = guard(async () => {
   if(recoveryUpdated)return showRecoverySignout();
   if(recoveryUser)return recoveryPasswordView();
+  const epoch = bumpSessionEpoch();
   role='';
   const {session} = await run(db.auth.getSession());
   $('#logout').hidden = !session; $('#who').textContent = '';
@@ -479,10 +559,17 @@ const start = guard(async () => {
   const profile = await run(db.from('profiles').select('display_name,role').eq('id', session.user.id).maybeSingle());
   if (!idleStillActive(userId)) return;
   if (!profile) { app.innerHTML = '<div class="box"><h2>Sin acceso</h2><p>Tu usuario no tiene un perfil activo en el panel.</p></div>'; return; }
+  if (epoch !== sessionEpoch) return;
   role = profile.role; $('#who').textContent = `${profile.display_name} (${role})`;
   await view();
 });
-$('#logout').onclick = guard(async () => { await run(db.auth.signOut()); idleStop(); role=''; await start(); });
+$('#logout').onclick = guard(async () => {
+  const user=idleUser;
+  idleClosing=true; bumpSessionEpoch(); idleStop(); resetPanelSessionUI();
+  try { await runAuth(db.auth.signOut()); }
+  catch { showClosePending('global',user); }
+  finally { idleClosing=false; }
+});
 
 async function inviteBegin() {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -496,7 +583,7 @@ async function inviteBegin() {
     return;
   }
   try {
-    await run(db.auth.setSession({access_token, refresh_token}));
+    await runAuth(db.auth.setSession({access_token, refresh_token}));
     app.innerHTML = `<form class="box" id="invite-form"><h2>Configura tu contraseña</h2>
       <p>Después podrás ingresar y configurar la autenticación de dos factores.</p>
       <label>Contraseña<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>
@@ -505,9 +592,10 @@ async function inviteBegin() {
     $('#invite-form').onsubmit = guard(async e => {
       e.preventDefault();
       const f = formData(e.target);
-      if (f.password !== f.confirm) { say('Las contraseñas no coinciden.', true); return; }
+      const policyError = validatePasswordPolicy(f.password, f.confirm);
+      if (policyError) { say(policyError, true); return; }
       await run(db.auth.updateUser({password:f.password}));
-      await run(db.auth.signOut({scope:'local'}));
+      await runAuth(db.auth.signOut({scope:'local'}));
       location.replace(location.pathname);
     });
   } catch {
