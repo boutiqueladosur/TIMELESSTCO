@@ -462,7 +462,7 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
   </section>
 </main>
 
-<footer id="contacto">
+<a data-wa="Hola TIMELESS TCO, quisiera consultar por su colección." href="#" target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp, abre una pestaña nueva" style="position:fixed;left:12px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:29;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border-radius:28px;background:#176b46;color:white;box-shadow:0 5px 18px #0003;font-size:14px;font-weight:600;text-decoration:none"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M21 11.5a9 9 0 0 1-13 8L3 21l1.5-5A9 9 0 1 1 21 11.5z"/><path d="M9 8l1.5 2.5-1 1.2a8 8 0 0 0 3 3l1.2-1 2.3 1.4c-.4 1.7-1.5 2-3 1.5-3.4-1.2-5.7-3.6-6.3-6.5C6.4 8.7 7.4 7.7 9 8z"/></svg>WhatsApp</a><footer id="contacto">
   <div class="wrap">
     <div class="foot">
       <div><h3>TIMELESS TCO</h3><p>Carteras y accesorios de diseño atemporal. Una propuesta serena, limpia y enfocada en el valor duradero de cada detalle.</p></div>
@@ -521,7 +521,7 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
     <button type="button" id="accept-clear" class="btn btn-solid">Vaciar carrito</button>
   </div>
 </dialog>
-<div id="cart-prompt" hidden><button type="button" id="view-cart">Ver mi carrito</button><button type="button" id="hide-cart" aria-label="Ocultar acceso al carrito">×</button></div>
+<div id="cart-prompt"><button type="button" id="view-cart" aria-label="Abrir mi carrito">Mi carrito · <span id="floating-cart-count" aria-live="polite">0</span></button></div>
 <div id="toast" popover="manual" role="status"></div>
 
 <script src="vendor/supabase.js"></script>
@@ -845,7 +845,7 @@ const renderSelection = (editing) => {
       editing.querySelector('.cart-actions span').textContent='Subtotal '+clp(subtotal);
     }
   }
-  $('selection-count').textContent = String(count);
+  $('selection-count').textContent = String(count); $('floating-cart-count').textContent = String(count);
   $('selection-total').textContent = clp(total);
   $('clear-cart').hidden = link.hidden = !count;
   if (!count) {
@@ -986,7 +986,7 @@ function addUnit(id,source){
   const p = byId(id);
   if (!usable(p)) return toast('Precio no disponible. Actualiza el catálogo.');
   const prompt = $('cart-prompt');
-  if (prompt && !state.selection.size) prompt.hidden = !!$('product-modal')?.open;
+  if (prompt) prompt.hidden = false;
   const qty = (state.selection.get(id)||0n)+1n;
   state.selection.set(id,qty);
   updateCart();
@@ -1119,7 +1119,7 @@ $('zoom-btn')?.addEventListener('click', () => setZoom(!$('zoom').classList.cont
 /* ===== Navegación y confirmación del carrito ===== */
 function hideCartPrompt() {
   const prompt = $('cart-prompt');
-  if (prompt) prompt.hidden = true;
+  if (prompt) prompt.hidden = false;
 }
 
 function openCart() {
