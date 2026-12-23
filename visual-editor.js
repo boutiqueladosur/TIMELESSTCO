@@ -19,9 +19,11 @@ root.mountVisualEditor=async function(page,{load,save,draftKey,notify=()=>{},dem
  <details open><summary>Secciones y orden</summary><div id="ve-sections"></div><div id="ve-order"></div></details>
  <details><summary>Colores y tipografía</summary><div id="ve-style"></div></details>
  <div class="ve-actions"><button type="button" id="ve-draft">Guardar borrador local</button><button type="button" id="ve-reset">Descartar edición</button><button type="button" id="ve-default">Restaurar diseño original</button><button type="button" class="primary" id="ve-publish" ${canPublish?'':'disabled'}>Publicar cambios</button></div>
- </div><div class="ve-preview"><div class="ve-toolbar"><strong>Vista previa de la tienda</strong><div role="group" aria-label="Dispositivo"><button data-size="100%" aria-pressed="true">PC</button><button data-size="768px" aria-pressed="false">Tablet</button><button data-size="390px" aria-pressed="false">Móvil</button></div><button id="ve-compare" aria-pressed="false">Ver publicado</button></div><div class="ve-frame-wrap"><iframe title="Vista previa de TIMELESS TCO" id="ve-frame" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" src="index.html?visual-preview=1"></iframe></div></div></div></section>`;
+ </div><div class="ve-preview"><div class="ve-toolbar"><strong>Vista previa de la tienda</strong><div role="group" aria-label="Dispositivo"><button data-size="100%" aria-pressed="true">PC</button><button data-size="768px" aria-pressed="false">Tablet</button><button data-size="390px" aria-pressed="false">Móvil</button></div><button id="ve-compare" aria-pressed="false">Ver publicado</button></div><div class="ve-frame-wrap"><iframe title="Vista previa de TIMELESS TCO" id="ve-frame" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div></div></div></section>`;
  const q=s=>page.querySelector(s);const frame=q('#ve-frame');let compare=false;
- const send=()=>{if(frame.isConnected)frame.contentWindow?.postMessage({type:'tco:visual-state',value:compare?published:state},location.origin);};
+ const bridge=root.TimelessPreviewBridge;const previewEnabled=Boolean(bridge?.isAdmin(location.origin));
+ if(!previewEnabled){frame.hidden=true;const notice=document.createElement('p');notice.textContent='Configura el origen independiente de la vista previa para habilitarla.';frame.before(notice);}
+ const send=()=>{if(previewEnabled&&frame.isConnected)frame.contentWindow?.postMessage({type:'tco:visual-state',value:compare?published:state},bridge.preview);};
  const status=()=>{q('#ve-state').textContent=JSON.stringify(state)===JSON.stringify(published)?'Sin cambios pendientes':'Cambios sin publicar';};
  const change=()=>{compare=false;q('#ve-compare').setAttribute('aria-pressed','false');send();status();};
  function draw(){
@@ -44,13 +46,14 @@ root.mountVisualEditor=async function(page,{load,save,draftKey,notify=()=>{},dem
  frame.addEventListener('load',send);
  const selectField=e=>{
   if(!frame.isConnected){window.removeEventListener('message',selectField);return;}
-  if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+  if(!bridge?.fromPreview(e,frame.contentWindow,location.origin))return;
   if(e.data?.type==='tco:visual-ready'){send();return;}
   if(e.data?.type!=='tco:visual-select'||!editableFields.some(x=>x[0]===e.data.field))return;
   const field=q('[data-text='+e.data.field+']');
   if(field){field.closest('details').open=true;field.focus();field.scrollIntoView({block:'nearest'});}
  };
  window.addEventListener('message',selectField);
+ if(previewEnabled)frame.src=bridge.preview+'/index.html?visual-preview=1';
  q('#ve-draft').onclick=()=>{try{sessionStorage.setItem(draftKey,JSON.stringify({revision:base?.revision??null,value:state}));notify('Borrador guardado en esta sesión del navegador');}catch{notify('No se pudo guardar el borrador local',true);}};
  q('#ve-reset').onclick=()=>{if(busy||!confirm('¿Descartar las modificaciones locales?'))return;state=V.normalize(published);try{sessionStorage.removeItem(draftKey);}catch{}draw();};
  q('#ve-default').onclick=()=>{if(!busy&&confirm('¿Restaurar el diseño original en la vista previa?')){state=V.defaults();draw();}};

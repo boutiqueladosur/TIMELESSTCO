@@ -527,12 +527,15 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
 <script src="site-visual.js"></script>
+<script src="preview-settings.js"></script>
+<script src="preview-bridge.js"></script>
 <script>
 (async () => {
 'use strict';
 
 // La vista previa instala su listener antes de las consultas asíncronas del catálogo.
-const visualPreviewMode = new URLSearchParams(location.search).get('visual-preview') === '1';
+const previewBridge = window.TimelessPreviewBridge;
+const visualPreviewMode = new URLSearchParams(location.search).get('visual-preview') === '1' && previewBridge.isPreview(location.origin);
 let visualPreviewState = null, visualPreviewReady = false, visualPreviewHasLines = false;
 const applyVisualPreview = value => {
   if (!window.TimelessVisual) return;
@@ -544,15 +547,15 @@ const applyVisualPreview = value => {
 };
 if (visualPreviewMode && window.parent !== window) {
   window.addEventListener('message', event => {
-    if (event.origin !== location.origin ||
-        event.source !== window.parent ||
+    if (!previewBridge.fromAdmin(event, window.parent, location.origin) ||
         event.data?.type !== 'tco:visual-state' ||
         !event.data.value || typeof event.data.value !== 'object' ||
         Array.isArray(event.data.value)) return;
     visualPreviewState = event.data.value;
     if (visualPreviewReady) applyVisualPreview(visualPreviewState);
   });
-  window.parent.postMessage({type:'tco:visual-ready'}, location.origin);
+  previewBridge.bindPreviewActivity(window);
+  window.parent.postMessage({type:'tco:visual-ready'}, previewBridge.admin);
 }
 
 /* ===== Configuración ===== */
