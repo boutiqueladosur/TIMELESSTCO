@@ -35,7 +35,7 @@ def main():
     if not valid_origin(admin) or not valid_origin(preview) or admin == preview:
         raise SystemExit("Configura dos orígenes HTTPS distintos antes de compilar.")
     files = ["index.html", "config.js", "site-visual.js", "preview-settings.js",
-             "preview-bridge.js", "vendor/supabase.js"]
+             "preview-bridge.js", "preview-inspector.js", "vendor/supabase.js"]
     for name in files:
         if not (ROOT / name).is_file():
             raise SystemExit(f"Falta el archivo {name}")

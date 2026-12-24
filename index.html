@@ -529,6 +529,7 @@ body[data-catalog-loading] .toolbar{visibility:hidden}
 <script src="site-visual.js"></script>
 <script src="preview-settings.js"></script>
 <script src="preview-bridge.js"></script>
+<script src="preview-inspector.js"></script>
 <script>
 (async () => {
 'use strict';
@@ -546,6 +547,7 @@ const applyVisualPreview = value => {
   }
 };
 if (visualPreviewMode && window.parent !== window) {
+  window.TimelessPreviewInspector?.mount(window, previewBridge, window.TimelessVisual.fields);
   window.addEventListener('message', event => {
     if (!previewBridge.fromAdmin(event, window.parent, location.origin) ||
         event.data?.type !== 'tco:visual-state' ||

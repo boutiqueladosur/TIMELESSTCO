@@ -98,7 +98,7 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 .slide-item img{width:60px;height:75px;object-fit:cover;border-radius:4px}
 .cover-card .slide-item button{width:auto;margin-left:auto}
 </style>
-<link rel="stylesheet" href="visual-editor.css?v=20261213-2">
+<link rel="stylesheet" href="visual-editor.css?v=20261224-inspector-1">
 </head>
 <body>
 <header><div><h1>TIMELESS TCO</h1><span class="brand-note">Administración de tienda</span></div><div><span id="who"></span> <button id="logout" hidden>Cerrar sesión</button></div></header>
@@ -109,7 +109,7 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 <script src="site-visual.js?v=20261213-2"></script>
 <script src="preview-settings.js"></script>
 <script src="preview-bridge.js"></script>
-<script src="visual-editor.js?v=20261219-cover-title"></script>
+<script src="visual-editor.js?v=20261224-inspector-1"></script>
 <script>
 (() => {
 'use strict';
@@ -1139,7 +1139,7 @@ async function saveVisualState(value,base){
 async function visualView(page){
  const {session}=await run(db.auth.getSession());
  if(!session)throw Error('Sesión no disponible');
- await window.mountVisualEditor(page,{load:readVisualState,draftKey:'tco-visual:'+CFG.url+':'+session.user.id,notify:say,canPublish:isAdmin(),separateHeroTitle:true,save:saveVisualState});
+ await window.mountVisualEditor(page,{load:readVisualState,draftKey:'tco-visual:'+CFG.url+':'+session.user.id,notify:say,canPublish:isAdmin(),separateHeroTitle:true,openCover:async()=>{tab='cover';await view();},save:saveVisualState});
 }
 async function orphansView(page){
  if(!isAdmin()){page.textContent='Solo administradores.';return;}
