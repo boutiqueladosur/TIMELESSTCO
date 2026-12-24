@@ -34,7 +34,9 @@ function serve(req,res){
   await page.goto('http://127.0.0.1:18761/fixture');
   const frame=page.frameLocator('#ve-frame');
   await frame.locator('#hero-heading').waitFor();
-  await frame.locator('#hero-heading').click();
+  // Keyboard activation avoids the sticky navigation covering the h1's pointer target.
+  await frame.locator('#hero-heading').focus();
+  await frame.locator('#hero-heading').press('Enter');
   await page.getByText('Título de portada seleccionado.',{exact:false}).waitFor();
   await page.locator('[data-open-cover]').click();
   assert.equal(await page.locator('body').getAttribute('data-cover-opened'),'yes');
