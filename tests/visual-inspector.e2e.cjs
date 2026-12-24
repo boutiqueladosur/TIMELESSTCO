@@ -9,7 +9,7 @@ const mime = {'.html':'text/html','.js':'text/javascript','.css':'text/css','.js
 const fixture = `<!doctype html><meta charset="utf-8"><div id="page"></div>
 <script src="/site-visual.js"></script><script src="/preview-settings.js"></script>
 <script src="/preview-bridge.js"></script><script src="/visual-editor.js"></script>
-<script>mountVisualEditor(document.querySelector('#page'),{load:async()=>({value:TimelessVisual.defaults(),revision:'1'}),save:async v=>({value:v,revision:'2'}),draftKey:'test',separateHeroTitle:true,canPublish:true});</script>`;
+<script>mountVisualEditor(document.querySelector('#page'),{load:async()=>({value:TimelessVisual.defaults(),revision:'1'}),save:async v=>({value:v,revision:'2'}),draftKey:'test',separateHeroTitle:true,canPublish:true,openCover:async()=>{document.body.dataset.coverOpened='yes';}});</script>`;
 function serve(req,res){
  const pathname = new URL(req.url,'http://localhost').pathname;
  if(pathname==='/fixture'){res.setHeader('Content-Type','text/html');return res.end(fixture);}
@@ -36,6 +36,11 @@ function serve(req,res){
   await frame.locator('#hero-heading').waitFor();
   await frame.locator('#hero-heading').click();
   await page.getByText('Título de portada seleccionado.',{exact:false}).waitFor();
+  await page.locator('[data-open-cover]').click();
+  assert.equal(await page.locator('body').getAttribute('data-cover-opened'),'yes');
+  await page.locator('#ve-search').fill('banner superior');
+  await page.locator('#ve-results button').click();
+  await page.locator('#ve-hint').getByText('Este texto no está visible',{exact:false}).waitFor();
   await page.locator('#ve-search').fill('descripcion de portada');
   await page.locator('#ve-results button').click();
   await frame.locator('.hero-copy p').waitFor();

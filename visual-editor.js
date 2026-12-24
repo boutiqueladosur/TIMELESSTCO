@@ -26,6 +26,8 @@ root.mountVisualEditor=async function(page,{load,save,draftKey,notify=()=>{},dem
  if(!previewEnabled){frame.hidden=true;const notice=document.createElement('p');notice.textContent='Configura el origen independiente de la vista previa para habilitarla.';frame.before(notice);}
  const send=()=>{if(previewEnabled&&frame.isConnected)frame.contentWindow?.postMessage({type:'tco:visual-state',value:compare?published:state},bridge.preview);};
  const status=()=>{q('#ve-state').textContent=JSON.stringify(state)===JSON.stringify(published)?'Sin cambios pendientes':'Cambios sin publicar';};
+ const fieldRow=key=>[...q('#ve-text').querySelectorAll('[data-field-row]')].find(row=>row.dataset.fieldRow===key);
+ const textField=key=>[...q('#ve-text').querySelectorAll('[data-text]')].find(input=>input.dataset.text===key);
  const post=message=>{if(previewEnabled&&frame.isConnected)frame.contentWindow?.postMessage(message,bridge.preview);};
  const hint=message=>{q('#ve-hint').textContent=message;};
  const fieldInfo=key=>V.fields.find(([k])=>k===key);
@@ -34,14 +36,14 @@ root.mountVisualEditor=async function(page,{load,save,draftKey,notify=()=>{},dem
   q('#ve-text').querySelectorAll('[data-field-row]').forEach(row=>row.classList.toggle('ve-selected',row.dataset.fieldRow===key));
   if(compare){compare=false;q('#ve-compare').setAttribute('aria-pressed','false');send();syncInspect();}
   if(!inspect){inspect=true;q('#ve-inspect').setAttribute('aria-pressed','true');syncInspect();}
-  post({type:'tco:inspect-focus',field:key});hint('Seleccionado: '+fieldInfo(key)[1]);
+  post({type:'tco:inspect-focus',field:key});hint('Seleccionado: '+fieldInfo(key)[1]);status();
  };
  const change=()=>{compare=false;q('#ve-compare').setAttribute('aria-pressed','false');send();syncInspect();status();};
  function draw(){
   preserveHeroTitle();
   q('#ve-text').innerHTML=editableFields.map(([k,label,,max])=>`<div class="ve-field" data-field-row="${k}"><label>${html(label)}<textarea data-text="${k}" maxlength="${max}" rows="${max>200?3:2}">${html(state.text[k])}</textarea></label><button type="button" class="ve-locate" data-locate="${k}">Ir al texto</button></div>`).join('')+
    (separateHeroTitle?`<div class="ve-field" data-field-row="heroTitle"><strong>Título de portada</strong><p>Se edita en Portada.</p><button type="button" class="ve-locate" data-locate="heroTitle">Ir al texto</button><button type="button" data-open-cover>Editar en Portada</button></div>`:'');
-  if(selected)q('[data-field-row="'+selected+'"]')?.classList.add('ve-selected');
+  if(selected)fieldRow(selected)?.classList.add('ve-selected');
   q('#ve-sections').innerHTML=V.sections.map(([k,label])=>`<label class="ve-check"><input type="checkbox" data-show="${k}" ${state.visible[k]?'checked':''} ${k==='catalog'?'disabled':''}> ${html(label)} ${k==='catalog'?'(esencial)':''}</label>`).join('')+'<p>El encabezado, contacto y pie permanecen disponibles.</p>';
   q('#ve-order').innerHTML=state.order.map((k,i)=>`<div class="ve-order-row" draggable="true" data-order="${k}"><span>${html(V.sections.find(x=>x[0]===k)[1])}</span><button type="button" data-move="${k}" data-step="-1" ${i===0?'disabled':''} aria-label="Subir sección">↑</button><button type="button" data-move="${k}" data-step="1" ${i===state.order.length-1?'disabled':''} aria-label="Bajar sección">↓</button></div>`).join('');
   q('#ve-style').innerHTML=V.colors.map(([k,label])=>`<label>${html(label)}<input type="color" data-color="${k}" value="${state.colors[k]}"></label>`).join('')+`<label>Tipografía<select id="ve-font">${[['editorial','Editorial'],['classic','Clásica'],['modern','Moderna']].map(([k,l])=>`<option value="${k}" ${state.font===k?'selected':''}>${l}</option>`).join('')}</select></label><label>Escala tipográfica <input id="ve-scale" type="range" min="85" max="120" step="1" value="${state.scale}"></label>`;
@@ -83,9 +85,9 @@ root.mountVisualEditor=async function(page,{load,save,draftKey,notify=()=>{},dem
   if(e.data?.type==='tco:inspect-unavailable'&&fieldInfo(e.data.field)){hint('Este texto no está visible en la vista previa. Revisa la sección y su visibilidad.');return;}
   if(e.data?.type!=='tco:visual-select'||!fieldInfo(e.data.field))return;
   const key=e.data.field;focusPreview(key);
-  const field=q('[data-text="'+key+'"]');
+  const field=textField(key);
   if(field){field.closest('details').open=true;field.focus({preventScroll:true});field.scrollIntoView({block:'nearest'});}
-  else if(key==='heroTitle'&&separateHeroTitle){hint('Título de portada seleccionado. Usa «Editar en Portada» en el panel de textos.');q('[data-field-row="heroTitle"]')?.scrollIntoView({block:'nearest'});}
+  else if(key==='heroTitle'&&separateHeroTitle){hint('Título de portada seleccionado. Usa «Editar en Portada» en el panel de textos.');fieldRow('heroTitle')?.scrollIntoView({block:'nearest'});}
  };
  window.addEventListener('message',selectField);
  if(previewEnabled)frame.src=bridge.preview+'/index.html?visual-preview=1';

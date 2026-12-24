@@ -5,6 +5,8 @@
     const doc = win.document;
     if (!bridge.isPreview(win.location.origin) || win.parent === win) return () => {};
     const byKey = new Map(fields.map(([key, label, selector]) => [key, {label, selector}]));
+    const elements = new Map();
+    const fieldKeys = new WeakMap();
     let enabled = false, selected = '', hovered = '', raf = 0;
     const savedTabs = new Map();
     const host = doc.createElement('div');
@@ -33,20 +35,28 @@
     doc.documentElement.append(host);
     const element = key => {
       const field = byKey.get(key);
-      return field ? doc.querySelector(field.selector) : null;
+      if (!field) return null;
+      const cached = elements.get(key);
+      if (cached?.isConnected) return cached;
+      const next = doc.querySelector(field.selector);
+      if (next) { elements.set(key,next); fieldKeys.set(next,key); }
+      else elements.delete(key);
+      return next;
     };
     const visible = el => Boolean(el && el.getClientRects().length &&
       win.getComputedStyle(el).visibility !== 'hidden');
     function keyAt(target) {
       if (!(target instanceof win.Element)) return '';
-      let best = '', bestEl = null;
+      for (let node = target; node instanceof win.Element; node = node.parentElement) {
+        const key = fieldKeys.get(node);
+        if (key && byKey.has(key)) return key;
+      }
+      // Resolve fields inserted after mount, such as the featured-product control.
       for (const [key] of byKey) {
         const el = element(key);
-        if (el && (el === target || el.contains(target)) && (!bestEl || bestEl.contains(el))) {
-          best = key; bestEl = el;
-        }
+        if (el && (el === target || el.contains(target))) return key;
       }
-      return best;
+      return '';
     }
     function paint(mark, key) {
       const el = element(key);
@@ -76,6 +86,11 @@
           if (value === null) el.removeAttribute('tabindex'); else el.setAttribute('tabindex', value);
         }
         savedTabs.clear(); return;
+      }
+      for (const [el, value] of savedTabs) {
+        if (el.isConnected) continue;
+        if (value === null) el.removeAttribute('tabindex'); else el.setAttribute('tabindex',value);
+        savedTabs.delete(el);
       }
       for (const [key] of byKey) {
         const el = element(key);
@@ -146,7 +161,7 @@
     win.addEventListener('resize',schedule);
     win.addEventListener('scroll',schedule,true);
     doc.addEventListener('pointerover',pointer,true);
-    doc.addEventListener('pointerleave',leave,true);
+    doc.addEventListener('pointerout',leave,true);
     doc.addEventListener('click',click,true);
     doc.addEventListener('keydown',keydown,true);
     doc.addEventListener('focusin',focus,true);
@@ -155,7 +170,7 @@
       setMode(false);
       win.removeEventListener('message',message); win.removeEventListener('resize',schedule);
       win.removeEventListener('scroll',schedule,true);
-      doc.removeEventListener('pointerover',pointer,true); doc.removeEventListener('pointerleave',leave,true);
+      doc.removeEventListener('pointerover',pointer,true); doc.removeEventListener('pointerout',leave,true);
       doc.removeEventListener('click',click,true); doc.removeEventListener('keydown',keydown,true);
       doc.removeEventListener('focusin',focus,true);
       if (raf) win.cancelAnimationFrame(raf);
