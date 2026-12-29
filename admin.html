@@ -75,19 +75,29 @@ form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(
 @media(max-width:700px){header{padding:14px 16px}header h1{font-size:17px}#who{max-width:160px;overflow-wrap:anywhere}main{padding:16px}main:has(>nav){display:block;padding:12px}main>nav{position:static;min-height:0;flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding:8px;margin-bottom:14px}nav:before{display:none}nav button{white-space:nowrap;flex:none;min-height:44px}#page{padding:16px}main>.box{padding:24px;margin:28px auto}.row{grid-template-columns:1fr}.row>div:last-child{grid-column:auto}h2{font-size:25px}}
 
 .row.product-list-row{grid-template-columns:minmax(0,1fr) auto}.row.product-list-row>div:last-child{grid-column:auto;display:flex;gap:8px;flex-wrap:wrap}@media(max-width:700px){.row.product-list-row{grid-template-columns:1fr}}
-.cover-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
 .cover-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
 .cover-card h3{font-size:17px;margin:0 0 14px}
-.cover-preview{display:grid;place-items:center;background:#e8e1d8;aspect-ratio:4/5;overflow:hidden;border-radius:6px;margin:12px 0;text-align:center;color:var(--muted)}
-.cover-preview img,.cover-preview canvas{width:100%;height:100%;object-fit:cover;min-width:0;min-height:0}
-.cover-preview span{padding:18px;font-size:13px}.cover-help,#cover-message{font-size:13px;color:var(--muted)}
-.cover-card button{width:100%}
+.cover-help,#cover-message{font-size:13px;color:var(--muted)}
 .cover-title-card{margin-bottom:18px}
 .cover-title-card textarea{resize:vertical}
 .cover-title-preview{padding:20px;margin:12px 0;border-radius:6px;font-size:clamp(25px,4vw,40px);line-height:1.15;overflow-wrap:anywhere;white-space:pre-wrap}
 .cover-title-card #cover-title-publish{width:auto;min-width:170px}
 .cover-title-card #cover-title-message:empty{display:none}
-@media(max-width:700px){.cover-layout{grid-template-columns:1fr}}
+.cover-actions,.cover-item-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cover-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.cover-item{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
+.cover-item h4{margin:0 0 8px;font-size:14px}
+.cover-thumb{width:100%;aspect-ratio:16/10;overflow:hidden;border-radius:6px;background:#e8e1d8;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px}
+.cover-thumb img{width:100%;height:100%;object-fit:cover;min-height:0;min-width:0}
+.cover-item-actions{margin-top:10px;gap:5px}
+.cover-item-actions button{min-height:34px;padding:4px 8px;font-size:12px;border-color:var(--line);border-radius:5px}
+.cover-item-actions .cover-delete{color:#8b2c31;border-color:#d9a4a6}
+.cover-item-empty{border-style:dashed}
+.cover-item-empty .cover-thumb{background:#f6f3ee}
+.cover-actions{margin-top:12px}
+#cover-message{min-height:1.5em}
+@media(max-width:850px){.cover-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.cover-items{grid-template-columns:1fr}}
 .product-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:24px;padding:18px 0;border-top:1px solid var(--line)}
 @media(max-width:480px){.product-form-actions button{flex:1}}
 .product-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(175px,230px) auto;gap:12px;align-items:end;margin:20px 0 8px}
@@ -755,7 +765,11 @@ async function view() {
   if (!idleStillActive(idleUser)) return;
   app.innerHTML = `<nav>${[...(role === 'super_admin' ? [['users','Usuarios y permisos']] : []),['products','Productos'],['groups','Categorías y líneas'],['import','Cargar catálogo'],['settings','Configuración'],['cover','Portada'],['visual','Editor visual'],['legal','Documentos legales'],['orphans','Archivos huérfanos']]
     .map(([k,n]) => `<button data-tab="${k}" aria-current="${k === tab}"><svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[k]}</svg>${n}</button>`).join('')}</nav><div id="page"></div>`;
-  $$('[data-tab]').forEach(b => b.onclick = guard(async () => { tab = b.dataset.tab; await view(); }));
+  $$('[data-tab]').forEach(b => b.onclick = guard(async () => {
+    if(tab===b.dataset.tab)return;
+    if(tab==='cover'&&coverLeaveGuard&&!coverLeaveGuard())return;
+    tab = b.dataset.tab; await view();
+  }));
   await ({users:usersView, products:productsView, groups:groupsView, import:importView, settings:settingsView, cover:coverView, visual:visualView, legal:legalView, orphans:orphansView})[tab]($('#page'));
 }
 const lookups = async () => ({
@@ -967,52 +981,164 @@ async function settingsView(page) {
 }
 /* ===== Fotografía independiente de portada ===== */
 const COVER_BUCKET = 'site-media';
-async function prepareCover(file, canvas) {
+let coverLeaveGuard = null;
+async function prepareCover(file) {
   if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>20*1024*1024)
     throw Error('Selecciona una imagen JPG, PNG o WebP de hasta 20 MB.');
   const image=await createImageBitmap(file);
   try {
-    const scale=Math.min(1,1600/Math.max(image.width,image.height));
-    canvas.width=Math.max(1,Math.round(image.width*scale));
-    canvas.height=Math.max(1,Math.round(image.height*scale));
-    const ctx=canvas.getContext('2d',{alpha:false});
-    ctx.fillStyle='#e8e1d8';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    if(!image.width||!image.height)throw Error('No se pudo leer la imagen.');
+    const width=image.width,height=image.height,limit=2*1024*1024;
+    // Storage admite JPG y WebP. Si el original cabe, se sube sin recodificar.
+    if(file.type!=='image/png'&&file.size<=limit)
+      return {blob:file,width,height,converted:false};
+    if(width>8192||height>8192||width*height>40000000)
+      throw Error('La imagen es demasiado grande para convertirla aquí. Exporta un JPG o WebP horizontal de 2560 px de ancho y hasta 2 MB.');
+    const canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    try {
+      const ctx=canvas.getContext('2d');
+      if(!ctx)throw Error('No se pudo preparar la imagen.');
+      ctx.drawImage(image,0,0);
+      const encode=(type,quality)=>new Promise(resolve=>canvas.toBlob(resolve,type,quality));
+      for(const type of ['image/webp','image/jpeg']){
+        if(type==='image/jpeg'){
+          ctx.globalCompositeOperation='destination-over';
+          ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);
+          ctx.globalCompositeOperation='source-over';
+        }
+        for(const quality of [.96,.94,.92,.90,.88,.86]){
+          const blob=await encode(type,quality);
+          if(!blob||blob.type!==type)break;
+          if(blob.size<=limit)return {blob,width,height,converted:true};
+        }
+      }
+    } finally {canvas.width=0;canvas.height=0;}
+    throw Error('La foto supera el límite de 2 MB incluso con calidad alta. Exporta un JPG o WebP horizontal de 2560 px y hasta 2 MB.');
   } finally { image.close(); }
-  const encode=(type,q)=>new Promise(resolve=>canvas.toBlob(resolve,type,q));
-  for (const quality of [.87,.75,.60]) {
-    let blob=await encode('image/webp',quality);
-    if (!blob || blob.type!=='image/webp') blob=await encode('image/jpeg',quality);
-    if (blob && blob.size<=2097152 && ['image/webp','image/jpeg'].includes(blob.type)) return blob;
-  }
-  throw Error('No se pudo comprimir la imagen a 2 MB. Elige una fotografía más pequeña.');
 }
 async function coverView(page, {titleDraft=null}={}) {
   const settings=await run(db.from('site_settings').select('id,hero_image_path,hero_extra_paths,updated_at').eq('id',1).single());
   if(!page.isConnected)return;
-  const bucket=db.storage.from(COVER_BUCKET), actor=idleUser;
-  const paths=[settings.hero_image_path,...(settings.hero_extra_paths||[])].filter(Boolean);
-  const admin=isAdmin();
+  const bucket=db.storage.from(COVER_BUCKET), actor=idleUser, admin=isAdmin();
+  const paths=[settings.hero_image_path,...(settings.hero_extra_paths||[])].filter(Boolean).slice(0,3);
   let visualBase=null;
   try{visualBase=await readVisualState();}catch(e){console.warn('No se pudo cargar el título de portada',e);}
   if(!page.isConnected)return;
   const recoverTitle=titleDraft&&visualBase&&titleDraft.revision===visualBase.revision;
-  page.innerHTML=`<div class="page-heading"><h2>Portada</h2><p>Personaliza el título principal y la fotografía de inicio sin modificar el catálogo.</p></div>
+  page.innerHTML=`<div class="page-heading"><h2>Portada</h2><p>Organiza las fotos que aparecen al inicio de la tienda.</p></div>
     <section class="cover-card cover-title-card"><h3>Título de portada</h3>
     ${visualBase?`<label>Título principal<textarea id="cover-title-input" rows="2" maxlength="180" ${admin?'':'readonly'}>${esc(recoverTitle?titleDraft.value:visualBase.value.text.heroTitle)}</textarea></label>
-    <div class="cover-title-preview" id="cover-title-preview" aria-label="Vista previa del título" aria-live="polite"></div>
+    <div class="cover-title-preview" id="cover-title-preview" aria-label="Vista previa del título"></div>
     ${admin?'<button type="button" class="primary" id="cover-title-publish" disabled>Publicar título</button>':''}
-    <p class="cover-help" id="cover-title-message" aria-live="polite">${titleDraft&&!recoverTitle?'El título publicado cambió en otra sesión. Vuelve a escribir tu edición para no sobrescribirlo.':''}</p>`:'<p>No se pudo cargar el título. Vuelve a abrir Portada para reintentar.</p>'}</section>
-    <div class="cover-layout"><section class="cover-card"><h3>Portada publicada</h3><div class="cover-preview"><img id="cover-current" alt="Fotografía actual de portada" hidden><span id="cover-current-empty">Se utiliza la foto del producto destacado, si existe.</span></div>
-    <div id="slide-strip"></div>
-    ${admin && settings.hero_image_path?'<button type="button" id="cover-remove">Volver a portada automática</button>':''}</section>
-    <section class="cover-card"><h3>Nueva fotografía</h3>${admin?`<label>Posición en la portada<select id="slide-slot">${paths.length<3?'<option value="'+paths.length+'">Agregar foto '+(paths.length+1)+'</option>':''}${paths.map((_,i)=>'<option value="'+i+'">Reemplazar foto '+(i+1)+'</option>').join('')}</select></label>
-    <p class="cover-help">Con dos o tres fotos, la portada cambia cada 7 segundos.</p><label>Seleccionar imagen<input type="file" id="cover-file" accept="image/jpeg,image/png,image/webp"></label><p class="cover-help">JPG, PNG o WebP. Se optimiza a un máximo de 1600 px y 2 MB. La tienda recorta visualmente al centro.</p>
-    <div class="cover-preview"><canvas id="cover-canvas" aria-label="Vista previa de la nueva portada" hidden></canvas><span id="cover-new-empty">Vista previa de la imagen seleccionada</span></div>
-    <button type="button" class="primary" id="cover-publish" disabled>Publicar foto de portada</button><p id="cover-message" aria-live="polite"></p>`:'<p>Solo administradores pueden cambiar la fotografía.</p>'}</section></div>`;
-  const q=s=>page.querySelector(s);
-  const active=()=>page.isConnected && isAdmin() && actor===idleUser && idleStillActive(actor);
+    <p class="cover-help" id="cover-title-message" aria-live="polite">${titleDraft&&!recoverTitle?'El título cambió en otra sesión. Vuelve a escribir tu edición.':''}</p>`:'<p>No se pudo cargar el título. Vuelve a abrir Portada para reintentar.</p>'}</section>
+    <section class="cover-card"><h3>Fotos de portada</h3>
+    <p class="cover-help">Selecciona hasta 3 fotos juntas. Puedes reemplazarlas, eliminarlas y cambiar su orden. Con varias fotos, la portada cambia cada 7 segundos.</p>
+    ${admin?'<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="cover-actions"><button type="button" class="primary" id="cover-add">+ Elegir fotos</button><button type="button" id="cover-replace-all">Reemplazar todas</button></div>':''}
+    <div id="cover-items" class="cover-items"></div>
+    ${admin?'<div class="cover-actions"><button type="button" class="primary" id="cover-publish" disabled>Publicar fotos</button><button type="button" id="cover-discard" disabled>Deshacer cambios</button></div>':''}
+    <p class="cover-help">Para pantalla completa, usa una foto horizontal de 2560 × 1440 px. Los JPG y WebP de hasta 2 MB se conservan sin cambios. Los PNG y archivos mayores se convierten a calidad alta sin reducir sus dimensiones.</p>
+    <p id="cover-message" aria-live="polite"></p></section>`;
+  const q=s=>page.querySelector(s), itemsEl=q('#cover-items'), message=q('#cover-message');
+  const current=()=>page.isConnected&&q('#cover-items')===itemsEl;
+  const active=()=>current()&&isAdmin()&&actor===idleUser&&idleStillActive(actor);
   const titleInput=q('#cover-title-input'),titlePublish=q('#cover-title-publish'),titleMessage=q('#cover-title-message'),titlePreview=q('#cover-title-preview');
+  let busy=false, target=null, serial=0;
+  const original=paths.map(path=>({id:++serial,path,url:null}));
+  let items=original.slice();
+  const changed=()=>items.length!==original.length||items.some((x,i)=>x!==original[i]);
+  const titleChanged=()=>!!(visualBase&&titleInput&&titleInput.value!==visualBase.value.text.heroTitle);
+  const titleDraftNow=()=>titleChanged()?{value:titleInput.value,revision:visualBase.revision}:null;
+  const release=x=>{if(x.blob&&x.url){URL.revokeObjectURL(x.url);x.url=null;}};
+  const sync=()=>{
+    if(!current())return;
+    if(titlePublish)titlePublish.disabled=busy||!titleChanged()||!titleInput.value.trim();
+    if(titleInput)titleInput.disabled=busy;
+    if(admin){
+      q('#cover-add').disabled=busy||items.length>=3;
+      q('#cover-replace-all').disabled=busy||!items.length;
+      q('#cover-file').disabled=busy;
+      q('#cover-publish').disabled=busy||!changed();
+      q('#cover-discard').disabled=busy||!changed();
+      itemsEl.querySelectorAll('button').forEach(b=>{
+        b.disabled=busy||b.dataset.unavailable==='true';
+      });
+    }
+  };
+  const makeButton=(label,action,index,unavailable=false)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=label;
+    b.dataset.action=action;b.dataset.index=String(index);
+    if(unavailable)b.dataset.unavailable='true';
+    if(action==='delete')b.className='cover-delete';
+    return b;
+  };
+  const paintImage=(thumb,item)=>{
+    thumb.replaceChildren();
+    if(!item?.url){thumb.textContent=item?'Vista no disponible':'Sin fotografía';return;}
+    const img=document.createElement('img');img.alt='Vista previa de portada';
+    img.onerror=()=>{thumb.textContent='No se pudo cargar la vista';};
+    img.src=item.url;thumb.append(img);
+  };
+  const render=()=>{
+    if(!current())return;
+    itemsEl.replaceChildren();
+    for(let i=0;i<3;i++){
+      const item=items[i],card=document.createElement('article');
+      card.className='cover-item'+(item?'':' cover-item-empty');
+      if(item)card.dataset.item=String(item.id);
+      const h=document.createElement('h4');h.textContent='Foto '+(i+1)+(i===0&&item?' · Principal':'');card.append(h);
+      const thumb=document.createElement('div');thumb.className='cover-thumb';
+      if(item?.path&&!item.url){thumb.textContent='Cargando vista…';}
+      else paintImage(thumb,item);
+      card.append(thumb);
+      if(item?.width){
+        const info=document.createElement('p');info.className='cover-help';
+        info.textContent=item.width+' × '+item.height+' px · '+(item.blob.size/1048576).toFixed(1)+' MB';
+        info.textContent+=item.converted?' · Convertida':' · Original';
+        card.append(info);
+        if(item.width<1920||item.width<item.height){
+          const warning=document.createElement('p');warning.className='cover-help';
+          warning.textContent='Para evitar que se vea borrosa en la portada, usa una foto horizontal de mayor resolución.';
+          card.append(warning);
+        }
+      }
+      if(admin){
+        const actions=document.createElement('div');actions.className='cover-item-actions';
+        if(item){
+          actions.append(makeButton('Reemplazar','replace',i),makeButton('Eliminar','delete',i),
+            makeButton('←','left',i,i===0),makeButton('→','right',i,i===items.length-1));
+          actions.children[2].setAttribute('aria-label','Mover foto '+(i+1)+' a la izquierda');
+          actions.children[3].setAttribute('aria-label','Mover foto '+(i+1)+' a la derecha');
+        }else actions.append(makeButton('Agregar foto','add',i));
+        card.append(actions);
+      }
+      itemsEl.append(card);
+    }
+    sync();
+  };
+  render();
+  for(const item of original){
+    run(bucket.createSignedUrl(item.path,3600)).then(s=>{
+      if(!current())return;
+      item.url=s?.signedUrl||null;
+      const thumb=q('[data-item="'+item.id+'"] .cover-thumb');
+      if(thumb)paintImage(thumb,item);
+    }).catch(()=>{
+      const thumb=current()&&q('[data-item="'+item.id+'"] .cover-thumb');
+      if(thumb)thumb.textContent='No se pudo cargar la vista';
+    });
+  }
+  const cleanup=()=>{
+    for(const item of items)release(item);
+    window.removeEventListener('beforeunload',beforeUnload);
+    if(coverLeaveGuard===leaveGuard)coverLeaveGuard=null;
+    observer.disconnect();
+  };
+  const leaveGuard=()=>!busy&&(!(changed()||titleChanged())||confirm('Hay cambios sin publicar. ¿Salir de Portada?'));
+  const beforeUnload=e=>{if(current()&&(busy||changed()||titleChanged())){e.preventDefault();e.returnValue='';}};
+  if(admin){coverLeaveGuard=leaveGuard;window.addEventListener('beforeunload',beforeUnload);}
+  const observer=new MutationObserver(()=>{if(!current())cleanup();});
+  observer.observe(document.body,{childList:true,subtree:true});
   if(visualBase&&titleInput){
     titlePreview.textContent=titleInput.value;
     const theme=visualBase.value;
@@ -1020,103 +1146,93 @@ async function coverView(page, {titleDraft=null}={}) {
     titlePreview.style.color=theme.colors.porcelain;
     titlePreview.style.fontFamily=window.TimelessVisual.fonts[theme.font];
   }
-  if(settings.hero_image_path){
+  if(!admin)return;
+  const setBusy=value=>{busy=value;sync();};
+  titleInput?.addEventListener('input',()=>{
+    titleMessage.textContent='';titlePreview.textContent=titleInput.value;sync();
+  });
+  if(titlePublish)titlePublish.onclick=async()=>{
+    if(busy||!active()||!titleChanged()||!titleInput.value.trim()||!confirm('¿Publicar el nuevo título de portada?'))return;
+    setBusy(true);titleMessage.textContent='Publicando título…';
     try{
-      const signed=await run(bucket.createSignedUrl(settings.hero_image_path,3600));
-      if(page.isConnected && signed?.signedUrl){
-        const img=q('#cover-current');
-        img.onload=()=>{img.hidden=false;q('#cover-current-empty').hidden=true;};
-        img.onerror=()=>{q('#cover-current-empty').textContent='No se pudo cargar la fotografía publicada.';};
-        img.src=signed.signedUrl;
-      }
-    }catch{if(page.isConnected)q('#cover-current-empty').textContent='No se pudo cargar la fotografía publicada.';}
-  }
-  if(!page.isConnected)return;
-  const strip=q('#slide-strip');
-  for(const [i,path] of paths.entries()){
-    const item=document.createElement('div');
-    item.className='slide-item';
-    item.innerHTML='<span>Foto '+(i+1)+'</span>'+(i?'<img alt="Foto '+(i+1)+' de portada">':'')+(admin&&paths.length>1?'<button type="button" data-drop="'+i+'">Quitar foto '+(i+1)+'</button>':'');
-    strip.append(item);
-    if(i)run(bucket.createSignedUrl(path,3600)).then(s=>item.querySelector('img').src=s.signedUrl).catch(()=>item.querySelector('img').alt='Vista no disponible');
-  }
-  if(!admin||!page.isConnected)return;
-  const slot=q('#slide-slot');
-  let pending=null,busy=false,generation=0;
-  const file=q('#cover-file'),publish=q('#cover-publish'),remove=q('#cover-remove'),message=q('#cover-message');
-  const titleChanged=()=>!!(visualBase&&titleInput&&titleInput.value!==visualBase.value.text.heroTitle);
-  const syncTitle=()=>{
-    if(!titleInput||!titlePublish)return;
-    titlePreview.textContent=titleInput.value;
-    titlePublish.disabled=busy||!titleChanged()||!titleInput.value.trim();
+      const snapshot=window.TimelessVisual.normalize(visualBase.value);
+      snapshot.text.heroTitle=titleInput.value;
+      visualBase=await saveVisualState(snapshot,visualBase);
+      if(current()){titleInput.value=visualBase.value.text.heroTitle;titleMessage.textContent='Título publicado.';say('Título de portada publicado');}
+    }catch(e){if(current())titleMessage.textContent=explain(e);}
+    finally{if(current())setBusy(false);}
   };
-  const setBusy=value=>{
-    busy=value;slot.disabled=value;strip.querySelectorAll('button').forEach(b=>b.disabled=value);file.disabled=value;publish.disabled=value||!pending;if(remove)remove.disabled=value;
-    if(titleInput)titleInput.disabled=value;syncTitle();
+  const file=q('#cover-file');
+  const choose=(index=null)=>{
+    if(busy||!active())return;
+    target=index;file.value='';file.multiple=index===null||index==='all';file.click();
   };
-  const pendingTitleDraft=()=>titleChanged()?{value:titleInput.value,revision:visualBase.revision}:null;
-  if(titleInput&&titlePublish){
-    titleInput.oninput=()=>{titleMessage.textContent='';syncTitle();};
-    titlePublish.onclick=async()=>{
-      if(busy||!active()||!titleChanged()||!titleInput.value.trim()||!confirm('¿Publicar el nuevo título de portada?'))return;
-      setBusy(true);titleMessage.textContent='Publicando título…';
-      try{
-        const snapshot=window.TimelessVisual.normalize(visualBase.value);
-        snapshot.text.heroTitle=titleInput.value;
-        visualBase=await saveVisualState(snapshot,visualBase);
-        if(page.isConnected){titleInput.value=visualBase.value.text.heroTitle;titleMessage.textContent='Título publicado.';say('Título de portada publicado');}
-      }catch(e){if(page.isConnected)titleMessage.textContent=e.message||'No se pudo publicar el título.';}
-      finally{if(page.isConnected)setBusy(false);}
-    };
-    syncTitle();
-  }
+  q('#cover-add').onclick=()=>choose();
+  q('#cover-replace-all').onclick=()=>choose('all');
+  itemsEl.onclick=e=>{
+    const b=e.target.closest('button[data-action]');
+    if(!b||busy||!active())return;
+    const i=Number(b.dataset.index),action=b.dataset.action;
+    if(action==='add'){choose();return;}
+    if(action==='replace'){choose(i);return;}
+    if(action==='delete'){
+      release(items[i]);items.splice(i,1);
+    }else if(action==='left'&&i>0){
+      [items[i-1],items[i]]=[items[i],items[i-1]];
+    }else if(action==='right'&&i<items.length-1){
+      [items[i+1],items[i]]=[items[i],items[i+1]];
+    }
+    message.textContent='Cambios pendientes de publicar.';render();
+  };
   file.onchange=async()=>{
-    const current=++generation;pending=null;publish.disabled=true;
-    q('#cover-canvas').hidden=true;q('#cover-new-empty').hidden=false;
-    if(!file.files[0]){message.textContent='';return;}
-    setBusy(true); message.textContent='Preparando imagen…';
+    const files=Array.from(file.files||[]),replace=target;
+    if(!files.length||busy||!active())return;
+    const capacity=replace==='all'?3:replace===null?3-items.length:1;
+    if(files.length>capacity){message.textContent='Puedes elegir '+capacity+' foto(s) en este momento.';return;}
+    setBusy(true);message.textContent='Preparando fotos…';
+    const prepared=[];
     try{
-      const blob=await prepareCover(file.files[0],q('#cover-canvas'));
-      if(!active()||current!==generation)return;
-      pending=blob;q('#cover-canvas').hidden=false;q('#cover-new-empty').hidden=true;
-      message.textContent='Imagen lista. Aún no se ha publicado.';
-    }catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo preparar la imagen.';}
-    finally{if(page.isConnected&&current===generation)setBusy(false);}
+      for(const f of files){
+        const {blob,width,height,converted}=await prepareCover(f);
+        if(!active())return;
+        prepared.push({id:++serial,blob,width,height,converted,url:URL.createObjectURL(blob),path:null});
+      }
+      if(replace==='all'){items.forEach(release);items=prepared.slice();}
+      else if(replace===null)items.push(...prepared);
+      else {release(items[replace]);items[replace]=prepared[0];}
+      prepared.length=0;
+      message.textContent='Fotos listas. Pulsa Publicar fotos para actualizar la tienda.';render();
+    }catch(e){if(current())message.textContent=explain(e);}
+    finally{prepared.forEach(release);if(current())setBusy(false);}
   };
-  const savePaths=async next=>{
-    const updated=await run(db.from('site_settings').update({hero_image_path:next[0]||null,hero_extra_paths:next.slice(1)}).eq('id',1).eq('updated_at',settings.updated_at).select('id'));
-    if(!updated?.length)throw Error('La configuración cambió en otra sesión. Abre Portada nuevamente antes de guardar.');
+  q('#cover-discard').onclick=()=>{
+    if(busy||!active())return;
+    items.forEach(release);items=original.slice();message.textContent='Cambios descartados.';render();
   };
-  publish.onclick=async()=>{
-    if(busy||!pending||!active()||!confirm('¿'+slot.selectedOptions[0].textContent+' en la portada de la tienda?'))return;
-    setBusy(true);message.textContent='Subiendo fotografía…';
+  q('#cover-publish').onclick=async()=>{
+    if(busy||!active()||!changed())return;
+    setBusy(true);message.textContent='Publicando fotos…';
     try{
-      const blob=pending, path='hero/'+crypto.randomUUID()+(blob.type==='image/webp'?'.webp':'.jpg');
-      await run(bucket.upload(path,blob,{contentType:blob.type,upsert:false}));
+      for(const item of items){
+        if(!active())return;
+        if(item.blob&&!item.path){
+          const extension={'image/webp':'.webp','image/jpeg':'.jpg','image/png':'.png'}[item.blob.type];
+          const path='hero/'+crypto.randomUUID()+extension;
+          await run(bucket.upload(path,item.blob,{contentType:item.blob.type,upsert:false}));
+          item.path=path;
+        }
+      }
       if(!active())return;
-      const next=paths.slice();next[Number(slot.value)]=path;
-      await savePaths(next);
-      if(page.isConnected){say('Fotografía de portada publicada');await coverView(page,{titleDraft:pendingTitleDraft()});}
-    }catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo publicar. La portada anterior se conserva.';}
-    finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
+      const next=items.map(x=>x.path);
+      const updated=await run(db.from('site_settings').update({hero_image_path:next[0]||null,hero_extra_paths:next.slice(1)}).eq('id',1).eq('updated_at',settings.updated_at).select('id'));
+      if(!updated?.length)throw Error('La portada cambió en otra sesión o no tienes permiso. Vuelve a abrir Portada antes de publicar.');
+      if(current()){
+        const draft=titleDraftNow();say('Portada actualizada');await coverView(page,{titleDraft:draft});
+      }
+    }catch(e){if(current())message.textContent=explain(e);}
+    finally{if(current())setBusy(false);}
   };
-  strip.onclick=async e=>{
-    const button=e.target.closest('[data-drop]');
-    if(!button||busy||!active()||!confirm('¿'+button.textContent+' de la portada? Se conservarán las demás.'))return;
-    setBusy(true);
-    try{
-      await savePaths(paths.filter((_,i)=>i!==Number(button.dataset.drop)));
-      if(page.isConnected){say('Portada actualizada');await coverView(page,{titleDraft:pendingTitleDraft()});}
-    }catch(err){message.textContent=err.message||'No se pudo actualizar la portada.';}
-    finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
-  };
-  if(remove)remove.onclick=async()=>{
-    if(busy||!active()||!confirm('¿Volver a mostrar el producto destacado en la portada?'))return;
-    setBusy(true);
-    try{await savePaths([]);if(page.isConnected){say('Portada automática activada');await coverView(page,{titleDraft:pendingTitleDraft()});}}
-    catch(e){if(page.isConnected)message.textContent=e.message||'No se pudo restablecer la portada.';}
-    finally{if(page.isConnected&&q('#cover-file')===file)setBusy(false);}
-  };
+  sync();
 }
 
 /* ===== Editor visual: publicación RPC (migración 009) ===== */
@@ -1164,3 +1280,4 @@ Promise.resolve().then(begin).catch(e => bootFailure(explain(e))).finally(() => 
 </script>
 </body>
 </html>
+
