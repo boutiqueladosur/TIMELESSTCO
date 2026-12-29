@@ -763,7 +763,7 @@ async function usersView(page) {
     box.scrollIntoView({behavior:'smooth',block:'nearest'});
   });
 
-  $('[data-permissions]', page).forEach(button => button.onclick = guard(async () => {
+  $$('[data-permissions]', page).forEach(button => button.onclick = guard(async () => {
     const u=users[Number(button.dataset.permissions)], box=$('#user-edit',page);
     const state=await runPanelUserRpc(db.rpc('get_panel_permissions',{p_user_id:u.id}));
     if(!box.isConnected)return;
