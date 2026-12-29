@@ -1,0 +1,1319 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel TIMELESS TCO</title>
+<style>
+:root{--bg:#f6f3ee;--ink:#191310;--muted:#6b625a;--wine:#3d1519;--line:#d9d2c7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Jost,Futura,system-ui,sans-serif}
+header{background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 20px;flex-wrap:wrap}
+main{max-width:1040px;margin:0 auto;padding:22px 16px 80px}
+h1,h2{font-family:"Bodoni Moda",Didot,Georgia,serif;font-weight:400;margin:0 0 14px}
+h1{font-size:20px;letter-spacing:.2em;margin:0}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-height:42px;border:1px solid var(--line);background:#fff;padding:8px 10px}
+textarea{min-height:76px}
+input[type=checkbox]{width:18px;min-height:18px}
+button{min-height:42px;padding:6px 16px;border:1px solid var(--ink);background:transparent;cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+header button{border-color:var(--bg)}
+label{display:block;font-size:13px;color:var(--muted)}
+nav{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+nav button[aria-current="true"]{background:var(--wine);color:#fff;border-color:var(--wine)}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.wide{grid-column:1/-1}
+.box{max-width:400px;margin:40px auto}
+.box>*{margin-bottom:12px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}
+.row input[type=number]{width:90px}
+.row small{display:block;color:var(--muted)}
+.stock{display:flex;gap:6px}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 30px}
+.photo{border:1px dashed var(--line);padding:8px;text-align:center}
+.photo img{width:100%;aspect-ratio:896/1200;object-fit:cover}
+.photo .none{aspect-ratio:896/1200;display:grid;place-items:center;color:var(--muted)}
+.photo input{font-size:12px;border:0;padding:0;background:none}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;max-width:calc(100% - 24px)}
+#msg.error{background:#8b2c31}
+[hidden]{display:none!important}
+@media(max-width:620px){.photos{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
+
+/* Administrative presentation only; authentication and data operations unchanged. */
+:root{--bg:#f3f6fa;--ink:#24364b;--muted:#64748b;--wine:#315caa;--line:#dce4ee;--paper:#fff;--side:#24364b}
+body{font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg)}
+header{min-height:76px;padding:16px 32px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header h1{font-size:19px;letter-spacing:.06em;color:var(--ink)}header .brand-note{display:block;color:#64748b;font-size:9px;letter-spacing:.22em;margin-top:2px;text-transform:uppercase}
+header>div:last-child{display:flex;align-items:center;gap:16px}#who{font-size:12px;color:#475569}header #logout{background:#24364b;color:#fff;border:1px solid #24364b;border-radius:8px;font-size:13px;font-weight:600;min-height:40px;padding:8px 16px} header #logout:hover:not(:disabled){background:#315caa;border-color:#315caa;color:#fff} header #logout:focus-visible{outline:2px solid #315caa;outline-offset:3px}
+main{max-width:1160px;padding:32px 28px 80px}
+main:has(>nav){max-width:none;display:grid;grid-template-columns:245px minmax(0,1fr);gap:28px;padding:28px;align-items:start}
+main>nav{position:sticky;top:104px;display:flex;flex-direction:column;gap:5px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0;min-height:440px;box-shadow:0 3px 16px #24364b08}
+nav:before{content:"ADMINISTRACIÓN";font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--muted);padding:12px 10px}
+nav button{text-align:left;border:0;border-radius:7px;min-height:45px;font-weight:500;padding:10px 12px;display:flex;align-items:center;gap:11px}
+nav button:hover{background:#f0f5fc}nav button[aria-current="true"]{background:#e8f0ff;color:var(--wine);box-shadow:inset 3px 0 var(--wine);font-weight:650}
+nav button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#page{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:28px;min-height:440px}
+h1,h2{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:650}h2{font-size:28px;letter-spacing:-.025em;margin-bottom:18px}h3{font-size:16px}
+input,select,textarea{border-radius:6px;border-color:#cfd9e6;transition:border-color .12s;outline-offset:2px}
+input:focus,select:focus,textarea:focus{border-color:var(--wine);outline:2px solid #315caa22}
+label{font-weight:550;color:#475569}label>input,label>select,label>textarea{margin-top:5px;font-weight:400}
+button{border:1px solid #cfd9e6;border-radius:7px;font-size:13px;font-weight:550;transition:background .12s}
+button:hover:not(:disabled){background:#edf3fb}button.primary{background:var(--wine);border-color:var(--wine);color:white}button.primary:hover:not(:disabled){background:#244a90}
+button:focus-visible{outline:2px solid var(--wine);outline-offset:3px}
+main>.box{background:#fff;max-width:460px;margin:48px auto;padding:34px;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px #24364b0b}
+main>.box h2{font-size:32px}main>.box button{width:100%;margin-top:7px}main>.box img{display:block;max-width:100%;margin:20px auto}main>.box code{overflow-wrap:anywhere;font-size:12px}
+.row{border-bottom:1px solid var(--line);padding:18px 0;gap:14px}.row:last-child{border-bottom:0}.row b{font-weight:650}.row small{margin-top:4px;font-size:12px}.row input[type=number]{width:82px}
+.stock{align-items:center}.photo{background:#f8fafc;border-radius:8px;border-color:#cfd9e6}.photo img{border-radius:5px}
+form.grid{gap:20px}.page-heading{margin-bottom:22px;border-bottom:1px solid var(--line);padding-bottom:16px}.page-heading h2{margin:3px 0}.page-heading p{margin:0;color:var(--muted)}.page-heading .eyebrow{font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--wine)}
+#msg{border-radius:8px;z-index:50;box-shadow:0 8px 30px #0002}
+#page:has(.ve){padding:18px}#app:has(.ve){max-width:none}.ve-grid{grid-template-columns:minmax(230px,290px) minmax(0,1fr)}
+@media(max-width:1050px){main:has(>nav){grid-template-columns:205px minmax(0,1fr);gap:16px;padding:18px}#page{padding:18px}.row{grid-template-columns:1fr auto}.row>div:last-child{grid-column:1/-1}.ve-grid{grid-template-columns:1fr}}
+@media(max-width:700px){header{padding:14px 16px}header h1{font-size:17px}#who{max-width:160px;overflow-wrap:anywhere}main{padding:16px}main:has(>nav){display:block;padding:12px}main>nav{position:static;min-height:0;flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding:8px;margin-bottom:14px}nav:before{display:none}nav button{white-space:nowrap;flex:none;min-height:44px}#page{padding:16px}main>.box{padding:24px;margin:28px auto}.row{grid-template-columns:1fr}.row>div:last-child{grid-column:auto}h2{font-size:25px}}
+
+.row.product-list-row{grid-template-columns:minmax(0,1fr) auto}.row.product-list-row>div:last-child{grid-column:auto;display:flex;gap:8px;flex-wrap:wrap}@media(max-width:700px){.row.product-list-row{grid-template-columns:1fr}}
+.cover-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.cover-card h3{font-size:17px;margin:0 0 14px}
+.cover-help,#cover-message{font-size:13px;color:var(--muted)}
+.cover-title-card{margin-bottom:18px}
+.cover-title-card textarea{resize:vertical}
+.cover-title-preview{padding:20px;margin:12px 0;border-radius:6px;font-size:clamp(25px,4vw,40px);line-height:1.15;overflow-wrap:anywhere;white-space:pre-wrap}
+.cover-title-card #cover-title-publish{width:auto;min-width:170px}
+.cover-title-card #cover-title-message:empty{display:none}
+.cover-actions,.cover-item-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cover-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.cover-item{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
+.cover-item h4{margin:0 0 8px;font-size:14px}
+.cover-thumb{width:100%;aspect-ratio:16/10;overflow:hidden;border-radius:6px;background:#e8e1d8;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px}
+.cover-thumb img{width:100%;height:100%;object-fit:cover;min-height:0;min-width:0}
+.cover-item-actions{margin-top:10px;gap:5px}
+.cover-item-actions button{min-height:34px;padding:4px 8px;font-size:12px;border-color:var(--line);border-radius:5px}
+.cover-item-actions .cover-delete{color:#8b2c31;border-color:#d9a4a6}
+.cover-item-empty{border-style:dashed}
+.cover-item-empty .cover-thumb{background:#f6f3ee}
+.cover-actions{margin-top:12px}
+#cover-message{min-height:1.5em}
+@media(max-width:850px){.cover-items{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.cover-items{grid-template-columns:1fr}}
+.product-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:24px;padding:18px 0;border-top:1px solid var(--line)}
+@media(max-width:480px){.product-form-actions button{flex:1}}
+.product-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(175px,230px) auto;gap:12px;align-items:end;margin:20px 0 8px}
+.product-search label{min-width:0}.product-search :is(input,select){margin:5px 0 0}
+#product-count{color:var(--muted);font-size:14px;margin:8px 0 12px}
+@media(max-width:700px){.product-search{grid-template-columns:minmax(0,1fr) auto}.product-search label:first-child{grid-column:1/-1}.product-search :is(input,select){font-size:16px}}
+.slide-item{display:flex;align-items:center;gap:10px;margin:10px 0;flex-wrap:wrap}
+.slide-item img{width:60px;height:75px;object-fit:cover;border-radius:4px}
+.cover-card .slide-item button{width:auto;margin-left:auto}
+</style>
+<link rel="stylesheet" href="visual-editor.css?v=20261224-inspector-1">
+</head>
+<body>
+<header><div><h1>TIMELESS TCO</h1><span class="brand-note">Administración de tienda</span></div><div><span id="who"></span> <button id="logout" hidden>Cerrar sesión</button></div></header>
+<main id="app"><div class="box" role="status"><h2>Cargando panel…</h2><p>Comprobando la conexión y la sesión.</p></div></main><noscript><p>Activa JavaScript para utilizar el panel.</p></noscript>
+<div id="msg" role="status" hidden></div>
+<script src="vendor/supabase.js?v=20261213-2"></script>
+<script src="config.js?v=20261213-2"></script>
+<script src="site-visual.js?v=20261213-2"></script>
+<script src="preview-settings.js"></script>
+<script src="preview-bridge.js"></script>
+<script src="visual-editor.js?v=20261224-inspector-1"></script>
+<script>
+(() => {
+'use strict';
+const CFG = window.TIMELESS_CONFIG || {};
+const app = document.getElementById('app');
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugify = v => v.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,120);
+const STATUS = {draft:'Borrador (oculto)', published:'Publicado', archived:'Desactivado (oculto)'};
+if (!CFG.url || !CFG.anonKey) { app.innerHTML = '<div class="box"><h2>Falta configurar</h2><p>Completa <b>config.js</b> con la URL y la clave pública de tu proyecto Supabase.</p></div>'; return; }
+// PKCE ties recovery to the browser that requested the email.
+// Exchange the recovery code explicitly before opening any administrative view.
+function bootFailure(message) {
+  app.innerHTML = '<div class="box"><h2>No se pudo iniciar el panel</h2><p id="boot-error" role="alert"></p><button id="boot-retry" type="button">Reintentar</button></div>';
+  $('#boot-error').textContent = message;
+  $('#boot-retry').onclick = () => location.reload();
+}
+// Limita la espera de salida por inactividad y de renovación de sesión.
+let idleClosing = false;
+let sessionEpoch = 0, sessionRequests = new AbortController(), observedAuthUser = null;
+function bumpSessionEpoch() {
+  sessionEpoch += 1;
+  sessionRequests.abort();
+  sessionRequests = new AbortController();
+  return sessionEpoch;
+}
+function sessionChanged() {
+  return new DOMException('La sesión cambió durante la consulta.', 'AbortError');
+}
+const browserFetch = window.fetch.bind(window);
+const authFetch = (input, init={}) => {
+  const url = new URL(input instanceof Request ? input.url : input, location.href);
+  // Cancelar solicitudes de datos de sesiones anteriores. Auth conserva su propio flujo.
+  if (url.origin === new URL(CFG.url).origin && /^\/(rest|storage|functions)\/v1\//.test(url.pathname)) {
+    const originalSignal = init.signal ?? (input instanceof Request ? input.signal : null);
+    const signal = originalSignal
+      ? AbortSignal.any([sessionRequests.signal, originalSignal])
+      : sessionRequests.signal;
+    return browserFetch(input, {...init, signal});
+  }
+  const bounded = idleClosing && url.origin === new URL(CFG.url).origin &&
+    (url.pathname.endsWith('/auth/v1/logout') ||
+      (url.pathname.endsWith('/auth/v1/token') && url.searchParams.get('grant_type') === 'refresh_token'));
+  if (!bounded) return browserFetch(input, init);
+  const controller = new AbortController();
+  const signal = init.signal !== undefined ? init.signal : (input instanceof Request ? input.signal : null);
+  const forwardAbort = () => controller.abort(signal?.reason);
+  if (signal?.aborted) forwardAbort();
+  else signal?.addEventListener('abort', forwardAbort, {once:true});
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new DOMException('Auth request timed out', 'TimeoutError'));
+  }, 10000);
+  return browserFetch(input, {...init, signal:controller.signal}).catch(error => {
+    if (timedOut) console.warn('La solicitud de autenticación durante el cierre superó 10 segundos');
+    throw error;
+  }).finally(() => {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', forwardAbort);
+  });
+};
+let db;
+try {
+  if (typeof window.supabase?.createClient !== 'function') throw Error('No se cargó la biblioteca Supabase. Comprueba la conexión y recarga.');
+  db = window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{flowType:'pkce',detectSessionInUrl:false},global:{fetch:authFetch}});
+} catch (e) { bootFailure(e.message || 'Error de inicialización'); return; }
+const recoveryUrl = new URL(location.href);
+recoveryUrl.search=''; recoveryUrl.hash='';
+recoveryUrl.searchParams.set('recovery','1');
+let recoveryUser = null, recoveryUpdated = false;
+let role = '', tab = 'products';
+const isAdmin = () => role === 'admin' || role === 'super_admin';
+let panelPermissions = {};
+const can = key => panelPermissions[key] === true;
+const PANEL_PERMISSION_LABELS = {"create_products":"Crear productos","edit_drafts":"Editar borradores","upload_photos":"Subir y ordenar fotos","edit_published_photos":"Modificar fotos de productos publicados","delete_photos":"Eliminar fotos","edit_published":"Editar productos publicados","change_published_prices":"Cambiar precios publicados","publish_products":"Cambiar estado y publicar productos","delete_products":"Eliminar productos","manage_groups":"Gestionar categorías y colecciones","manage_cover":"Modificar y publicar fotos de portada","publish_visual":"Publicar diseño visual y títulos","manage_settings":"Cambiar configuración comercial","manage_legal":"Gestionar documentos legales"};
+
+let timer;
+function say(text, error) {
+  const m = $('#msg'); m.textContent = text; m.className = error ? 'error' : ''; m.hidden = false;
+  clearTimeout(timer); timer = setTimeout(() => m.hidden = true, error ? 7000 : 3000);
+}
+function explain(e) {
+  const t = `${e.code || ''} ${e.message || e}`;
+  if (/23505/.test(t)) return 'Ya existe un registro con ese SKU, nombre de enlace o posición.';
+  if (/products_sale|sale_price_clp/.test(t)) return 'La oferta debe ser mayor que $0 y menor que el precio.';
+  if (/products_published_price/.test(t)) return 'Para publicar, el precio debe ser mayor que $0.';
+  if (/whatsapp_phone/.test(t)) return 'Escribe el WhatsApp con código de país, por ejemplo +56912345678.';
+  if (/PZ004/.test(t)) return 'Otra sesión modificó el registro. Vuelve a abrirlo.';
+  if (/42501|row-level security/.test(t)) return 'Tu rol no permite esta acción.';
+  return e.message || String(e);
+}
+async function runAuth(q) {
+  const {data, error} = await q;
+  if (error) throw error;
+  return data;
+}
+async function run(q) {
+  const epoch = sessionEpoch;
+  try {
+    const data = await runAuth(q);
+    if (epoch !== sessionEpoch) throw sessionChanged();
+    return data;
+  } catch (error) {
+    if (epoch !== sessionEpoch) throw sessionChanged();
+    throw error;
+  }
+}
+
+/* ===== Cierre por inactividad del panel ===== */
+const IDLE_MS = 30 * 60 * 1000;
+const IDLE_KEY = 'tco:admin-idle:' + CFG.url + ':';
+let idleUser = '', idleLast = 0, idlePersisted = 0, idleHandled = 0;
+let idleTimer = null, freshLogin = false, idleGeneration = 0;
+let serverReady = false, serverTouchPending = false, serverTouchAttempt = 0;
+const activityDocuments = new WeakSet();
+function idleRead(id) {
+  try {
+    const v = JSON.parse(localStorage.getItem(IDLE_KEY + id) || 'null');
+    if (!v || !Number.isFinite(v.last) || v.last <= 0) return null;
+    const now = Date.now();
+    if (v.last > now + 5000) {
+      const locked = {last:now, locked:true};
+      try { localStorage.setItem(IDLE_KEY + id, JSON.stringify(locked)); } catch {}
+      return locked;
+    }
+    return {last:Math.min(v.last, now), locked:v.locked === true};
+  } catch { return null; }
+}
+function idleWrite(id, value) {
+  try { localStorage.setItem(IDLE_KEY + id, JSON.stringify(value)); } catch {}
+}
+function idleStop() {
+  panelPermissions = {};
+  idleGeneration += 1;
+  serverReady = false; serverTouchPending = false; serverTouchAttempt = 0;
+  clearTimeout(idleTimer); idleTimer = null;
+  idleUser = ''; idleLast = 0; idlePersisted = 0; idleHandled = 0;
+}
+function idleCurrent() {
+  const now = Date.now();
+  if (idleUser && idleLast > now + 5000) {
+    idleWrite(idleUser, {last:now,locked:true});
+    return {locked:true,last:now};
+  }
+  idleLast = Math.min(idleLast, now);
+  const shared = idleRead(idleUser);
+  return {locked:shared?.locked === true, last:Math.max(idleLast, shared?.last || 0)};
+}
+const productFilters={query:'',status:''};
+function resetPanelSessionUI() {
+  bumpSessionEpoch(); serverReady = false;
+  productFilters.query=productFilters.status='';
+  role = ''; panelPermissions = {};
+  $('#logout').hidden = true; $('#who').textContent = '';
+  loginView();
+}
+function idleExpire(broadcast=true) {
+  if (!idleUser || idleClosing) return;
+  const id = idleUser, last = idleCurrent().last;
+  idleClosing = true;
+  if (broadcast) idleWrite(id, {last,locked:true});
+  idleStop(); resetPanelSessionUI();
+  say('La sesión administrativa terminó. Ingresa nuevamente.', true);
+  db.auth.signOut({scope:'local'}).then(({error}) => {
+    if (error) console.warn('No se pudo revocar la sesión al cerrar por inactividad', error);
+  }).catch(error => console.warn('No se pudo revocar la sesión al cerrar por inactividad', error))
+    .finally(() => { idleClosing = false; });
+}
+function idleCheck() {
+  if (!idleUser) return;
+  const current = idleCurrent(), remaining = IDLE_MS - (Date.now() - current.last);
+  if (current.locked || remaining <= 0) return idleExpire(!current.locked);
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(idleCheck, Math.max(0, remaining));
+}
+function idleStillActive(id) {
+  if (!id || idleUser !== id) return false;
+  idleCheck(); return idleUser === id;
+}
+async function touchServerSession() {
+  if (!serverReady || !idleUser || serverTouchPending) return;
+  const now = Date.now();
+  if (now - serverTouchAttempt < 30000) return;
+  const id = idleUser, generation = idleGeneration;
+  serverTouchPending = true; serverTouchAttempt = now;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    let valid;
+    try { valid = await run(db.rpc('touch_admin_session').abortSignal(controller.signal)); }
+    finally { clearTimeout(timeout); }
+    if (idleUser !== id || idleGeneration !== generation) return;
+    if (valid !== true) idleExpire();
+  } catch (error) {
+    if (idleUser === id && idleGeneration === generation)
+      console.warn('No se pudo confirmar la actividad administrativa', error);
+  } finally {
+    if (idleGeneration === generation) serverTouchPending = false;
+  }
+}
+function idleActivity(event) {
+  if (!event.isTrusted) return;
+  recordIdleActivity();
+}
+function recordIdleActivity() {
+  if (!idleUser) return;
+  const now = Date.now();
+  if (now - idleHandled < 1000) return;
+  idleHandled = now;
+  const current = idleCurrent();
+  if (current.locked || now - current.last >= IDLE_MS) return idleExpire(!current.locked);
+  idleLast = now;
+  void touchServerSession();
+  if (now - idlePersisted >= 5000) {
+    idleWrite(idleUser, {last:now,locked:false}); idlePersisted = now;
+  }
+}
+function bindIdleActivity(doc) {
+  if (!doc || activityDocuments.has(doc)) return;
+  activityDocuments.add(doc);
+  for (const type of ['pointerdown','pointermove','keydown','scroll','touchstart'])
+    doc.addEventListener(type, idleActivity, {capture:true,passive:true});
+}
+function idleBegin(id, fresh) {
+  if (idleClosing) return false;
+  idleStop(); idleUser = id;
+  const saved = idleRead(id), now = Date.now();
+  if (!fresh && saved && (saved.locked || now - saved.last >= IDLE_MS)) {
+    idleLast = saved.last; idleExpire(!saved.locked); return false;
+  }
+  idleLast = fresh || !saved ? now : saved.last;
+  idlePersisted = idleLast;
+  if (fresh || !saved) idleWrite(id, {last:idleLast,locked:false});
+  idleCheck(); return Boolean(idleUser);
+}
+bindIdleActivity(document);
+window.addEventListener('message', event => {
+  const frame = document.getElementById('ve-frame');
+  if (!frame || !window.TimelessPreviewBridge.fromPreview(event, frame.contentWindow, location.origin)) return;
+  if (event.data?.type === 'tco:activity') recordIdleActivity();
+});
+document.addEventListener('visibilitychange', idleCheck);
+window.addEventListener('focus', idleCheck);
+window.addEventListener('pageshow', idleCheck);
+window.addEventListener('storage', event => {
+  if (idleUser && event.key === IDLE_KEY + idleUser) idleCheck();
+});
+db.auth.onAuthStateChange((event, session) => {
+  const next = session?.user?.id || null;
+  if (event === 'INITIAL_SESSION') { observedAuthUser = next; return; }
+  const changed = event === 'SIGNED_OUT' ||
+    (event === 'SIGNED_IN' && observedAuthUser && next !== observedAuthUser);
+  if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') observedAuthUser = next;
+  if (!changed) return;
+  bumpSessionEpoch();
+  const id = idleUser, generation = idleGeneration;
+  // No llamar a Auth dentro del callback.
+  setTimeout(() => {
+    if (idleUser !== id || idleGeneration !== generation) return;
+    idleStop();
+    if (event === 'SIGNED_OUT') { recoveryUser = null; recoveryUpdated = false; }
+    resetPanelSessionUI();
+  }, 0);
+});
+const guard = fn => { let busy=false; return async (...a) => { if(busy || (idleUser && !idleStillActive(idleUser)))return; busy=true; try { await fn(...a); } catch (e) { if (e?.name === 'AbortError') return; if (app.querySelector('[role="status"]')) bootFailure(explain(e)); else say(explain(e), true); } finally {busy=false;} }; };
+const formData = f => Object.fromEntries(new FormData(f));
+function validatePasswordPolicy(password, confirm) {
+  if (password !== confirm) return 'Las contraseñas no coinciden.';
+  if (password.length < 12 || new TextEncoder().encode(password).length > 72)
+    return 'Usa al menos 12 caracteres y un máximo de 72 bytes.';
+  return '';
+}
+function explainMfaError(error) {
+  const status = Number(error?.status ?? error?.statusCode ?? 0);
+  const code = String(error?.code || '').toLowerCase();
+  const message = String(error?.message || '').toLowerCase();
+  if (status === 429 || code.includes('rate_limit') || /too many requests|rate limit/.test(message))
+    return 'Demasiados intentos. Espera un momento antes de volver a verificar.';
+  if (error?.name === 'TypeError' || error?.name === 'AuthRetryableFetchError' ||
+      /failed to fetch|network|fetch failed/.test(message))
+    return 'Problema de conexión. Revisa tu red e inténtalo nuevamente.';
+  if (code === 'mfa_verification_failed' || code === 'mfa_challenge_expired' || status === 400 || status === 422)
+    return 'Código rechazado o vencido. Revisa la hora del autenticador e inténtalo nuevamente.';
+  return 'No se pudo verificar el segundo factor. Inténtalo nuevamente.';
+}
+
+/* ===== Acceso con segundo factor ===== */
+function loginView() {
+  app.innerHTML = `<form class="box" id="f"><h2>Ingresar</h2>
+    <label>Correo<input name="email" type="email" required autocomplete="username"></label>
+    <label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="primary">Ingresar</button>
+    <button type="button" id="forgot">Olvidé mi contraseña</button></form>`;
+  $('#forgot').onclick = () => recoveryRequestView($('#f').elements.email.value);
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); if(idleClosing){say('Espera a que termine el cierre de sesión.',true);return;} let data; try { data=await runAuth(db.auth.signInWithPassword(formData(e.target))); } catch(error) { if(error.code==='invalid_credentials') throw Error('Correo o contraseña incorrectos. Si aún no tienes acceso, solicita una invitación al administrador.'); throw error; } freshLogin=Boolean(data?.session); await start(); });
+}
+function recoveryRequestView(email='') {
+  app.innerHTML = `<form class="box" id="f"><h2>Recuperar contraseña</h2>
+    <p>Recibirás un enlace si el correo corresponde a una cuenta habilitada. Ábrelo en el mismo navegador en que lo solicitaste.</p>
+    <label>Correo<input name="email" type="email" required autocomplete="email" value="${esc(email)}"></label>
+    <button class="primary" type="submit">Enviar enlace</button>
+    <button type="button" id="back">Volver al ingreso</button><p id="recovery-status" role="status"></p></form>`;
+  $('#back').onclick = loginView;
+  $('#f').onsubmit = async e => {
+    e.preventDefault(); const f=e.currentTarget, b=f.querySelector('[type=submit]'), status=$('#recovery-status');
+    if(b.disabled)return; b.disabled=true;
+    try {
+      if(location.protocol!=='https:')throw Error('HTTPS required');
+      await run(db.auth.resetPasswordForEmail(formData(f).email.trim(),{redirectTo:recoveryUrl.href}));
+      status.textContent='Si el correo corresponde a una cuenta habilitada, recibirás el enlace. Revisa también spam.';
+    }catch{status.textContent='No se pudo procesar la solicitud. Inténtalo más tarde o contacta al administrador.';}
+    finally{b.disabled=false;}
+  };
+}
+function cleanRecoveryUrl(){history.replaceState(null,'',location.pathname);}
+function showClosePending(scope, user) {
+  if (user) idleWrite(user, {last:Date.now(),locked:true});
+  app.innerHTML='<div class="box"><h2>Cierre pendiente</h2><p>No se pudo confirmar el cierre de sesión. Reintenta antes de ingresar.</p><button id="retry-close">Reintentar cierre</button></div>';
+  $('#retry-close').onclick=guard(async () => {
+    const button=$('#retry-close'); button.disabled=true; idleClosing=true;
+    try {
+      await runAuth(db.auth.signOut({scope}));
+      resetPanelSessionUI();
+    } catch { say('El cierre sigue pendiente. Comprueba tu conexión.',true); }
+    finally { idleClosing=false; button.disabled=false; }
+  });
+}
+async function cancelRecovery(){
+  const user = recoveryUser;
+  bumpSessionEpoch(); idleClosing=true;
+  let error = null;
+  try { await runAuth(db.auth.signOut({scope:'local'})); }
+  catch (e) { error=e; }
+  finally {
+    recoveryUser=null; recoveryUpdated=false; role=''; cleanRecoveryUrl(); idleStop(); idleClosing=false;
+  }
+  resetPanelSessionUI();
+  if (error) showClosePending('local',user);
+}
+function recoveryFailure(){
+  app.innerHTML='<div class="box"><h2>Enlace no válido</h2><p>El enlace puede haber vencido, haberse utilizado o haberse abierto en otro navegador. Solicita uno nuevo.</p><button id="retry">Solicitar nuevo enlace</button></div>';
+  $('#retry').onclick=guard(async()=>{await cancelRecovery();recoveryRequestView();});
+}
+async function recoveryPasswordView(){
+  const {user}=await run(db.auth.getUser());
+  if(!recoveryUser || user?.id!==recoveryUser) return recoveryFailure();
+  const aal=await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
+  if(aal.nextLevel==='aal2' && aal.currentLevel!=='aal2') return mfaView(true);
+  $('#logout').hidden=true; $('#who').textContent=''; role='';
+  app.innerHTML=`<form class="box" id="f"><h2>Crear nueva contraseña</h2><p>Usa al menos 12 caracteres y una contraseña exclusiva.</p>
+    <label>Nueva contraseña<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>
+    <label>Confirmar contraseña<input name="confirm" type="password" minlength="12" required autocomplete="new-password"></label>
+    <button class="primary" type="submit">Guardar contraseña</button><button type="button" id="cancel">Cancelar</button><p id="recovery-status" role="status"></p></form>`;
+  $('#cancel').onclick=guard(cancelRecovery);
+  $('#f').onsubmit=async e=>{
+    e.preventDefault(); const f=e.currentTarget,b=f.querySelector('[type=submit]'), status=$('#recovery-status'), {password,confirm}=formData(f);
+    if(b.disabled)return;
+    const policyError=validatePasswordPolicy(password,confirm);
+    if(policyError){status.textContent=policyError;return;}
+    b.disabled=true; $('#cancel').disabled=true;
+    try{
+      const {user:current}=await run(db.auth.getUser());
+      if(current?.id!==recoveryUser)throw Error('Recovery session changed');
+      const level=await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
+      if(level.nextLevel==='aal2' && level.currentLevel!=='aal2')throw Error('MFA required');
+      await run(db.auth.updateUser({password})); recoveryUpdated=true;
+      f.reset();
+      await finishRecovery();
+    }catch{
+      if(recoveryUpdated){showRecoverySignout();return;}
+      status.textContent='No se pudo cambiar la contraseña. Comprueba que el enlace y la sesión sigan vigentes.';
+      b.disabled=false; $('#cancel').disabled=false;
+    }
+  };
+}
+async function finishRecovery(){
+  await runAuth(db.auth.signOut({scope:'global'}));
+  recoveryUpdated=false; recoveryUser=null; role=''; cleanRecoveryUrl(); await start();
+  say('Contraseña actualizada. Inicia sesión nuevamente.');
+}
+function showRecoverySignout(){
+  app.innerHTML='<div class="box"><h2>Contraseña actualizada</h2><p>Falta cerrar las sesiones. Reintenta antes de acceder al panel.</p><button id="finish">Cerrar sesiones</button></div>';
+  $('#finish').onclick=guard(finishRecovery);
+}
+async function begin(){
+  const q=new URL(location.href).searchParams;
+  if(q.get('invite')==='1') return inviteBegin();
+  if(q.get('recovery')!=='1')return start();
+  $('#logout').hidden=true; role='';
+  try{
+    const code=q.get('code');
+    if(!code || q.has('error') || q.has('error_code')) {history.replaceState(null,'',recoveryUrl.href);return recoveryFailure();}
+    const result=await runAuth(db.auth.exchangeCodeForSession(code));
+    if(result.redirectType!=='recovery' || !result.session || !result.user?.id){
+      await runAuth(db.auth.signOut({scope:'local'})); history.replaceState(null,'',recoveryUrl.href);return recoveryFailure();
+    }
+    recoveryUser=result.user.id;
+    // Retain only the recovery marker, never the code or access tokens.
+    history.replaceState(null,'',recoveryUrl.href);
+    await recoveryPasswordView();
+  }catch{history.replaceState(null,'',recoveryUrl.href);recoveryFailure();}
+}
+async function mfaView(forRecovery=false) {
+  const owner = forRecovery ? '' : idleUser; const {session: mfaSession} = await run(db.auth.getSession()); const mfaEmail = mfaSession?.user?.email || '';
+  const factors = await run(db.auth.mfa.listFactors());
+  if (owner && !idleStillActive(owner)) return;
+  let factor = factors.totp.find(f => f.status === 'verified'), setup = '';
+  if (!factor && forRecovery) return recoveryFailure();
+  if (!factor) {
+    for (const f of factors.all.filter(f => f.status !== 'verified')) await run(db.auth.mfa.unenroll({factorId:f.id}));
+    factor = await run(db.auth.mfa.enroll({factorType:'totp'}));
+    if (owner && !idleStillActive(owner)) return;
+    setup = `<p>Escanea el código con tu app de autenticación (Google Authenticator u otra).</p>
+      <img alt="Código QR" width="200" src="${esc(factor.totp.qr_code)}"><p>Clave manual: <code>${esc(factor.totp.secret)}</code></p>`;
+  }
+  app.innerHTML = `<form class="box" id="f"><h2>Segundo factor</h2>${mfaEmail?'<p>Correo validado para esta sesión: '+esc(mfaEmail)+'. Completa la verificación para acceder.</p>':''}${setup}
+    <label>Código de 6 dígitos<input name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></label>
+    <button class="primary">Verificar</button><button type="button" id="cancel">${forRecovery?'Cancelar recuperación':'Volver al ingreso'}</button></form>`;
+  $('#cancel').onclick=guard(async()=>{ const back=$('#cancel'), verify=$('#f .primary'); back.disabled=verify.disabled=true; try { if(forRecovery) await cancelRecovery(); else { await runAuth(db.auth.signOut({scope:'local'})); idleStop(); freshLogin=false; resetPanelSessionUI(); } } finally { back.disabled=verify.disabled=false; } });
+  $('#f').onsubmit = guard(async e => { e.preventDefault(); const back=$('#cancel'); back.disabled=true; try { await run(db.auth.mfa.challengeAndVerify({factorId:factor.id, code:formData(e.target).code})); } catch(error) { e.target.elements.code.value=''; throw Error(explainMfaError(error)); } finally { back.disabled=false; } if(forRecovery)await recoveryPasswordView();else await start(); });
+}
+const start = guard(async () => {
+  if(recoveryUpdated)return showRecoverySignout();
+  if(recoveryUser)return recoveryPasswordView();
+  const epoch = bumpSessionEpoch();
+  role='';
+  const {session} = await run(db.auth.getSession());
+  $('#logout').hidden = !session; $('#who').textContent = '';
+  const fresh = freshLogin; freshLogin = false;
+  if (!session) { idleStop(); return loginView(); }
+  if (!idleBegin(session.user.id, fresh)) return;
+  const userId = session.user.id;
+  const aal = await run(db.auth.mfa.getAuthenticatorAssuranceLevel());
+  if (!idleStillActive(userId)) return;
+  if (aal.currentLevel !== 'aal2') return mfaView();
+  const generation = idleGeneration;
+  let serverValid = false;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    serverValid = await run(db.rpc('open_admin_session').abortSignal(controller.signal));
+  } catch (error) {
+    if (idleUser === userId && idleGeneration === generation) {
+      console.warn('No se pudo validar la sesión administrativa', error);
+      idleExpire();
+    }
+    return;
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (idleGeneration !== generation || !idleStillActive(userId)) return;
+  if (serverValid !== true) return idleExpire();
+  serverReady = true;
+  const profile = await run(db.from('profiles').select('display_name,role').eq('id', session.user.id).maybeSingle());
+  if (!idleStillActive(userId)) return;
+  if (!profile) { app.innerHTML = '<div class="box"><h2>Sin acceso</h2><p>Tu usuario no tiene un perfil activo en el panel.</p></div>'; return; }
+  if (epoch !== sessionEpoch) return;
+  const permissions = await run(db.rpc('get_my_panel_permissions'));
+  if (!idleStillActive(userId) || epoch !== sessionEpoch) return;
+  panelPermissions = permissions || {};
+  role = profile.role; $('#who').textContent = `${profile.display_name} (${role})`;
+  await view();
+});
+$('#logout').onclick = guard(async () => {
+  const user=idleUser;
+  idleClosing=true; bumpSessionEpoch(); idleStop(); resetPanelSessionUI();
+  try { await runAuth(db.auth.signOut()); }
+  catch { showClosePending('global',user); }
+  finally { idleClosing=false; }
+});
+
+async function inviteBegin() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const access_token = params.get('access_token'), refresh_token = params.get('refresh_token');
+  const type = params.get('type');
+  history.replaceState(null, '', location.pathname);
+  $('#logout').hidden = true;
+  if (type !== 'invite' || !access_token || !refresh_token) {
+    app.innerHTML = '<div class="box"><h2>Invitación no válida</h2><p>Solicita una nueva invitación al administrador.</p><button id="back">Volver al ingreso</button></div>';
+    $('#back').onclick = () => location.reload();
+    return;
+  }
+  try {
+    await runAuth(db.auth.setSession({access_token, refresh_token}));
+    app.innerHTML = `<form class="box" id="invite-form"><h2>Configura tu contraseña</h2>
+      <p>Después podrás ingresar y configurar la autenticación de dos factores.</p>
+      <label>Contraseña<input name="password" type="password" minlength="12" required autocomplete="new-password"></label>
+      <label>Repetir contraseña<input name="confirm" type="password" minlength="12" required autocomplete="new-password"></label>
+      <button class="primary">Guardar contraseña</button></form>`;
+    $('#invite-form').onsubmit = guard(async e => {
+      e.preventDefault();
+      const f = formData(e.target);
+      const policyError = validatePasswordPolicy(f.password, f.confirm);
+      if (policyError) { say(policyError, true); return; }
+      await run(db.auth.updateUser({password:f.password}));
+      await runAuth(db.auth.signOut({scope:'local'}));
+      location.replace(location.pathname);
+    });
+  } catch {
+    app.innerHTML = '<div class="box"><h2>Invitación vencida</h2><p>Solicita una nueva invitación al administrador.</p><button id="back">Volver al ingreso</button></div>';
+    $('#back').onclick = () => location.reload();
+  }
+}
+
+async function runPanelUserRpc(q) {
+  try { return await run(q); }
+  catch (e) {
+    if (e.code === '42501') throw Error('Tu sesión administrativa venció o no tiene permiso. Vuelve a ingresar.');
+    if (e.code === '22023') throw Error(e.message || 'Revisa los datos del usuario.');
+    if (['PT403','PT404','PT409'].includes(e.code)) throw Error(e.message || 'No se pudo actualizar la cuenta.');
+    const messages = ['No puedes modificar tu propia cuenta','Debe quedar un Super Admin activo',
+      'Correo ambiguo','Perfil inexistente','La cuenta ya tiene un perfil. Edítalo desde la lista'];
+    if (messages.includes(e.message)) throw Error(e.message);
+    throw e;
+  }
+}
+const inviteCooldowns = new Map();
+let inviteCooldownTicker = null;
+function stopInviteCooldownTicker() {
+  clearInterval(inviteCooldownTicker);
+  inviteCooldownTicker = null;
+}
+function paintInviteCooldowns(page) {
+  if (!page.isConnected) return false;
+  let active = false;
+  $$('[data-resend]', page).forEach(button => {
+    const id = button.dataset.resend;
+    const seconds = Math.max(0, Math.ceil(((inviteCooldowns.get(id) || 0) - performance.now()) / 1000));
+    if (!seconds) inviteCooldowns.delete(id);
+    else active = true;
+    button.disabled = seconds > 0 || button.dataset.busy === '1';
+    button.textContent = button.dataset.busy === '1' ? 'Enviando…' :
+      seconds ? 'Reenviar en ' + seconds + ' s' : 'Reenviar invitación';
+  });
+  return active;
+}
+function startInviteCooldownTicker(page) {
+  if (!page.isConnected) {
+    page = $('#page');
+    if (!page || !$('[data-resend]', page)) return;
+  }
+  stopInviteCooldownTicker();
+  for (const [id, until] of inviteCooldowns) {
+    if (until <= performance.now()) inviteCooldowns.delete(id);
+  }
+  if (!paintInviteCooldowns(page)) return;
+  inviteCooldownTicker = setInterval(() => {
+    if (!paintInviteCooldowns(page)) stopInviteCooldownTicker();
+  }, 1000);
+}
+async function usersView(page) {
+  if (role !== 'super_admin') { page.textContent = 'Acceso denegado.'; return; }
+  const users = await runPanelUserRpc(db.rpc('panel_list_users'));
+  if (!page.isConnected) return;
+  const labels = {super_admin:'Super Admin', admin:'Admin', editor:'Editor'};
+  page.innerHTML = `<h2>Usuarios y permisos</h2>
+    <p>Solo Super Admin puede gestionar las cuentas del panel.</p>
+    <form class="box" id="new-user"><h3>Agregar usuario</h3>
+      <label>Nombre<input name="name" maxlength="120" required></label>
+      <label>Correo<input name="email" type="email" maxlength="254" required></label>
+      <label>Rol<select name="role"><option value="editor">Editor</option><option value="admin">Admin</option></select></label>
+      <p>Si la cuenta ya existe se le asignará acceso. Si es nueva, recibirá una invitación por correo.</p>
+      <button class="primary">Agregar o invitar</button></form>
+    <h3>Cuentas del panel</h3><div id="user-list">${users.map((u,i) => `<div class="row">
+      <span><strong>${esc(u.name)}</strong><br>${esc(u.email)} · ${esc(labels[u.role] || u.role)} · ${u.active ? 'Activo' : 'Suspendido'}</span>
+      ${u.id === idleUser ? '<small>Tu cuenta · no editable aquí</small>' : `<button data-user="${i}">Editar</button>${u.role!=='super_admin'?` <button type="button" data-permissions="${i}">Atribuciones</button>`:''}${
+        u.invite_pending && u.active && ['admin','editor'].includes(u.role)
+          ? ` <button type="button" data-resend="${esc(u.id)}">Reenviar invitación</button>` : ''}`}</div>`).join('') || '<p>No hay cuentas.</p>'}</div>
+    <div id="user-edit"></div>`;
+  $('#new-user', page).onsubmit = guard(async e => {
+    e.preventDefault();
+    const form = e.target, body = formData(form), button = $('button', form);
+    button.disabled = true;
+    try {
+      const {data,error} = await db.functions.invoke('panel-invite-user', {body});
+      if (error) {
+        let detail = '';
+        try { detail = (await error.context?.json())?.error || ''; } catch {}
+        throw Error(detail || 'No se pudo agregar el usuario.');
+      }
+      if (!data?.ok) throw Error('No se pudo agregar el usuario.');
+      await usersView(page);
+      say(data.invited ? 'Invitación enviada y perfil asignado.' : 'Acceso asignado a la cuenta existente.');
+    } finally { button.disabled = false; }
+  });
+  startInviteCooldownTicker(page);
+  $$('[data-resend]', page).forEach(button => {
+    const id = button.dataset.resend;
+    button.onclick = guard(async () => {
+      const u = users.find(item => item.id === id);
+      if (!u || (inviteCooldowns.get(id) || 0) > performance.now() ||
+          !confirm('¿Reenviar la invitación a ' + u.email + '?')) return;
+      button.dataset.busy = '1';
+      button.disabled = true;
+      try {
+        const {data,error} = await db.functions.invoke('panel-invite-user', {
+          body: {action:'resend', user_id:id}
+        });
+        if (error) {
+          let detail = '', retry = 0;
+          try {
+            const response = await error.context?.json();
+            detail = response?.error || '';
+            retry = Number(response?.retry_after) || 0;
+          } catch {}
+          if (Number.isSafeInteger(retry) && retry > 0 && retry <= 60)
+            inviteCooldowns.set(id, performance.now() + retry * 1000);
+          throw Error(detail || 'No se pudo reenviar la invitación.');
+        }
+        if (!data?.ok || !data.invited) throw Error('No se pudo reenviar la invitación.');
+        inviteCooldowns.set(id, performance.now() + 60000);
+        say('Solicitud aceptada para ' + u.email + '. La entrega se confirma en el buzón.');
+      } finally {
+        delete button.dataset.busy;
+        startInviteCooldownTicker(page);
+      }
+    });
+  });
+  $$('[data-user]', page).forEach(b => b.onclick = () => {
+    const u = users[Number(b.dataset.user)], box = $('#user-edit', page);
+    box.innerHTML = `<form class="box" id="edit-user"><h3>Editar cuenta</h3>
+      <p>${esc(u.email)}</p><label>Nombre<input name="name" maxlength="120" required value="${esc(u.name)}"></label>
+      <label>Rol<select name="role">${Object.entries(labels).map(([k,v]) => `<option value="${k}" ${u.role===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label>Estado<select name="active"><option value="true" ${u.active?'selected':''}>Activo</option><option value="false" ${!u.active?'selected':''}>Suspendido</option></select></label>
+      <button class="primary">Guardar</button><button type="button" id="cancel-user">Cancelar</button></form>`;
+    $('#cancel-user', box).onclick = () => { box.innerHTML = ''; };
+    $('#edit-user', box).onsubmit = guard(async e => {
+      e.preventDefault();
+      const f = formData(e.target), active = f.active === 'true';
+      if ((f.role === 'super_admin' && u.role !== 'super_admin') || (u.active && !active)) {
+        if (!confirm('¿Confirmas este cambio de acceso?')) return;
+      }
+      const button = $('button', e.target); button.disabled = true;
+      try {
+        await runPanelUserRpc(db.rpc('panel_set_user', {p_user_id:u.id,p_email:u.email,p_name:f.name,p_role:f.role,p_active:active}));
+        await usersView(page); say('Permisos actualizados.');
+      } finally { button.disabled = false; }
+    });
+    box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  });
+
+  $$('[data-permissions]', page).forEach(button => button.onclick = guard(async () => {
+    const u=users[Number(button.dataset.permissions)], box=$('#user-edit',page);
+    const state=await runPanelUserRpc(db.rpc('get_panel_permissions',{p_user_id:u.id}));
+    if(!box.isConnected)return;
+    box.innerHTML='<form class="box" id="permission-form"><h3>Atribuciones de '+esc(u.name)+'</h3>'+
+      '<p>Selecciona las acciones permitidas. Solo Super Admin puede guardar estos cambios.</p>'+
+      '<fieldset><legend>Permisos individuales</legend>'+
+      Object.entries(PANEL_PERMISSION_LABELS).map(([key,label])=>'<label><input type="checkbox" name="'+esc(key)+'" '+(state.permissions[key]?'checked':'')+'> '+esc(label)+'</label>').join('')+
+      '</fieldset><p>Editar precios publicados requiere también editar productos publicados. Para modificar fotos publicadas, activa el permiso de fotos correspondiente.</p>'+
+      '<button class="primary">Guardar atribuciones</button> <button type="button" id="reset-permissions">Restablecer rol</button> <button type="button" id="cancel-permissions">Cancelar</button></form>';
+    const form=$('#permission-form',box);
+    const save=async permissions=>{
+      await runPanelUserRpc(db.rpc('set_panel_permissions',{p_user_id:u.id,p_permissions:permissions}));
+      box.innerHTML='';say('Atribuciones actualizadas.');
+    };
+    form.onsubmit=guard(async e=>{
+      e.preventDefault();
+      const values=Object.fromEntries(Object.keys(PANEL_PERMISSION_LABELS).map(k=>[k,form.elements[k].checked]));
+      if(values.change_published_prices&&!values.edit_published)throw Error('Activa también Editar productos publicados para cambiar sus precios.');
+      if(values.edit_published_photos&&!values.upload_photos&&!values.delete_photos)throw Error('Activa Subir y ordenar fotos o Eliminar fotos para modificar fotos publicadas.');
+      const b=$('button',form);b.disabled=true;try{await save(values);}finally{b.disabled=false;}
+    });
+    $('#reset-permissions',box).onclick=guard(async()=>{if(confirm('¿Restablecer las atribuciones predeterminadas del rol?'))await save(null);});
+    $('#cancel-permissions',box).onclick=()=>{box.innerHTML='';};
+    box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }));
+
+}
+
+/* ===== Navegación ===== */
+const navIcons = {"products":"<rect x=\"4\" y=\"7\" width=\"16\" height=\"14\" rx=\"2\"/><path d=\"M8 7V5a4 4 0 0 1 8 0v2\"/>","groups":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>","import":"<path d=\"M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5\"/>","settings":"<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2\"/><circle cx=\"12\" cy=\"12\" r=\"8\"/>","visual":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M9 9v11\"/>","legal":"<path d=\"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6\"/>","orphans":"<path d=\"M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7\"/>"};
+navIcons.cover = '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-6 5 7"/>';
+navIcons.users = '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/>';
+async function view() {
+  if (!idleStillActive(idleUser)) return;
+  app.innerHTML = `<nav>${[...(role === 'super_admin' ? [['users','Usuarios y permisos']] : []),['products','Productos'],...(can('manage_groups')?[['groups','Categorías y líneas']]:[]),...(can('create_products')?[['import','Cargar catálogo']]:[]),...(can('manage_settings')?[['settings','Configuración']]:[]),...(can('manage_cover')?[['cover','Portada']]:[]),['visual','Editor visual'],...(can('manage_legal')?[['legal','Documentos legales']]:[]),...(isAdmin()?[['orphans','Archivos huérfanos']]:[])]
+    .map(([k,n]) => `<button data-tab="${k}" aria-current="${k === tab}"><svg viewBox="0 0 24 24" aria-hidden="true">${navIcons[k]}</svg>${n}</button>`).join('')}</nav><div id="page"></div>`;
+  $$('[data-tab]').forEach(b => b.onclick = guard(async () => {
+    if(tab===b.dataset.tab)return;
+    if(tab==='cover'&&coverLeaveGuard&&!coverLeaveGuard())return;
+    tab = b.dataset.tab; await view();
+  }));
+  await ({users:usersView, products:productsView, groups:groupsView, import:importView, settings:settingsView, cover:coverView, visual:visualView, legal:legalView, orphans:orphansView})[tab]($('#page'));
+}
+const lookups = async () => ({
+  categories: await run(db.from('categories').select('*').order('sort_order')),
+  collections: await run(db.from('collections').select('*').order('sort_order'))
+});
+
+/* ===== Productos y stock ===== */
+function productSearchText(value){
+  return String(value??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function bindProductSearch(page,list){
+  const input=$('#product-search',page), status=$('#product-status',page), clear=$('#product-clear',page);
+  const rows=$$('.product-list-row',page);
+  const index=list.map(p=>productSearchText([p.name,p.sku,p.color,productSearchText(p.sku).replaceAll(' ','')].join(' ')));
+  input.value=productFilters.query;
+  status.value=productFilters.status;
+  function filter(){
+    productFilters.query=input.value;
+    productFilters.status=status.value;
+    const terms=productSearchText(input.value).split(' ').filter(Boolean);
+    let count=0;
+    rows.forEach((row,i)=>{
+      const match=(!status.value||status.value===list[i].status)&&terms.every(term=>index[i].includes(term));
+      row.hidden=!match;
+      if(match)count++;
+    });
+    clear.disabled=!input.value&&!status.value;
+    $('#product-count',page).textContent=!list.length?'':count===0?'Sin coincidencias. Prueba otra búsqueda o limpia los filtros.':
+      'Mostrando '+count+' de '+list.length+(list.length===1?' producto':' productos');
+  }
+  input.oninput=filter;
+  status.onchange=filter;
+  clear.onclick=()=>{input.value=status.value='';filter();input.focus();};
+  filter();
+}
+async function productsView(page) {
+  const list = await run(db.from('products').select('id,sku,name,color,stock,price_clp,sale_price_clp,status,updated_at').order('created_at',{ascending:false}));
+  if (!page.isConnected) return;
+  page.innerHTML = `<div class="page-heading"><span class="eyebrow">CATÁLOGO</span><h2>Productos</h2><p>Administra precios, stock y disponibilidad de tus carteras.</p></div>${can('create_products')?'<button class="primary" id="new">+ Nuevo producto</button>':''}
+  <div class="product-search" role="search" aria-label="Buscar productos">
+    <label>Buscar producto<input type="search" id="product-search" placeholder="Nombre, código SKU o color" maxlength="200" autocomplete="off"></label>
+    <label>Estado<select id="product-status"><option value="">Todos los estados</option>${Object.entries(STATUS).map(([key,label])=>`<option value="${key}">${esc(label)}</option>`).join('')}</select></label>
+    <button type="button" id="product-clear">Limpiar filtros</button>
+  </div><p id="product-count" aria-live="polite" aria-atomic="true"></p>` + (list.map(p => `<div class="row product-list-row" data-id="${p.id}" data-revision="${esc(p.updated_at)}">
+    <div><b>${esc(p.name)}</b><small>${esc(p.sku)}, $${(p.sale_price_clp ?? p.price_clp).toLocaleString('es-CL')}, ${STATUS[p.status]} · Stock: ${p.stock}</small></div>
+    <div>${(p.status==='draft'?can('edit_drafts'):can('edit_published'))?'<button data-edit>Editar</button>':''}${can('delete_products')?'<button data-delete>Eliminar</button>':''}</div></div>`).join('') || '<p>Aún no hay productos. Crea primero una categoría.</p>');
+  bindProductSearch(page,list);
+  const newButton=$('#new',page); if(newButton)newButton.onclick=guard(()=>productForm(page,null));
+  $$('.row', page).forEach(row => {
+    const edit=$('[data-edit]',row); if(edit)edit.onclick=guard(()=>productForm(page,row.dataset.id));
+    const del=$('[data-delete]',row); if(del)del.onclick=guard(async()=>{if(!confirm('¿Eliminar definitivamente este producto? Sus fotos quedarán disponibles para limpieza diferida.'))return;const removed=await run(db.rpc('delete_catalog_product',{p_id:row.dataset.id,p_expected:row.dataset.revision}));if(!removed)throw Error('El producto cambió o no tienes permiso.');await view();say('Producto eliminado');});
+  });
+}
+
+async function productForm(page, id) {
+  const {categories, collections} = await lookups();
+  if (!categories.length) return say('Crea primero una categoría.', true);
+  const p = id ? await run(db.from('products').select('*,product_images(id,storage_path,sort_order),collection_products(collection_id)').eq('id', id).single())
+    : {status:'draft', stock:0, product_images:[], collection_products:[]};
+  const mine = new Set(p.collection_products.map(c => c.collection_id));
+  const field = (k, label, extra = '') => `<label>${label}<input name="${k}" value="${esc(p[k])}" ${extra}></label>`;
+  const area = (k, label) => `<label class="wide">${label}<textarea name="${k}">${esc(p[k])}</textarea></label>`;
+  page.innerHTML = `<h2>${id ? 'Editar producto' : 'Nuevo producto'}</h2><form class="grid" id="f">
+    ${field('name','Nombre','required maxlength="200"')}${field('sku','SKU (código único)','required maxlength="80"')}
+    <label>Categoría<select name="category_id">${categories.map(c => `<option value="${c.id}" ${c.id === p.category_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+    <label>Estado<select name="status" ${can('publish_products')?'':'disabled'}>${Object.entries(STATUS).map(([k,v]) => `<option value="${k}" ${k === p.status ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    ${field('price_clp','Precio CLP','type="number" min="0" step="1" required '+(p.status!=='draft'&&!can('change_published_prices')?'readonly':''))}${field('sale_price_clp','Precio de oferta (opcional)','type="number" min="1" step="1" '+(p.status!=='draft'&&!can('change_published_prices')?'readonly':''))}
+    ${field('stock','Stock','type="number" min="0" step="1" required')}${field('color','Color')}${field('subtitle','Subtítulo')}
+    ${area('description','Descripción')}${area('material','Material y confección')}${area('dimensions','Medidas')}${area('care','Cuidados')}
+    <label><input type="checkbox" name="is_featured" ${p.is_featured ? 'checked' : ''}> Destacado en portada</label>
+    <fieldset class="wide"><legend>Líneas</legend>${collections.map(c => `<label><input type="checkbox" data-col="${c.id}" ${mine.has(c.id) ? 'checked' : ''} ${mine.has(c.id) && !can('manage_groups') ? 'disabled' : ''}> ${esc(c.name)}</label>`).join('') || 'Sin líneas creadas'}</fieldset>
+    </form>
+    <h2 style="margin-top:34px">Fotografías</h2><div id="photos"></div>
+    <div class="product-form-actions"><button type="submit" form="f" class="primary">Guardar producto</button><button type="button" id="back">Volver</button></div>`;
+  $('#back').onclick = guard(view);
+  $('#f').onsubmit = guard(async e => {
+    e.preventDefault();
+    const d = formData(e.target);
+    const row = {...d, status:d.status||p.status, sku:d.sku.trim(), name:d.name.trim(), price_clp:Number(d.price_clp), stock:Number(d.stock),
+      sale_price_clp:d.sale_price_clp === '' ? null : Number(d.sale_price_clp), is_featured:'is_featured' in d};
+    row.slug=id?p.slug:slugify(`${row.name}-${row.sku}`);
+    const saved=await run(db.rpc('save_catalog_product',{p_id:id||null,p_expected:id?p.updated_at:null,p_data:row,p_collections:$$('[data-col]',e.target).filter(b=>b.checked).map(b=>b.dataset.col)}));
+    say('Producto guardado');
+    await productForm(page, saved);
+  });
+  if (id) await photos(p); else $('#photos').textContent = 'Guarda el producto para agregar hasta 4 fotos.';
+}
+
+/* ===== Fotografías ===== */
+async function shrink(file) {       // recorta a 896×1200 y comprime bajo 2 MB
+  const img = await createImageBitmap(file);
+  const w = Math.min(img.width, img.height * 896 / 1200), h = w * 1200 / 896, k = 896 / w;
+  const c = Object.assign(document.createElement('canvas'), {width:Math.round(w * k), height:Math.round(h * k)});
+  c.getContext('2d').drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, c.width, c.height);
+  img.close();
+  const blob = await new Promise(r => c.toBlob(r, 'image/webp', .86));
+  const out = blob && blob.type === 'image/webp' ? blob : await new Promise(r => c.toBlob(r, 'image/jpeg', .86));
+  if (!out || out.size > 2097152) throw new Error('La foto sigue pesando más de 2 MB.');
+  return out;
+}
+async function photos(p) {
+  const box = $('#photos'), bucket = db.storage.from('catalog-media');
+  const rows = await run(db.from('product_images').select('id,storage_path,sort_order').eq('product_id', p.id).order('sort_order'));
+  const urls = {};
+  if (rows.length) (await run(bucket.createSignedUrls(rows.map(r => r.storage_path), 3600))).forEach(x => urls[x.path] = x.signedUrl);
+  box.innerHTML = `<p>La foto 1 es la principal. Se recortan al centro en formato vertical.</p><div class="photos">${[0,1,2,3].map(n => {
+    const r = rows.find(x => x.sort_order === n);
+    return `<div class="photo" data-n="${n}">${r ? `<img src="${esc(urls[r.storage_path])}" alt="Foto ${n+1}">` : '<div class="none">Vacía</div>'}
+      <label>${r ? 'Reemplazar' : 'Subir'} foto ${n+1}<input type="file" accept="image/jpeg,image/png,image/webp" ${can('upload_photos')&&(p.status==='draft'||can('edit_published_photos'))?'':'disabled'}></label>
+      ${r && can('upload_photos') && (p.status==='draft'||can('edit_published_photos')) ? '<button type="button" data-cover>Portada</button><button type="button" data-up>←</button><button type="button" data-down>→</button>' : ''}${r && can('delete_photos') && (p.status==='draft'||can('edit_published_photos')) ? '<button type="button" data-del>Eliminar</button>' : ''}</div>`;
+  }).join('')}</div>`;
+  $$('.photo', box).forEach(el => {
+    const n = Number(el.dataset.n), current = rows.find(x => x.sort_order === n);
+    const reorder=async mode=>{const ids=rows.map(x=>x.id), i=ids.indexOf(current.id), j=mode==='cover'?0:i+mode;if(j<0||j>=ids.length)return;ids.splice(i,1);ids.splice(j,0,current.id);await run(db.rpc('reorder_product_images',{p_product_id:p.id,p_image_ids:ids}));await photos(p);say('Orden actualizado');};
+    for(const [attr,mode] of [['cover','cover'],['up',-1],['down',1]]){const b=$('[data-'+attr+']',el);if(b)b.onclick=guard(()=>reorder(mode));}
+    $('input', el).onchange = guard(async e => {
+      const file = e.target.files[0]; if (!file) return;
+      say('Subiendo…');
+      const blob = await shrink(file);
+      const path = `products/${p.id}/${crypto.randomUUID()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`;
+      await run(bucket.upload(path, blob, {contentType:blob.type}));
+      try {
+        if (current) { const changed=await run(db.from('product_images').update({storage_path:path}).eq('id',current.id).eq('storage_path',current.storage_path).select('id')); if(!changed.length) throw new Error('La fotografía cambió en otra sesión.'); }
+        else await run(db.from('product_images').insert({product_id:p.id, storage_path:path, sort_order:n, alt_text:p.name}));
+      } catch (err) { throw new Error('No se pudo asociar la foto. El archivo queda sujeto a limpieza diferida. '+explain(err)); }
+      say('Foto guardada'); await photos(p);
+    });
+    const del = $('[data-del]', el);
+    if (del) del.onclick = guard(async () => {
+      if (!confirm('¿Eliminar esta foto?')) return;
+      const deleted=await run(db.from('product_images').delete().eq('id',current.id).eq('storage_path',current.storage_path).select('id')); if(!deleted.length) throw new Error('La fotografía cambió en otra sesión.');
+      say('Foto desvinculada. Limpieza disponible después de 24 horas.'); await photos(p);
+    });
+  });
+}
+
+/* ===== Categorías y líneas ===== */
+async function groupsView(page) {
+  const data = await lookups();
+  page.innerHTML = [['categories','Categorías'],['collections','Líneas']].map(([table,title]) => `<section data-t="${table}"><h2>${title}</h2>
+    ${data[table].map(x => `<div class="row"><b>${esc(x.name)}</b><span>${x.is_active ? 'Visible' : 'Oculta'}</span><div><button data-rename="${x.id}">Editar</button><button data-id="${x.id}" data-on="${x.is_active}">${x.is_active ? 'Ocultar' : 'Mostrar'}</button></div></div>`).join('')}
+    <form class="grid" style="margin:14px 0 34px"><label>Nombre<input name="name" required maxlength="120"></label><button>Agregar</button></form></section>`).join('');
+  $$('section', page).forEach(sec => {
+    const table = sec.dataset.t;
+    $$('[data-rename]',sec).forEach(b=>b.onclick=guard(async()=>{const x=data[table].find(x=>x.id===b.dataset.rename);const name=prompt('Nuevo nombre',x.name)?.trim();if(!name||name===x.name)return;const r=await run(db.from(table).update({name}).eq('id',x.id).eq('updated_at',x.updated_at).select('id'));if(!r.length)throw Error('Registro modificado o sin permiso.');await view();}));
+    $$('[data-id]', sec).forEach(b => b.onclick = guard(async () => { await run(db.from(table).update({is_active:b.dataset.on !== 'true'}).eq('id', b.dataset.id)); await view(); }));
+    $('form', sec).onsubmit = guard(async e => {
+      e.preventDefault();
+      const name = formData(e.target).name.trim();
+      await run(db.from(table).insert({name, slug:slugify(name), is_active:true, sort_order:data[table].length}));
+      await view();
+    });
+  });
+}
+
+/* ===== Carga del catálogo por CSV ===== */
+const COLS = ['sku','nombre','categoria','precio','oferta','stock','subtitulo','descripcion','color','material','medidas','cuidados'];
+function parseCSV(text) {
+  const sep = text.split('\n')[0].includes(';') ? ';' : ',';
+  const rows = [[]]; let cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"' && text[i+1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
+    else if (c === '"') quoted = true;
+    else if (c === sep || c === '\n') { rows.at(-1).push(cell.trim()); cell = ''; if (c === '\n') rows.push([]); }
+    else if (c !== '\r') cell += c;
+  }
+  rows.at(-1).push(cell.trim());
+  return rows.filter(r => r.some(Boolean));
+}
+async function importView(page) {
+  page.innerHTML = `<h2>Cargar catálogo real</h2><p>Sube un CSV con las columnas <code>${COLS.join(', ')}</code>. Todo entra como borrador: revisa, agrega fotos y publica.</p>
+    <input type="file" id="csv" accept=".csv,text/csv">`;
+  $('#csv').onchange = guard(async e => {
+    const [head, ...rows] = parseCSV((await e.target.files[0].text()).replace(/^﻿/,''));
+    const missing = COLS.filter(c => !head.includes(c));
+    if (missing.length) return say('Faltan columnas: ' + missing.join(', '), true);
+    const {categories} = await lookups();
+    const money = v => v === '' ? null : Number(v.replace(/[$.\s]/g,''));
+    const items = rows.map((r, i) => {
+      const x = Object.fromEntries(head.map((h, n) => [h, r[n] ?? '']));
+      const cat = categories.find(c => c.name.toLowerCase() === x.categoria.toLowerCase());
+      const price = money(x.precio), sale = money(x.oferta), stock = money(x.stock) ?? 0;
+      const bad = !x.sku || !x.nombre ? 'falta sku o nombre' : !cat ? `no existe la categoría "${x.categoria}"`
+        : !Number.isInteger(price) ? 'precio inválido' : sale !== null && !(sale > 0 && sale < price) ? 'oferta inválida'
+        : !Number.isInteger(stock) || stock < 0 ? 'stock inválido' : '';
+      if (bad) throw new Error(`Fila ${i + 2}: ${bad}. No se cargó nada.`);
+      return {sku:x.sku, name:x.nombre, slug:slugify(`${x.nombre}-${x.sku}`), category_id:cat.id, price_clp:price, sale_price_clp:sale, stock,
+        subtitle:x.subtitulo, description:x.descripcion, color:x.color, material:x.material, dimensions:x.medidas, care:x.cuidados, status:'draft'};
+    });
+    await run(db.rpc('import_catalog_products',{p_items:items}));      // una sola operación: todo o nada
+    say(`${items.length} productos cargados como borrador`);
+  });
+}
+
+/* ===== WhatsApp ===== */
+async function settingsView(page) {
+  const s = await run(db.from('site_settings').select('*').eq('id',1).single());
+  page.innerHTML = `<h2>Configuración comercial</h2><form class="box" id="f" style="margin:0">
+    <label>Número con código de país<input name="whatsapp_phone" value="${esc(s.whatsapp_phone)}" placeholder="+56912345678"></label>
+    <label>Saludo inicial<textarea name="whatsapp_message">${esc(s.whatsapp_message)}</textarea></label>
+    <label>Instagram<input type="url" name="instagram_url" value="${esc(s.instagram_url)}"></label><label>Facebook<input type="url" name="facebook_url" value="${esc(s.facebook_url)}"></label><button class="primary" ${can('manage_settings') ? '' : 'disabled'}>Guardar</button></form>`;
+  $('#f').onsubmit = guard(async e => {
+    e.preventDefault();
+    const d = formData(e.target), phone = d.whatsapp_phone.replace(/[\s()-]/g,'');
+    const changed=await run(db.from('site_settings').update({whatsapp_phone:phone || null, whatsapp_message:d.whatsapp_message.trim(),instagram_url:d.instagram_url.trim()||null,facebook_url:d.facebook_url.trim()||null}).eq('id',1).eq('updated_at',s.updated_at).select('id'));if(!changed.length)throw Error('Configuración modificada o sin permiso.');await settingsView(page);say('Configuración guardada');
+  });
+}
+/* ===== Fotografía independiente de portada ===== */
+const COVER_BUCKET = 'site-media';
+let coverLeaveGuard = null;
+async function prepareCover(file) {
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>20*1024*1024)
+    throw Error('Selecciona una imagen JPG, PNG o WebP de hasta 20 MB.');
+  const image=await createImageBitmap(file);
+  try {
+    if(!image.width||!image.height)throw Error('No se pudo leer la imagen.');
+    const width=image.width,height=image.height,limit=2*1024*1024;
+    // Storage admite JPG y WebP. Si el original cabe, se sube sin recodificar.
+    if(file.type!=='image/png'&&file.size<=limit)
+      return {blob:file,width,height,converted:false};
+    if(width>8192||height>8192||width*height>40000000)
+      throw Error('La imagen es demasiado grande para convertirla aquí. Exporta un JPG o WebP horizontal de 2560 px de ancho y hasta 2 MB.');
+    const canvas=document.createElement('canvas');
+    canvas.width=width;canvas.height=height;
+    try {
+      const ctx=canvas.getContext('2d');
+      if(!ctx)throw Error('No se pudo preparar la imagen.');
+      ctx.drawImage(image,0,0);
+      const encode=(type,quality)=>new Promise(resolve=>canvas.toBlob(resolve,type,quality));
+      for(const type of ['image/webp','image/jpeg']){
+        if(type==='image/jpeg'){
+          ctx.globalCompositeOperation='destination-over';
+          ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);
+          ctx.globalCompositeOperation='source-over';
+        }
+        for(const quality of [.96,.94,.92,.90,.88,.86]){
+          const blob=await encode(type,quality);
+          if(!blob||blob.type!==type)break;
+          if(blob.size<=limit)return {blob,width,height,converted:true};
+        }
+      }
+    } finally {canvas.width=0;canvas.height=0;}
+    throw Error('La foto supera el límite de 2 MB incluso con calidad alta. Exporta un JPG o WebP horizontal de 2560 px y hasta 2 MB.');
+  } finally { image.close(); }
+}
+async function coverView(page, {titleDraft=null}={}) {
+  const settings=await run(db.from('site_settings').select('id,hero_image_path,hero_extra_paths,updated_at').eq('id',1).single());
+  if(!page.isConnected)return;
+  const bucket=db.storage.from(COVER_BUCKET), actor=idleUser, admin=can('manage_cover');
+  const paths=[settings.hero_image_path,...(settings.hero_extra_paths||[])].filter(Boolean).slice(0,3);
+  let visualBase=null;
+  try{visualBase=await readVisualState();}catch(e){console.warn('No se pudo cargar el título de portada',e);}
+  if(!page.isConnected)return;
+  const recoverTitle=titleDraft&&visualBase&&titleDraft.revision===visualBase.revision;
+  page.innerHTML=`<div class="page-heading"><h2>Portada</h2><p>Organiza las fotos que aparecen al inicio de la tienda.</p></div>
+    <section class="cover-card cover-title-card"><h3>Título de portada</h3>
+    ${visualBase?`<label>Título principal<textarea id="cover-title-input" rows="2" maxlength="180" ${admin&&can('publish_visual')?'':'readonly'}>${esc(recoverTitle?titleDraft.value:visualBase.value.text.heroTitle)}</textarea></label>
+    <div class="cover-title-preview" id="cover-title-preview" aria-label="Vista previa del título"></div>
+    ${admin&&can('publish_visual')?'<button type="button" class="primary" id="cover-title-publish" disabled>Publicar título</button>':''}
+    <p class="cover-help" id="cover-title-message" aria-live="polite">${titleDraft&&!recoverTitle?'El título cambió en otra sesión. Vuelve a escribir tu edición.':''}</p>`:'<p>No se pudo cargar el título. Vuelve a abrir Portada para reintentar.</p>'}</section>
+    <section class="cover-card"><h3>Fotos de portada</h3>
+    <p class="cover-help">Selecciona hasta 3 fotos juntas. Puedes reemplazarlas, eliminarlas y cambiar su orden. Con varias fotos, la portada cambia cada 7 segundos.</p>
+    ${admin?'<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="cover-actions"><button type="button" class="primary" id="cover-add">+ Elegir fotos</button><button type="button" id="cover-replace-all">Reemplazar todas</button></div>':''}
+    <div id="cover-items" class="cover-items"></div>
+    ${admin?'<div class="cover-actions"><button type="button" class="primary" id="cover-publish" disabled>Publicar fotos</button><button type="button" id="cover-discard" disabled>Deshacer cambios</button></div>':''}
+    <p class="cover-help">Para pantalla completa, usa una foto horizontal de 2560 × 1440 px. Los JPG y WebP de hasta 2 MB se conservan sin cambios. Los PNG y archivos mayores se convierten a calidad alta sin reducir sus dimensiones.</p>
+    <p id="cover-message" aria-live="polite"></p></section>`;
+  const q=s=>page.querySelector(s), itemsEl=q('#cover-items'), message=q('#cover-message');
+  const current=()=>page.isConnected&&q('#cover-items')===itemsEl;
+  const active=()=>current()&&can('manage_cover')&&actor===idleUser&&idleStillActive(actor);
+  const titleInput=q('#cover-title-input'),titlePublish=q('#cover-title-publish'),titleMessage=q('#cover-title-message'),titlePreview=q('#cover-title-preview');
+  let busy=false, target=null, serial=0;
+  const original=paths.map(path=>({id:++serial,path,url:null}));
+  let items=original.slice();
+  const changed=()=>items.length!==original.length||items.some((x,i)=>x!==original[i]);
+  const titleChanged=()=>!!(visualBase&&titleInput&&titleInput.value!==visualBase.value.text.heroTitle);
+  const titleDraftNow=()=>titleChanged()?{value:titleInput.value,revision:visualBase.revision}:null;
+  const release=x=>{if(x.blob&&x.url){URL.revokeObjectURL(x.url);x.url=null;}};
+  const sync=()=>{
+    if(!current())return;
+    if(titlePublish)titlePublish.disabled=busy||!titleChanged()||!titleInput.value.trim();
+    if(titleInput)titleInput.disabled=busy;
+    if(admin){
+      q('#cover-add').disabled=busy||items.length>=3;
+      q('#cover-replace-all').disabled=busy||!items.length;
+      q('#cover-file').disabled=busy;
+      q('#cover-publish').disabled=busy||!changed();
+      q('#cover-discard').disabled=busy||!changed();
+      itemsEl.querySelectorAll('button').forEach(b=>{
+        b.disabled=busy||b.dataset.unavailable==='true';
+      });
+    }
+  };
+  const makeButton=(label,action,index,unavailable=false)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=label;
+    b.dataset.action=action;b.dataset.index=String(index);
+    if(unavailable)b.dataset.unavailable='true';
+    if(action==='delete')b.className='cover-delete';
+    return b;
+  };
+  const paintImage=(thumb,item)=>{
+    thumb.replaceChildren();
+    if(!item?.url){thumb.textContent=item?'Vista no disponible':'Sin fotografía';return;}
+    const img=document.createElement('img');img.alt='Vista previa de portada';
+    img.onerror=()=>{thumb.textContent='No se pudo cargar la vista';};
+    img.src=item.url;thumb.append(img);
+  };
+  const render=()=>{
+    if(!current())return;
+    itemsEl.replaceChildren();
+    for(let i=0;i<3;i++){
+      const item=items[i],card=document.createElement('article');
+      card.className='cover-item'+(item?'':' cover-item-empty');
+      if(item)card.dataset.item=String(item.id);
+      const h=document.createElement('h4');h.textContent='Foto '+(i+1)+(i===0&&item?' · Principal':'');card.append(h);
+      const thumb=document.createElement('div');thumb.className='cover-thumb';
+      if(item?.path&&!item.url){thumb.textContent='Cargando vista…';}
+      else paintImage(thumb,item);
+      card.append(thumb);
+      if(item?.width){
+        const info=document.createElement('p');info.className='cover-help';
+        info.textContent=item.width+' × '+item.height+' px · '+(item.blob.size/1048576).toFixed(1)+' MB';
+        info.textContent+=item.converted?' · Convertida':' · Original';
+        card.append(info);
+        if(item.width<1920||item.width<item.height){
+          const warning=document.createElement('p');warning.className='cover-help';
+          warning.textContent='Para evitar que se vea borrosa en la portada, usa una foto horizontal de mayor resolución.';
+          card.append(warning);
+        }
+      }
+      if(admin){
+        const actions=document.createElement('div');actions.className='cover-item-actions';
+        if(item){
+          actions.append(makeButton('Reemplazar','replace',i),makeButton('Eliminar','delete',i),
+            makeButton('←','left',i,i===0),makeButton('→','right',i,i===items.length-1));
+          actions.children[2].setAttribute('aria-label','Mover foto '+(i+1)+' a la izquierda');
+          actions.children[3].setAttribute('aria-label','Mover foto '+(i+1)+' a la derecha');
+        }else actions.append(makeButton('Agregar foto','add',i));
+        card.append(actions);
+      }
+      itemsEl.append(card);
+    }
+    sync();
+  };
+  render();
+  for(const item of original){
+    run(bucket.createSignedUrl(item.path,3600)).then(s=>{
+      if(!current())return;
+      item.url=s?.signedUrl||null;
+      const thumb=q('[data-item="'+item.id+'"] .cover-thumb');
+      if(thumb)paintImage(thumb,item);
+    }).catch(()=>{
+      const thumb=current()&&q('[data-item="'+item.id+'"] .cover-thumb');
+      if(thumb)thumb.textContent='No se pudo cargar la vista';
+    });
+  }
+  const cleanup=()=>{
+    for(const item of items)release(item);
+    window.removeEventListener('beforeunload',beforeUnload);
+    if(coverLeaveGuard===leaveGuard)coverLeaveGuard=null;
+    observer.disconnect();
+  };
+  const leaveGuard=()=>!busy&&(!(changed()||titleChanged())||confirm('Hay cambios sin publicar. ¿Salir de Portada?'));
+  const beforeUnload=e=>{if(current()&&(busy||changed()||titleChanged())){e.preventDefault();e.returnValue='';}};
+  if(admin){coverLeaveGuard=leaveGuard;window.addEventListener('beforeunload',beforeUnload);}
+  const observer=new MutationObserver(()=>{if(!current())cleanup();});
+  observer.observe(document.body,{childList:true,subtree:true});
+  if(visualBase&&titleInput){
+    titlePreview.textContent=titleInput.value;
+    const theme=visualBase.value;
+    titlePreview.style.backgroundColor=theme.colors.bordeaux;
+    titlePreview.style.color=theme.colors.porcelain;
+    titlePreview.style.fontFamily=window.TimelessVisual.fonts[theme.font];
+  }
+  if(!admin)return;
+  const setBusy=value=>{busy=value;sync();};
+  titleInput?.addEventListener('input',()=>{
+    titleMessage.textContent='';titlePreview.textContent=titleInput.value;sync();
+  });
+  if(titlePublish)titlePublish.onclick=async()=>{
+    if(busy||!active()||!titleChanged()||!titleInput.value.trim()||!confirm('¿Publicar el nuevo título de portada?'))return;
+    setBusy(true);titleMessage.textContent='Publicando título…';
+    try{
+      const snapshot=window.TimelessVisual.normalize(visualBase.value);
+      snapshot.text.heroTitle=titleInput.value;
+      visualBase=await saveVisualState(snapshot,visualBase);
+      if(current()){titleInput.value=visualBase.value.text.heroTitle;titleMessage.textContent='Título publicado.';say('Título de portada publicado');}
+    }catch(e){if(current())titleMessage.textContent=explain(e);}
+    finally{if(current())setBusy(false);}
+  };
+  const file=q('#cover-file');
+  const choose=(index=null)=>{
+    if(busy||!active())return;
+    target=index;file.value='';file.multiple=index===null||index==='all';file.click();
+  };
+  q('#cover-add').onclick=()=>choose();
+  q('#cover-replace-all').onclick=()=>choose('all');
+  itemsEl.onclick=e=>{
+    const b=e.target.closest('button[data-action]');
+    if(!b||busy||!active())return;
+    const i=Number(b.dataset.index),action=b.dataset.action;
+    if(action==='add'){choose();return;}
+    if(action==='replace'){choose(i);return;}
+    if(action==='delete'){
+      release(items[i]);items.splice(i,1);
+    }else if(action==='left'&&i>0){
+      [items[i-1],items[i]]=[items[i],items[i-1]];
+    }else if(action==='right'&&i<items.length-1){
+      [items[i+1],items[i]]=[items[i],items[i+1]];
+    }
+    message.textContent='Cambios pendientes de publicar.';render();
+  };
+  file.onchange=async()=>{
+    const files=Array.from(file.files||[]),replace=target;
+    if(!files.length||busy||!active())return;
+    const capacity=replace==='all'?3:replace===null?3-items.length:1;
+    if(files.length>capacity){message.textContent='Puedes elegir '+capacity+' foto(s) en este momento.';return;}
+    setBusy(true);message.textContent='Preparando fotos…';
+    const prepared=[];
+    try{
+      for(const f of files){
+        const {blob,width,height,converted}=await prepareCover(f);
+        if(!active())return;
+        prepared.push({id:++serial,blob,width,height,converted,url:URL.createObjectURL(blob),path:null});
+      }
+      if(replace==='all'){items.forEach(release);items=prepared.slice();}
+      else if(replace===null)items.push(...prepared);
+      else {release(items[replace]);items[replace]=prepared[0];}
+      prepared.length=0;
+      message.textContent='Fotos listas. Pulsa Publicar fotos para actualizar la tienda.';render();
+    }catch(e){if(current())message.textContent=explain(e);}
+    finally{prepared.forEach(release);if(current())setBusy(false);}
+  };
+  q('#cover-discard').onclick=()=>{
+    if(busy||!active())return;
+    items.forEach(release);items=original.slice();message.textContent='Cambios descartados.';render();
+  };
+  q('#cover-publish').onclick=async()=>{
+    if(busy||!active()||!changed())return;
+    setBusy(true);message.textContent='Publicando fotos…';
+    try{
+      for(const item of items){
+        if(!active())return;
+        if(item.blob&&!item.path){
+          const extension={'image/webp':'.webp','image/jpeg':'.jpg','image/png':'.png'}[item.blob.type];
+          const path='hero/'+crypto.randomUUID()+extension;
+          await run(bucket.upload(path,item.blob,{contentType:item.blob.type,upsert:false}));
+          item.path=path;
+        }
+      }
+      if(!active())return;
+      const next=items.map(x=>x.path);
+      const updated=await run(db.from('site_settings').update({hero_image_path:next[0]||null,hero_extra_paths:next.slice(1)}).eq('id',1).eq('updated_at',settings.updated_at).select('id'));
+      if(!updated?.length)throw Error('La portada cambió en otra sesión o no tienes permiso. Vuelve a abrir Portada antes de publicar.');
+      if(current()){
+        const draft=titleDraftNow();say('Portada actualizada');await coverView(page,{titleDraft:draft});
+      }
+    }catch(e){if(current())message.textContent=explain(e);}
+    finally{if(current())setBusy(false);}
+  };
+  sync();
+}
+
+/* ===== Editor visual: publicación RPC (migración 009) ===== */
+async function readVisualState(){
+ const V=window.TimelessVisual;
+ const r=await run(db.from('site_content').select('id,body,status,updated_at').eq('section_key',V.KEY).maybeSingle());
+ if(r&&r.status!=='published')throw Error('Existe una configuración visual no publicada; revisar antes de continuar.');
+ return {id:r?.id??null,revision:r?.updated_at??null,value:r?V.parse(r.body):V.defaults()};
+}
+async function saveVisualState(value,base){
+ const V=window.TimelessVisual;
+ if(!can('publish_visual'))throw Error('No tienes permiso para publicar el diseño visual.');
+ const body=JSON.stringify(V.normalize(value));
+ let saved;
+ try { saved=await run(db.rpc('publish_visual_config',{p_expected:base.revision??null,p_body:body}).single()); }
+ catch(e){if(e.code==='PZ004')throw Error('Otra sesión modificó la configuración. Vuelve a abrir la sección antes de publicar.');throw e;}
+ if(!saved)throw Error('No se recibió confirmación de publicación.');
+ return {id:saved.id,revision:saved.updated_at,value:V.parse(saved.body)};
+}
+async function visualView(page){
+ const {session}=await run(db.auth.getSession());
+ if(!session)throw Error('Sesión no disponible');
+ await window.mountVisualEditor(page,{load:readVisualState,draftKey:'tco-visual:'+CFG.url+':'+session.user.id,notify:say,canPublish:can('publish_visual'),separateHeroTitle:true,openCover:async()=>{tab='cover';await view();},save:saveVisualState});
+}
+async function orphansView(page){
+ if(!isAdmin()){page.textContent='Solo administradores.';return;}
+ const rows=await run(db.rpc('list_orphan_catalog_media'));
+ page.innerHTML='<h2>Archivos huérfanos</h2><p>Solo candidatos con al menos 24 horas sin asociación. La política de Storage vuelve a validar antes de eliminar.</p>'+ (rows.map((r,i)=>`<div class="row"><small>${esc(r.object_name)} · ${esc(r.created_at)}</small><button data-remove="${i}">Eliminar archivo</button></div>`).join('')||'<p>No hay candidatos.</p>');
+ $$('[data-remove]',page).forEach(b=>b.onclick=guard(async()=>{const path=rows[Number(b.dataset.remove)].object_name;if(!confirm('¿Eliminar permanentemente este archivo sin asociación?'))return;const fresh=await run(db.rpc('list_orphan_catalog_media'));if(!fresh.some(r=>r.object_name===path))throw Error('El archivo ya no es candidato.');const deleted=await run(db.storage.from('catalog-media').remove([path]));if(!deleted?.some(r=>r.name===path))throw Error('Storage no confirmó la eliminación.');await orphansView(page);say('Archivo eliminado');}));
+}
+async function legalView(page){
+ const types={terms:'Términos',privacy:'Privacidad',shipping:'Despachos',returns:'Cambios y devoluciones'};
+ const rows=await run(db.from('legal_documents').select('*').order('version',{ascending:false}));
+ page.innerHTML='<h2>Documentos legales</h2><p>La publicación de una nueva versión requiere archivar la anterior. No se reemplaza automáticamente un documento publicado.</p>'+Object.entries(types).map(([k,t])=>`<section><h3>${t}</h3>${rows.filter(r=>r.document_type===k).map(r=>`<div class="row"><span>${esc(r.title)} · v${r.version} · ${esc(r.status)}</span><button data-legal="${r.id}">Abrir</button></div>`).join('')}${can('manage_legal')?`<button data-new-legal="${k}">Nuevo borrador</button>`:''}</section>`).join('');
+ const edit=(r,k)=>{page.innerHTML=`<h2>${esc(types[k])}</h2><form id="legal-form" class="grid"><label>Título<input name="title" required value="${esc(r?.title)}" ${!can('manage_legal')?'readonly':''}></label><label class="wide">Contenido<textarea name="body" required rows="12" ${!can('manage_legal')?'readonly':''}>${esc(r?.body)}</textarea></label><div class="wide">${can('manage_legal')?'<button class="primary">Guardar</button>':''}<button type="button" id="legal-back">Volver</button>${r&&can('manage_legal')&&r.status!=='archived'?`<button type="button" id="legal-status">${r.status==='published'?'Archivar':'Publicar'}</button>`:''}</div></form>`;
+ $('#legal-back').onclick=guard(()=>legalView(page));$('#legal-form').onsubmit=guard(async e=>{e.preventDefault();if(!can('manage_legal'))return;const d=formData(e.target);if(r){const saved=await run(db.from('legal_documents').update(d).eq('id',r.id).eq('updated_at',r.updated_at).select('id'));if(!saved.length)throw Error('Documento modificado en otra sesión.');}else{const version=Math.max(0,...rows.filter(x=>x.document_type===k).map(x=>x.version))+1;await run(db.from('legal_documents').insert({...d,document_type:k,version,status:'draft'}));}await legalView(page);say('Documento guardado');});
+ const b=$('#legal-status');if(b)b.onclick=guard(async()=>{if(!confirm('¿Cambiar el estado del documento guardado?'))return;const status=r.status==='published'?'archived':'published';if(status==='published'&&rows.some(x=>x.document_type===k&&x.status==='published'))throw Error('Ya existe una versión publicada.');const changed=await run(db.from('legal_documents').update({status,...(status==='published'?{published_at:new Date().toISOString()}:{})}).eq('id',r.id).eq('updated_at',r.updated_at).select('id'));if(!changed.length)throw Error('Documento modificado o sin permiso.');await legalView(page);say('Estado actualizado');});};
+ $$('[data-legal]',page).forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.id===b.dataset.legal);edit(r,r.document_type);});$$('[data-new-legal]',page).forEach(b=>b.onclick=()=>edit(null,b.dataset.newLegal));
+}
+const startupTimeout = setTimeout(() => {
+  if (app.querySelector('[role="status"]')) bootFailure('La comprobación de sesión no responde. Revisa la conexión o vuelve a intentar.');
+}, 15000);
+Promise.resolve().then(begin).catch(e => bootFailure(explain(e))).finally(() => clearTimeout(startupTimeout));
+})();
+</script>
+</body>
+</html>
+
+
